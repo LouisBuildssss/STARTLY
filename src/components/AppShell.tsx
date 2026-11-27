@@ -1,0 +1,114 @@
+"use client";
+// Der Rahmen um alle Bildschirme für angemeldete Nutzer:
+// - prüft, ob jemand angemeldet ist (sonst → Willkommensseite)
+// - lädt das Profil (Zeitzone, Uhrzeiten …) und stellt es allen Seiten bereit
+// - schickt neue Nutzer zuerst durch die Einrichtung
+// - zeigt unten die Navigation
+
+import { createContext, use, useCallback, useEffect, useState, type ReactNode } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { BottomNav } from "@/components/BottomNav";
+import { Button, Spinner } from "@/components/ui";
+import { registerServiceWorker, syncPushSubscription } from "@/lib/push/client";
+import { createClient } from "@/lib/supabase/client";
+import type { Profile } from "@/lib/types";
+import { t } from "@/messages/en";
+
+type Session = {
+  userId: string;
+  profile: Profile;
+  setProfile: (p: Profile) => void;
+};
+
+const SessionContext = createContext<Session | null>(null);
+
+export function useSession(): Session {
+  const ctx = use(SessionContext);
+  if (!ctx) throw new Error("useSession must be used inside AppShell");
+  return ctx;
+}
+
+const NAV_PAGES = ["/today", "/goals", "/review", "/settings"];
+const ONBOARDING_PAGES = ["/setup", "/ideas"];
+
+type State = { status: "loading" } | { status: "error" } | { status: "ready"; userId: string; profile: Profile };
+
+export function AppShell({ children }: { children: ReactNode }) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const [state, setState] = useState<State>({ status: "loading" });
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    const supabase = createClient();
+    let cancelled = false;
+
+    (async () => {
+      const { data } = await supabase.auth.getSession();
+      const session = data.session;
+      if (!session) {
+        router.replace("/welcome");
+        return;
+      }
+      const { data: profile, error } = await supabase.from("profiles").select("*").eq("id", session.user.id).single();
+      if (cancelled) return;
+      if (error) {
+        // Kein Profil vorhanden → Konto kaputt/gelöscht → abmelden. Sonst: wohl kein Internet.
+        if (error.code === "PGRST116") {
+          await supabase.auth.signOut();
+          router.replace("/welcome");
+        } else {
+          setState({ status: "error" });
+        }
+        return;
+      }
+      setState({ status: "ready", userId: session.user.id, profile: profile as Profile });
+    })();
+
+    const { data: listener } = supabase.auth.onAuthStateChange((event) => {
+      if (event === "SIGNED_OUT") router.replace("/welcome");
+    });
+    return () => {
+      cancelled = true;
+      listener.subscription.unsubscribe();
+    };
+  }, [router, attempt]);
+
+  // Neue Nutzer zuerst durch die Einrichtung schicken.
+  const needsSetup = state.status === "ready" && !state.profile.onboarding_done && !ONBOARDING_PAGES.includes(pathname);
+  useEffect(() => {
+    if (needsSetup) router.replace("/setup");
+  }, [needsSetup, router]);
+
+  // Hilfsprogramm für Mitteilungen starten und Gerät beim Server aktuell halten.
+  const ready = state.status === "ready";
+  useEffect(() => {
+    if (!ready) return;
+    registerServiceWorker().then(() => syncPushSubscription());
+  }, [ready]);
+
+  const setProfile = useCallback(
+    (profile: Profile) => setState((s) => (s.status === "ready" ? { ...s, profile } : s)),
+    [],
+  );
+
+  if (state.status === "error") {
+    return (
+      <main className="mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center gap-4 px-6 text-center">
+        <p>{t.common.offline}</p>
+        <Button onClick={() => { setState({ status: "loading" }); setAttempt((a) => a + 1); }}>{t.common.tryAgain}</Button>
+      </main>
+    );
+  }
+  if (state.status === "loading" || needsSetup) return <Spinner label={t.common.loading} />;
+
+  const showNav = NAV_PAGES.includes(pathname);
+  return (
+    <SessionContext value={{ userId: state.userId, profile: state.profile, setProfile }}>
+      <main className={`mx-auto w-full max-w-md flex-1 px-4 pt-[calc(1rem+env(safe-area-inset-top))] ${showNav ? "pb-28" : "pb-10"}`}>
+        {children}
+      </main>
+      {showNav ? <BottomNav /> : null}
+    </SessionContext>
+  );
+}

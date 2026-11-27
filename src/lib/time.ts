@@ -1,0 +1,109 @@
+// Hilfsfunktionen für Datum und Uhrzeit.
+// Regel: In der Datenbank steht alles in UTC (Weltzeit). Angezeigt wird es
+// in der Zeitzone des Nutzers (z. B. "Europe/Berlin").
+import { TZDate } from "@date-fns/tz";
+import { addDays, format, startOfMonth, startOfWeek, startOfYear, subDays } from "date-fns";
+
+/** Jetzt, in der Zeitzone des Nutzers. */
+export function nowIn(tz: string): TZDate {
+  return TZDate.tz(tz);
+}
+
+/** Ein Zeitpunkt (ISO-Text oder Date) als Datum in der Zeitzone des Nutzers. */
+export function inTz(value: string | Date | number, tz: string): TZDate {
+  return new TZDate(new Date(value).getTime(), tz);
+}
+
+/** "2026-11-27" – das Datum eines Zeitpunkts in der Zeitzone des Nutzers. */
+export function dateKey(value: string | Date | number, tz: string): string {
+  return format(inTz(value, tz), "yyyy-MM-dd");
+}
+
+export function todayKey(tz: string): string {
+  return format(nowIn(tz), "yyyy-MM-dd");
+}
+
+export function shiftDateKey(key: string, days: number): string {
+  const [y, m, d] = key.split("-").map(Number);
+  return format(addDays(new Date(y, m - 1, d), days), "yyyy-MM-dd");
+}
+
+/** Datum ("2026-11-27") + Uhrzeit ("14:30") in der Zeitzone des Nutzers → UTC-Text für die Datenbank. */
+export function toUtcIso(key: string, time: string, tz: string): string {
+  const [y, m, d] = key.split("-").map(Number);
+  const [h, min] = time.split(":").map(Number);
+  return new Date(new TZDate(y, m - 1, d, h, min, tz).getTime()).toISOString();
+}
+
+/** Beginn und Ende eines Tages (in Nutzer-Zeitzone) als UTC-Text – für Datenbank-Abfragen. */
+export function dayRangeUtc(key: string, tz: string): { from: string; to: string } {
+  return { from: toUtcIso(key, "00:00", tz), to: toUtcIso(shiftDateKey(key, 1), "00:00", tz) };
+}
+
+/** "14:30" – Uhrzeit eines Zeitpunkts in der Zeitzone des Nutzers (für Eingabefelder). */
+export function timeValue(value: string | Date, tz: string): string {
+  return format(inTz(value, tz), "HH:mm");
+}
+
+/** Uhrzeit hübsch für die Anzeige, im Format des Geräts (z. B. "2:30 PM" oder "14:30"). */
+export function formatTime(value: string | Date, tz: string): string {
+  return new Intl.DateTimeFormat(undefined, {
+    hour: "numeric",
+    minute: "2-digit",
+    timeZone: tz,
+  }).format(new Date(value));
+}
+
+/** Kurzer Wochentag, z. B. "Mon". */
+export function weekdayShort(key: string): string {
+  const [y, m, d] = key.split("-").map(Number);
+  return new Intl.DateTimeFormat("en", { weekday: "short" }).format(new Date(y, m - 1, d));
+}
+
+/** Datum lesbar, z. B. "Friday, Nov 27". */
+export function formatDayLong(key: string): string {
+  const [y, m, d] = key.split("-").map(Number);
+  return new Intl.DateTimeFormat("en", { weekday: "long", month: "short", day: "numeric" }).format(
+    new Date(y, m - 1, d),
+  );
+}
+
+/** Erster Tag der aktuellen Woche (Montag), des Monats, des Jahres – als "yyyy-MM-dd". */
+export function periodStart(level: "week" | "month" | "year", tz: string, offset = 0): string {
+  const now = nowIn(tz);
+  if (level === "week") return format(addDays(startOfWeek(now, { weekStartsOn: 1 }), offset * 7), "yyyy-MM-dd");
+  if (level === "month") {
+    const s = startOfMonth(now);
+    return format(new Date(s.getFullYear(), s.getMonth() + offset, 1), "yyyy-MM-dd");
+  }
+  const s = startOfYear(now);
+  return format(new Date(s.getFullYear() + offset, 0, 1), "yyyy-MM-dd");
+}
+
+/** Die letzten n Tage (inkl. heute) als Liste von "yyyy-MM-dd", ältester zuerst. */
+export function lastDays(n: number, tz: string): string[] {
+  const now = nowIn(tz);
+  return Array.from({ length: n }, (_, i) => format(subDays(now, n - 1 - i), "yyyy-MM-dd"));
+}
+
+/** Nächste volle Viertelstunde ab jetzt, als "HH:mm" (Vorschlag für neue Aufgaben). */
+export function nextQuarterHour(tz: string): string {
+  const now = nowIn(tz);
+  const minutes = now.getHours() * 60 + now.getMinutes();
+  const next = Math.min(Math.ceil((minutes + 1) / 15) * 15, 23 * 60 + 45);
+  return `${String(Math.floor(next / 60)).padStart(2, "0")}:${String(next % 60).padStart(2, "0")}`;
+}
+
+/** Ist das eine gültige Zeitzone? */
+export function isValidTimeZone(tz: string): boolean {
+  try {
+    new Intl.DateTimeFormat("en", { timeZone: tz });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function deviceTimeZone(): string {
+  return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+}

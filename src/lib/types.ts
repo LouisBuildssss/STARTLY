@@ -1,0 +1,51 @@
+// Wie die Zeilen in unseren Datenbank-Tabellen aussehen (für TypeScript).
+
+export type Profile = {
+  id: string;
+  username: string;
+  timezone: string;
+  planning_time: string; // "07:00:00"
+  review_time: string;
+  nag_interval_minutes: number;
+  nag_max: number;
+  onboarding_done: boolean;
+  created_at: string;
+};
+
+export type GoalLevel = "year" | "month" | "week";
+export type GoalStatus = "active" | "done" | "dropped";
+
+export type Goal = {
+  id: string;
+  user_id: string;
+  level: GoalLevel;
+  title: string;
+  period_start: string; // "2026-11-23"
+  parent_goal_id: string | null;
+  status: GoalStatus;
+  created_at: string;
+};
+
+export type TaskStatus = "open" | "done" | "dropped";
+
+export type Task = {
+  id: string;
+  user_id: string;
+  title: string;
+  scheduled_at: string; // UTC
+  goal_id: string | null;
+  status: TaskStatus;
+  reminders_sent: number;
+  last_reminded_at: string | null;
+  snoozed_until: string | null;
+  done_at: string | null;
+  created_at: string;
+};
+
+/** Eine Aufgabe, wie sie die KI oder das Formular vorschlägt (noch nicht gespeichert). */
+export type DraftTask = {
+  key: string;
+  title: string;
+  time: string; // "HH:mm"
+  goal_id: string | null;
+};

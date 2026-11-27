@@ -55,7 +55,11 @@ Untere Navigation mit maximal 4 Tabs: **Today · Goals · Review · Settings**
 
 1. **Onboarding** (beim ersten Start)
    - Kurz erklären, was die App macht (max. 3 Bildschirme).
-   - Anmeldung per E-Mail (Magic Link oder Code, kein Passwort nötig).
+   - Anmeldung mit **Benutzername + Passwort**, keine E-Mail nötig (Entscheidung vom 27.11.2026, siehe unten).
+   - Nach der Registrierung einmalig **Wiederherstellungscodes** anzeigen (z. B. 8 Stück, kopieren/herunterladen). Nutzer muss bestätigen, dass er sie gespeichert hat.
+   - Passwort vergessen → mit einem Wiederherstellungscode ein neues Passwort setzen. Jeder Code funktioniert nur einmal.
+   - *Warum keine E-Mail:* Supabase verschickt ohne eigenen Mail-Dienst nur ca. 2 E-Mails/Stunde (nur zum Testen). Ein eigener Mail-Dienst bräuchte meist eine Domain (Kosten). Login-Links öffnen sich auf dem iPhone in Safari statt in der installierten App. Außerdem: weniger Daten = besser für junge Nutzer. Eine E-Mail kann später optional dazukommen.
+   - *Technisch:* Supabase Auth braucht intern eine E-Mail → aus dem Benutzernamen eine Platzhalter-Adresse erzeugen, „Confirm email“ ausschalten. Codes nur als Hash speichern, Versuche begrenzen, Zurücksetzen nur über eine Server-Funktion.
    - Zeitzone automatisch erkennen.
    - Uhrzeit für die tägliche Planung wählen (Standard 07:00, frei einstellbar – manche planen lieber abends für den nächsten Tag).
    - **Installations-Anleitung**: Schritt für Schritt zeigen, wie man die App zum Home-Bildschirm hinzufügt (iPhone: Teilen → „Zum Home-Bildschirm“) – auf dem iPhone funktionieren Mitteilungen **nur** so. Plattform erkennen und passende Anleitung zeigen.
@@ -96,6 +100,7 @@ Untere Navigation mit maximal 4 Tabs: **Today · Goals · Review · Settings**
    - Planungszeit, Rückblick-Zeit, Zeitzone.
    - Nachhaken: Abstand (Standard 10 Min) und maximale Anzahl (Standard 3).
    - Mitteilungen testen („Send test notification“).
+   - Passwort ändern; neue Wiederherstellungscodes erzeugen (alte werden ungültig).
    - Konto löschen + alle Daten löschen; Daten exportieren.
    - Datenschutzerklärung und Impressum (Platzhalter-Seiten, Inhalt klärt Louis vor Veröffentlichung).
 
@@ -127,13 +132,14 @@ Untere Navigation mit maximal 4 Tabs: **Today · Goals · Review · Settings**
 
 Alle Tabellen mit **Row Level Security** (Regel: jeder Nutzer sieht nur seine eigenen Daten) – Louis erklären, was das ist und warum es wichtig ist.
 
-- **profiles**: id (= Nutzer-ID), timezone, planning_time, review_time, nag_interval_minutes (10), nag_max (3), onboarding_done, created_at
+- **profiles**: id (= Nutzer-ID), username (eindeutig, Kleinbuchstaben), timezone, planning_time, review_time, nag_interval_minutes (10), nag_max (3), onboarding_done, created_at
 - **goals**: id, user_id, level (`year` | `month` | `week`), title, period_start (Datum), parent_goal_id (optional), status (`active` | `done` | `dropped`), created_at
 - **tasks**: id, user_id, title, scheduled_at (Zeitpunkt, UTC), goal_id (optional), status (`open` | `done` | `dropped`), reminders_sent (0), last_reminded_at, done_at, created_at
 - **push_subscriptions**: id, user_id, endpoint, keys (p256dh, auth), device_info, created_at
 - **notification_log**: id, user_id, type (`planning` | `weekly` | `monthly` | `review`), sent_for_date – verhindert doppelte Mitteilungen
 - **questionnaire_answers**: id, user_id, answers (JSON), created_at
 - **ai_usage**: id, user_id, date, count – für Tageslimit bei KI-Anfragen
+- **recovery_codes**: id, user_id, code_hash, used_at (leer = noch gültig), created_at – nie im Klartext speichern; Nutzer darf seine Codes nicht direkt lesen, Prüfung nur auf dem Server
 
 ---
 
@@ -173,10 +179,10 @@ Alle Tabellen mit **Row Level Security** (Regel: jeder Nutzer sieht nur seine ei
 - **Fertig, wenn:** Louis die App unter einer echten Internet-Adresse auf dem Handy öffnen kann.
 
 ### Phase 1 – Konten und Tagesaufgaben
-- Anmeldung per E-Mail, Profil mit Zeitzone und Planungszeit.
+- Registrierung und Anmeldung mit Benutzername + Passwort, Wiederherstellungscodes (erzeugen, anzeigen, Passwort damit zurücksetzen). Profil mit Zeitzone und Planungszeit.
 - Today-Bildschirm, Aufgaben mit Uhrzeit anlegen, bearbeiten, abhaken, löschen.
 - Datenbank-Tabellen + Row Level Security.
-- **Fertig, wenn:** Louis sich anmelden, Aufgaben anlegen und abhaken kann und ein zweites Testkonto die Aufgaben nicht sieht.
+- **Fertig, wenn:** Louis sich anmelden, Aufgaben anlegen und abhaken kann und ein zweites Testkonto die Aufgaben nicht sieht. Außerdem: Mit einem Wiederherstellungscode lässt sich ein neues Passwort setzen, und derselbe Code funktioniert danach nicht mehr.
 
 ### Phase 2 – PWA und Erinnerungen mit Nachhaken
 - Manifest, App-Symbol, Service Worker, Installations-Anleitung im Onboarding.

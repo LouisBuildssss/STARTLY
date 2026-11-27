@@ -14,4 +14,6 @@
 - Rechtstexte als Entwürfe in `docs/legal/` (Platzhalter `[OFFEN: …]`). Louis' Wohnadresse auf seinen Wunsch vorerst weglassen.
 
 ## Stand
-- Phase 0: Projekt lokal fertig. Offen: GitHub-Repo, Supabase-Projekt, Vercel-Deployment (braucht Louis' Konten).
+- Phase 0 fertig (27.11.2026): GitHub-Repo `LouisBuildssss/STARTLY` (privat, Branch `main`), Supabase-Projekt `qsbbkaqwteyfwrzkkvgm` (Frankfurt), Vercel verbunden (baut bei jedem Push automatisch neu). Startseite zeigt online „Database: Connected“.
+- Nächstes: Phase 1 (Login mit Benutzername, Today-Bildschirm, Aufgaben, Tabellen + RLS) – erst nach Louis' OK.
+- Louis hat wenig Geduld mit langen Texten und geratenen Klick-Anleitungen: kurz und konkret erklären. Wenn unklar ist, wie eine Webseite bei ihm aussieht, das ehrlich sagen und lieber einen sicheren Weg wählen.

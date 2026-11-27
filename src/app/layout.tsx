@@ -17,6 +17,9 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: t.app.name,
   description: t.app.tagline,
+  // Solange die App in Arbeit ist: Suchmaschinen wie Google sollen sie nicht anzeigen.
+  // Vor dem offiziellen Start wieder entfernen.
+  robots: { index: false, follow: false },
 };
 
 // Sorgt dafür, dass die Seite auf dem Handy richtig skaliert.

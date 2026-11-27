@@ -1,36 +1,30 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Startly
 
-## Getting Started
+Plan your day. Get reminded until it's done.
+(„Startly“ ist nur ein Arbeitstitel.)
 
-First, run the development server:
+## App auf dem eigenen PC starten
 
-```bash
+```powershell
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Dann im Browser öffnen: http://localhost:3000
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+`localhost` bedeutet „dieser Computer“. Die App läuft dann nur bei dir, niemand sonst sieht sie.
+Beenden mit `Strg + C` im Terminal.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Was liegt wo? (Ordnerstruktur)
 
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+| Ordner/Datei | Was ist das? |
+|---|---|
+| `src/app/` | Die Seiten der App. `page.tsx` = Startseite, `layout.tsx` = Rahmen um alle Seiten. |
+| `src/components/` | Wiederverwendbare Bausteine, z. B. eine Aufgaben-Zeile oder ein Knopf. |
+| `src/lib/` | Hilfs-Code ohne Oberfläche, z. B. die Verbindung zu Supabase. |
+| `src/messages/` | Alle Texte der App (zurzeit nur Englisch). |
+| `public/` | Dateien, die direkt erreichbar sind, z. B. später das App-Symbol. |
+| `docs/` | Der Bauplan und andere Notizen. |
+| `node_modules/` | Fremder Code, den die App benutzt (automatisch installiert, nicht anfassen, nicht auf GitHub). |
+| `.env.local` | Deine geheimen Schlüssel. Nur auf deinem PC, nie auf GitHub. |
+| `.env.example` | Vorlage für `.env.local`, ohne echte Werte. |
+| `package.json` | Liste der benutzten Pakete und Befehle wie `npm run dev`. |

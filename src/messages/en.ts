@@ -209,7 +209,7 @@ export const en = {
     drop: "Drop goal",
     dropped: "Dropped",
     deleteConfirm: "Delete this goal?",
-    ideas: "Get goal ideas ✨",
+    ideas: "Goal ideas ✨",
     planWeek: "Plan your week",
     empty: "No goal yet",
   },

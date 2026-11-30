@@ -35,9 +35,9 @@ export function RecoveryCodes({ codes, username, onConfirmed }: { codes: string[
         <h1 className="text-2xl font-bold">{t.codes.title}</h1>
         <p className="text-zinc-600 dark:text-zinc-400">{t.codes.text}</p>
       </div>
-      <ul className="grid grid-cols-2 gap-2 rounded-2xl bg-zinc-100 p-4 font-mono text-base dark:bg-zinc-800">
+      <ul className="grid grid-cols-2 gap-x-2 gap-y-2 rounded-2xl bg-zinc-100 px-2 py-4 font-mono text-[13px] sm:text-base dark:bg-zinc-800">
         {codes.map((code) => (
-          <li key={code} className="select-all text-center tracking-wider">
+          <li key={code} className="select-all whitespace-nowrap text-center">
             {code}
           </li>
         ))}

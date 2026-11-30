@@ -2,10 +2,15 @@
 -- Startly – Grundgerüst der Datenbank
 -- Jede Tabelle hat "Row Level Security" (RLS): Regeln, die dafür sorgen,
 -- dass jedes Konto nur seine eigenen Zeilen sehen und ändern kann.
+--
+-- Dieses Skript darf man mehrmals ausführen: Was es schon gibt, wird
+-- übersprungen, was fehlt, wird ergänzt.
 -- =====================================================================
 
--- ---------- Profile (Einstellungen pro Konto) ----------
-create table public.profiles (
+-- ---------- Tabellen ----------
+
+-- Profile (Einstellungen pro Konto)
+create table if not exists public.profiles (
   id uuid primary key references auth.users (id) on delete cascade,
   username text not null unique check (username ~ '^[a-z0-9_]{3,20}$'),
   timezone text not null default 'UTC',
@@ -17,22 +22,8 @@ create table public.profiles (
   created_at timestamptz not null default now()
 );
 
-alter table public.profiles enable row level security;
-
-create policy "profiles: read own" on public.profiles
-  for select to authenticated using (id = (select auth.uid()));
-
-create policy "profiles: update own" on public.profiles
-  for update to authenticated
-  using (id = (select auth.uid())) with check (id = (select auth.uid()));
-
--- Benutzername und ID darf man aus der App heraus nicht ändern, nur die Einstellungen.
-revoke insert, update, delete on public.profiles from anon, authenticated;
-grant update (timezone, planning_time, review_time, nag_interval_minutes, nag_max, onboarding_done)
-  on public.profiles to authenticated;
-
--- ---------- Ziele (Jahr / Monat / Woche) ----------
-create table public.goals (
+-- Ziele (Jahr / Monat / Woche)
+create table if not exists public.goals (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
   level text not null check (level in ('year', 'month', 'week')),
@@ -42,17 +33,10 @@ create table public.goals (
   status text not null default 'active' check (status in ('active', 'done', 'dropped')),
   created_at timestamptz not null default now()
 );
+create index if not exists goals_user_period on public.goals (user_id, level, period_start);
 
-create index goals_user_period on public.goals (user_id, level, period_start);
-
-alter table public.goals enable row level security;
-
-create policy "goals: own" on public.goals
-  for all to authenticated
-  using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
-
--- ---------- Aufgaben ----------
-create table public.tasks (
+-- Aufgaben
+create table if not exists public.tasks (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
   title text not null check (char_length(title) between 1 and 200),
@@ -65,17 +49,120 @@ create table public.tasks (
   done_at timestamptz,
   created_at timestamptz not null default now()
 );
+create index if not exists tasks_user_time on public.tasks (user_id, scheduled_at);
+create index if not exists tasks_due on public.tasks (status, scheduled_at);
 
-create index tasks_user_time on public.tasks (user_id, scheduled_at);
-create index tasks_due on public.tasks (status, scheduled_at);
+-- Push-Abos (Geräte, die Mitteilungen bekommen)
+create table if not exists public.push_subscriptions (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  endpoint text not null unique,
+  p256dh text not null,
+  auth text not null,
+  device_info text,
+  created_at timestamptz not null default now()
+);
 
+-- Protokoll der Tages-/Wochen-Mitteilungen (gegen doppelte)
+create table if not exists public.notification_log (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users (id) on delete cascade,
+  type text not null check (type in ('planning', 'weekly', 'monthly', 'review')),
+  sent_for_date date not null,
+  created_at timestamptz not null default now(),
+  unique (user_id, type, sent_for_date)
+);
+
+-- Fragebogen-Antworten
+create table if not exists public.questionnaire_answers (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  answers jsonb not null,
+  created_at timestamptz not null default now()
+);
+
+-- KI-Nutzung pro Tag (für das Tageslimit)
+create table if not exists public.ai_usage (
+  user_id uuid not null references auth.users (id) on delete cascade,
+  date date not null,
+  count int not null default 0,
+  primary key (user_id, date)
+);
+
+-- Wiederherstellungscodes (nur als Hash, nur der Server darf ran)
+create table if not exists public.recovery_codes (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users (id) on delete cascade,
+  code_hash text not null,
+  used_at timestamptz,
+  created_at timestamptz not null default now()
+);
+create index if not exists recovery_codes_user on public.recovery_codes (user_id);
+
+-- Begrenzung von Versuchen (gegen Durchprobieren)
+create table if not exists public.rate_limits (
+  key text primary key,
+  window_start timestamptz not null,
+  count int not null
+);
+
+-- ---------- Row Level Security einschalten ----------
+alter table public.profiles enable row level security;
+alter table public.goals enable row level security;
 alter table public.tasks enable row level security;
+alter table public.push_subscriptions enable row level security;
+alter table public.notification_log enable row level security;
+alter table public.questionnaire_answers enable row level security;
+alter table public.ai_usage enable row level security;
+alter table public.recovery_codes enable row level security;
+alter table public.rate_limits enable row level security;
 
-create policy "tasks: own" on public.tasks
-  for all to authenticated
-  using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
+-- ---------- Regeln (Policies): jeder sieht nur seine eigenen Daten ----------
+do $$
+declare
+  p record;
+begin
+  for p in
+    select * from (values
+      ('profiles', 'profiles: read own', 'create policy "profiles: read own" on public.profiles for select to authenticated using (id = (select auth.uid()))'),
+      ('profiles', 'profiles: update own', 'create policy "profiles: update own" on public.profiles for update to authenticated using (id = (select auth.uid())) with check (id = (select auth.uid()))'),
+      ('goals', 'goals: own', 'create policy "goals: own" on public.goals for all to authenticated using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()))'),
+      ('tasks', 'tasks: own', 'create policy "tasks: own" on public.tasks for all to authenticated using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()))'),
+      ('push_subscriptions', 'push: read own', 'create policy "push: read own" on public.push_subscriptions for select to authenticated using (user_id = (select auth.uid()))'),
+      ('push_subscriptions', 'push: delete own', 'create policy "push: delete own" on public.push_subscriptions for delete to authenticated using (user_id = (select auth.uid()))'),
+      ('notification_log', 'notification_log: read own', 'create policy "notification_log: read own" on public.notification_log for select to authenticated using (user_id = (select auth.uid()))'),
+      ('questionnaire_answers', 'questionnaire: own', 'create policy "questionnaire: own" on public.questionnaire_answers for all to authenticated using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()))'),
+      ('ai_usage', 'ai_usage: read own', 'create policy "ai_usage: read own" on public.ai_usage for select to authenticated using (user_id = (select auth.uid()))')
+    ) as v(tbl, name, stmt)
+  loop
+    if not exists (
+      select 1 from pg_policies where schemaname = 'public' and tablename = p.tbl and policyname = p.name
+    ) then
+      execute p.stmt;
+    end if;
+  end loop;
+end;
+$$;
 
--- Wenn die Uhrzeit geändert wird, fängt das Nachhaken von vorne an.
+-- ---------- Rechte: was die App (Rolle "authenticated") darf ----------
+grant usage on schema public to anon, authenticated, service_role;
+grant all on all tables in schema public to service_role;
+
+-- Erst alles wegnehmen, dann genau das erlauben, was gebraucht wird.
+revoke all on public.profiles, public.goals, public.tasks, public.push_subscriptions,
+  public.notification_log, public.questionnaire_answers, public.ai_usage,
+  public.recovery_codes, public.rate_limits from anon, authenticated;
+
+grant select on public.profiles to authenticated;
+-- Benutzername und ID darf man aus der App heraus nicht ändern, nur die Einstellungen.
+grant update (timezone, planning_time, review_time, nag_interval_minutes, nag_max, onboarding_done)
+  on public.profiles to authenticated;
+grant select, insert, update, delete on public.goals, public.tasks, public.questionnaire_answers to authenticated;
+grant select, delete on public.push_subscriptions to authenticated;
+grant select on public.notification_log, public.ai_usage to authenticated;
+-- recovery_codes und rate_limits: absichtlich keine Rechte für die App.
+
+-- ---------- Wenn die Uhrzeit geändert wird, fängt das Nachhaken von vorne an ----------
 create or replace function public.tasks_before_update()
 returns trigger
 language plpgsql
@@ -96,102 +183,9 @@ begin
 end;
 $$;
 
-create trigger tasks_before_update
+create or replace trigger tasks_before_update
   before update on public.tasks
   for each row execute function public.tasks_before_update();
-
--- ---------- Push-Abos (Geräte, die Mitteilungen bekommen) ----------
-create table public.push_subscriptions (
-  id uuid primary key default gen_random_uuid(),
-  user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
-  endpoint text not null unique,
-  p256dh text not null,
-  auth text not null,
-  device_info text,
-  created_at timestamptz not null default now()
-);
-
-alter table public.push_subscriptions enable row level security;
-
-create policy "push: read own" on public.push_subscriptions
-  for select to authenticated using (user_id = (select auth.uid()));
-
-create policy "push: delete own" on public.push_subscriptions
-  for delete to authenticated using (user_id = (select auth.uid()));
-
--- Anlegen passiert über den Server (damit ein Gerät sauber den Besitzer wechseln kann).
-revoke insert, update on public.push_subscriptions from anon, authenticated;
-
--- ---------- Protokoll der Tages-/Wochen-Mitteilungen (gegen doppelte) ----------
-create table public.notification_log (
-  id uuid primary key default gen_random_uuid(),
-  user_id uuid not null references auth.users (id) on delete cascade,
-  type text not null check (type in ('planning', 'weekly', 'monthly', 'review')),
-  sent_for_date date not null,
-  created_at timestamptz not null default now(),
-  unique (user_id, type, sent_for_date)
-);
-
-alter table public.notification_log enable row level security;
-
-create policy "notification_log: read own" on public.notification_log
-  for select to authenticated using (user_id = (select auth.uid()));
-
-revoke insert, update, delete on public.notification_log from anon, authenticated;
-
--- ---------- Fragebogen-Antworten ----------
-create table public.questionnaire_answers (
-  id uuid primary key default gen_random_uuid(),
-  user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
-  answers jsonb not null,
-  created_at timestamptz not null default now()
-);
-
-alter table public.questionnaire_answers enable row level security;
-
-create policy "questionnaire: own" on public.questionnaire_answers
-  for all to authenticated
-  using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
-
--- ---------- KI-Nutzung pro Tag (für das Tageslimit) ----------
-create table public.ai_usage (
-  user_id uuid not null references auth.users (id) on delete cascade,
-  date date not null,
-  count int not null default 0,
-  primary key (user_id, date)
-);
-
-alter table public.ai_usage enable row level security;
-
-create policy "ai_usage: read own" on public.ai_usage
-  for select to authenticated using (user_id = (select auth.uid()));
-
-revoke insert, update, delete on public.ai_usage from anon, authenticated;
-
--- ---------- Wiederherstellungscodes (nur als Hash, nur der Server darf ran) ----------
-create table public.recovery_codes (
-  id uuid primary key default gen_random_uuid(),
-  user_id uuid not null references auth.users (id) on delete cascade,
-  code_hash text not null,
-  used_at timestamptz,
-  created_at timestamptz not null default now()
-);
-
-create index recovery_codes_user on public.recovery_codes (user_id);
-
-alter table public.recovery_codes enable row level security;
--- Absichtlich KEINE Policy: Die App selbst kann diese Tabelle weder lesen noch ändern.
-revoke all on public.recovery_codes from anon, authenticated;
-
--- ---------- Begrenzung von Versuchen (gegen Durchprobieren) ----------
-create table public.rate_limits (
-  key text primary key,
-  window_start timestamptz not null,
-  count int not null
-);
-
-alter table public.rate_limits enable row level security;
-revoke all on public.rate_limits from anon, authenticated;
 
 -- =====================================================================
 -- Funktionen, die nur der Server (mit dem geheimen Schlüssel) aufrufen darf
@@ -328,3 +322,6 @@ grant execute on function public.hit_rate_limit(text, int, int) to service_role;
 grant execute on function public.use_ai_quota(uuid, int) to service_role;
 grant execute on function public.claim_due_reminders() to service_role;
 grant execute on function public.claim_scheduled_notifications() to service_role;
+
+-- Der Daten-Schnittstelle (API) sagen, dass sich die Tabellen geändert haben.
+notify pgrst, 'reload schema';

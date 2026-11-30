@@ -3,7 +3,7 @@
 // abhaken, bearbeiten, mit einem übergeordneten Ziel verknüpfen.
 
 import { useState, type FormEvent } from "react";
-import { Button, Checkbox, ErrorText, Field, Sheet } from "@/components/ui";
+import { Button, Checkbox, ErrorText, Field, Icon, SelectField, Sheet, inputBase } from "@/components/ui";
 import { addGoal, deleteGoal, updateGoal } from "@/lib/data";
 import type { Goal, GoalLevel } from "@/lib/types";
 import { t } from "@/messages/en";
@@ -67,37 +67,41 @@ export function GoalSection({
   }
 
   return (
-    <section className="rounded-2xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
+    <section className="rounded-3xl border border-line bg-card p-5">
       <div className="mb-1 flex items-baseline justify-between gap-2">
-        <h2 className="text-lg font-bold">
-          {title} {badge ? <span className="text-sm font-normal text-zinc-400">({badge})</span> : null}
+        <h2 className="font-display text-[26px] leading-none">
+          {title} {badge ? <span className="font-sans text-[13px] text-ink-faint">{badge}</span> : null}
         </h2>
         {level === "week" && goals.length > 0 && (
-          <span className="text-sm font-medium text-indigo-600 dark:text-indigo-400">{t.goals.progress(done, goals.length)}</span>
+          <span className="text-[13px] font-medium tabular-nums text-ink-soft">{t.goals.progress(done, goals.length)}</span>
         )}
       </div>
-      <p className="mb-3 text-sm text-zinc-500">{hint}</p>
+      <p className="mb-4 text-[13px] text-ink-faint">{hint}</p>
 
       {level === "week" && goals.length > 0 && (
-        <div className="mb-3 h-2 overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800">
-          <div className="h-full rounded-full bg-indigo-600 transition-all" style={{ width: `${(done / goals.length) * 100}%` }} />
+        <div className="mb-4 h-1 overflow-hidden rounded-full bg-subtle">
+          <div className="h-full rounded-full bg-primary transition-all duration-300" style={{ width: `${(done / goals.length) * 100}%` }} />
         </div>
       )}
 
       {goals.length > 0 && (
-        <ul className="mb-3 space-y-2">
+        <ul className="mb-4 divide-y divide-line-soft">
           {goals.map((goal) => {
             const parent = parentOptions.find((p) => p.id === goal.parent_goal_id);
             return (
-              <li key={goal.id} className="flex items-center gap-3">
+              <li key={goal.id} className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
                 <Checkbox
                   checked={goal.status === "done"}
                   onChange={() => toggle(goal)}
                   label={goal.status === "done" ? t.goals.markActive : t.goals.markDone}
                 />
                 <button className="min-w-0 flex-1 text-left" onClick={() => setEditing(goal)}>
-                  <span className={`block ${goal.status === "done" ? "text-zinc-400 line-through" : "font-medium"}`}>{goal.title}</span>
-                  {parent && <span className="block truncate text-xs text-zinc-500">↳ {t.goals.partOf}: {parent.title}</span>}
+                  <span className={`block text-[15px] ${goal.status === "done" ? "text-ink-faint line-through" : ""}`}>{goal.title}</span>
+                  {parent && (
+                    <span className="mt-0.5 block truncate text-[12px] text-ink-faint">
+                      {t.goals.partOf} · {parent.title}
+                    </span>
+                  )}
                 </button>
               </li>
             );
@@ -113,17 +117,19 @@ export function GoalSection({
             placeholder={t.goals.addPlaceholder}
             maxLength={200}
             aria-label={t.goals.add}
-            className="h-11 min-w-0 flex-1 rounded-xl border border-zinc-300 bg-white px-3 outline-none focus:border-indigo-500 dark:border-zinc-700 dark:bg-zinc-950"
+            className={`${inputBase} h-11 min-w-0 flex-1 bg-canvas px-4`}
           />
-          <Button type="submit" disabled={busy || !newTitle.trim()}>
-            +
+          <Button type="submit" disabled={busy || !newTitle.trim()} aria-label={t.goals.add} className="w-11 px-0">
+            <Icon d="M12 5v14M5 12h14" />
           </Button>
         </form>
       ) : level === "week" ? (
-        <p className="text-xs text-zinc-500">{t.goals.maxWeek}</p>
+        <p className="text-[12px] text-ink-faint">{t.goals.maxWeek}</p>
       ) : null}
 
-      <ErrorText>{error}</ErrorText>
+      <div className="mt-3">
+        <ErrorText>{error}</ErrorText>
+      </div>
 
       {editing && (
         <GoalSheet goal={editing} parentOptions={parentOptions} onClose={() => setEditing(null)} onChanged={onChanged} />
@@ -167,25 +173,17 @@ function GoalSheet({
       <div className="space-y-4">
         <Field label={t.today.goalLabel} value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} />
         {parentOptions.length > 0 && (
-          <label className="block">
-            <span className="mb-1 block text-sm font-medium text-zinc-700 dark:text-zinc-300">{t.goals.linkTo}</span>
-            <select
-              value={parentId}
-              onChange={(e) => setParentId(e.target.value)}
-              className="h-12 w-full rounded-xl border border-zinc-300 bg-white px-3 dark:border-zinc-700 dark:bg-zinc-900"
-            >
-              <option value="">{t.goals.noParent}</option>
-              {parentOptions.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.title}
-                </option>
-              ))}
-            </select>
-          </label>
+          <SelectField
+            label={t.goals.linkTo}
+            value={parentId}
+            onChange={setParentId}
+            options={[{ value: "", label: t.goals.noParent }, ...parentOptions.map((p) => ({ value: p.id, label: p.title }))]}
+          />
         )}
         <ErrorText>{error}</ErrorText>
         <Button
           className="w-full"
+          size="lg"
           disabled={busy || !title.trim()}
           onClick={() => run(() => updateGoal(goal.id, { title: title.trim().slice(0, 200), parent_goal_id: parentId || null }))}
         >
@@ -196,8 +194,8 @@ function GoalSheet({
             {t.goals.drop}
           </Button>
           <Button
-            variant="secondary"
-            className="text-red-600 dark:text-red-400"
+            variant="ghost"
+            className="text-danger hover:text-danger"
             disabled={busy}
             onClick={() => window.confirm(t.goals.deleteConfirm) && run(() => deleteGoal(goal.id))}
           >

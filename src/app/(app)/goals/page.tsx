@@ -4,7 +4,7 @@
 import { useCallback, useState } from "react";
 import { useSession } from "@/components/AppShell";
 import { GoalSection } from "@/components/GoalSection";
-import { ButtonLink, ErrorText, Spinner } from "@/components/ui";
+import { ButtonLink, Display, ErrorText, Spinner } from "@/components/ui";
 import { fetchCurrentGoals, type CurrentGoals } from "@/lib/data";
 import { periodStart } from "@/lib/time";
 import { usePageData } from "@/lib/useOnForeground";
@@ -29,7 +29,7 @@ export default function GoalsPage() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-3xl font-bold tracking-tight">{t.goals.title}</h1>
+      <Display className="mb-6 text-[52px]">{t.goals.title}</Display>
       <ErrorText>{error}</ErrorText>
       {!goals ? (
         <Spinner />
@@ -63,7 +63,7 @@ export default function GoalsPage() {
             parentOptions={[]}
             onChanged={load}
           />
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-2 gap-2 pt-2">
             <ButtonLink href="/week" variant="secondary">
               {t.goals.planWeek}
             </ButtonLink>

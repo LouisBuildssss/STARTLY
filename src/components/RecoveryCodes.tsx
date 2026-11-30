@@ -3,7 +3,7 @@
 // der Bestätigung "Ich habe sie gespeichert".
 
 import { useState } from "react";
-import { Button } from "@/components/ui";
+import { Button, Display } from "@/components/ui";
 import { t } from "@/messages/en";
 
 export function RecoveryCodes({ codes, username, onConfirmed }: { codes: string[]; username: string; onConfirmed: () => void }) {
@@ -30,12 +30,12 @@ export function RecoveryCodes({ codes, username, onConfirmed }: { codes: string[
   }
 
   return (
-    <div className="space-y-5">
-      <div className="space-y-2">
-        <h1 className="text-2xl font-bold">{t.codes.title}</h1>
-        <p className="text-zinc-600 dark:text-zinc-400">{t.codes.text}</p>
+    <div className="space-y-6">
+      <div className="space-y-3">
+        <Display className="text-[38px]">{t.codes.title}</Display>
+        <p className="text-[15px] leading-relaxed text-ink-soft">{t.codes.text}</p>
       </div>
-      <ul className="grid grid-cols-2 gap-x-2 gap-y-2 rounded-2xl bg-zinc-100 px-2 py-4 font-mono text-[13px] sm:text-base dark:bg-zinc-800">
+      <ul className="grid grid-cols-2 gap-x-2 gap-y-3 rounded-3xl border border-line bg-card px-3 py-5 font-mono text-[13px] tracking-wide sm:text-[15px]">
         {codes.map((code) => (
           <li key={code} className="select-all whitespace-nowrap text-center">
             {code}
@@ -50,9 +50,9 @@ export function RecoveryCodes({ codes, username, onConfirmed }: { codes: string[
           {t.codes.download}
         </Button>
       </div>
-      <p className="rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-200">{t.codes.warning}</p>
-      <label className="flex items-center gap-3 text-base font-medium">
-        <input type="checkbox" className="h-5 w-5 accent-indigo-600" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} />
+      <p className="rounded-2xl bg-warn px-4 py-3 text-[14px] leading-relaxed text-warn-ink">{t.codes.warning}</p>
+      <label className="flex items-center gap-3 text-[15px] font-medium">
+        <input type="checkbox" className="h-5 w-5" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} />
         {t.codes.confirm}
       </label>
       <Button size="lg" className="w-full" disabled={!confirmed} onClick={onConfirmed}>

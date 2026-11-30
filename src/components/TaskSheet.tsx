@@ -2,7 +2,7 @@
 // Fenster zum Bearbeiten einer Aufgabe: Titel, Uhrzeit, Ziel, erledigt, löschen.
 
 import { useState } from "react";
-import { Button, ErrorText, Field, Sheet } from "@/components/ui";
+import { Button, ErrorText, Field, SelectField, Sheet } from "@/components/ui";
 import { deleteTask, updateTask } from "@/lib/data";
 import { dateKey, timeValue, toUtcIso } from "@/lib/time";
 import type { Goal, Task } from "@/lib/types";
@@ -63,31 +63,22 @@ export function TaskSheet({
         <Field label={t.today.titleLabel} value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} />
         <Field label={t.today.timeLabel} type="time" value={time} onChange={(e) => setTime(e.target.value)} />
         {weekGoals.length > 0 && (
-          <label className="block">
-            <span className="mb-1 block text-sm font-medium text-zinc-700 dark:text-zinc-300">{t.today.goalLabel}</span>
-            <select
-              value={goalId}
-              onChange={(e) => setGoalId(e.target.value)}
-              className="h-12 w-full rounded-xl border border-zinc-300 bg-white px-3 dark:border-zinc-700 dark:bg-zinc-900"
-            >
-              <option value="">{t.today.noGoal}</option>
-              {weekGoals.map((g) => (
-                <option key={g.id} value={g.id}>
-                  {g.title}
-                </option>
-              ))}
-            </select>
-          </label>
+          <SelectField
+            label={t.today.goalLabel}
+            value={goalId}
+            onChange={setGoalId}
+            options={[{ value: "", label: t.today.noGoal }, ...weekGoals.map((g) => ({ value: g.id, label: g.title }))]}
+          />
         )}
         <ErrorText>{error}</ErrorText>
-        <Button className="w-full" disabled={busy || !time} onClick={save}>
+        <Button className="w-full" size="lg" disabled={busy || !time} onClick={save}>
           {t.common.save}
         </Button>
         <div className="flex gap-2">
           <Button variant="secondary" className="flex-1" disabled={busy} onClick={toggleDone}>
             {task.status === "done" ? t.today.markOpen : t.today.markDone}
           </Button>
-          <Button variant="secondary" className="text-red-600 dark:text-red-400" disabled={busy} onClick={remove}>
+          <Button variant="ghost" className="text-danger hover:text-danger" disabled={busy} onClick={remove}>
             {t.common.delete}
           </Button>
         </div>

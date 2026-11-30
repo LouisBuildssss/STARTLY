@@ -4,7 +4,7 @@
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { PublicPage } from "@/components/PublicPage";
-import { Button, ButtonLink, ErrorText, Field } from "@/components/ui";
+import { Button, ButtonLink, Display, ErrorText, Field } from "@/components/ui";
 import { normalizeUsername, usernameToEmail } from "@/lib/auth/username";
 import { createClient } from "@/lib/supabase/client";
 import { t } from "@/messages/en";
@@ -40,7 +40,7 @@ export default function LoginPage() {
   return (
     <PublicPage>
       <form onSubmit={submit} className="flex flex-1 flex-col gap-5">
-        <h1 className="text-3xl font-bold tracking-tight">{t.auth.loginTitle}</h1>
+        <Display className="pb-2">{t.auth.loginTitle}</Display>
         <Field
           label={t.auth.username}
           value={username}

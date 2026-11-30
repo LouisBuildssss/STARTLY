@@ -5,7 +5,7 @@ import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { PublicPage } from "@/components/PublicPage";
 import { RecoveryCodes } from "@/components/RecoveryCodes";
-import { Button, ButtonLink, ErrorText, Field } from "@/components/ui";
+import { Button, ButtonLink, Display, ErrorText, Field } from "@/components/ui";
 import { MIN_PASSWORD_LENGTH, isValidUsername, normalizeUsername, usernameToEmail } from "@/lib/auth/username";
 import { createClient } from "@/lib/supabase/client";
 import { deviceTimeZone } from "@/lib/time";
@@ -70,9 +70,9 @@ export default function SignupPage() {
   return (
     <PublicPage>
       <form onSubmit={submit} className="flex flex-1 flex-col gap-5">
-        <div className="space-y-2">
-          <h1 className="text-3xl font-bold tracking-tight">{t.auth.signupTitle}</h1>
-          <p className="text-zinc-600 dark:text-zinc-400">{t.auth.signupNoEmail}</p>
+        <div className="space-y-3 pb-2">
+          <Display>{t.auth.signupTitle}</Display>
+          <p className="text-[15px] leading-relaxed text-ink-soft">{t.auth.signupNoEmail}</p>
         </div>
         <Field
           label={t.auth.username}

@@ -5,7 +5,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "@/components/AppShell";
-import { Button, ErrorText, Notice, PageHeader } from "@/components/ui";
+import { Button, ErrorText, Icon, Notice, PageHeader, icons, inputBase } from "@/components/ui";
 import { addTasks, fetchCurrentGoals } from "@/lib/data";
 import { nextQuarterHour, nowIn, shiftDateKey, timeValue, todayKey } from "@/lib/time";
 import type { DraftTask, Goal } from "@/lib/types";
@@ -15,16 +15,20 @@ import { t } from "@/messages/en";
 let keyCounter = 0;
 const newKey = () => `d${++keyCounter}`;
 
+/** Abends (ab 18 Uhr) wird standardmäßig für morgen geplant. */
+function eveningNow(tz: string) {
+  return nowIn(tz).getHours() >= 18;
+}
+
 export default function PlanPage() {
   const router = useRouter();
   const { profile } = useSession();
   const tz = profile.timezone;
 
-  // Abends (ab 18 Uhr) wird standardmäßig für morgen geplant.
-  const [forTomorrow, setForTomorrow] = useState(() => nowIn(tz).getHours() >= 18);
+  const [forTomorrow, setForTomorrow] = useState(() => eveningNow(tz));
   const [text, setText] = useState("");
   const [drafts, setDrafts] = useState<DraftTask[]>(() => [
-    { key: newKey(), title: "", time: forTomorrowDefault(tz) ? "08:00" : nextQuarterHour(tz), goal_id: null },
+    { key: newKey(), title: "", time: eveningNow(tz) ? "08:00" : nextQuarterHour(tz), goal_id: null },
   ]);
   const [weekGoals, setWeekGoals] = useState<Goal[]>([]);
   const [aiState, setAiState] = useState<"idle" | "working">("idle");
@@ -112,17 +116,19 @@ export default function PlanPage() {
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-7">
       <PageHeader title={t.plan.title} back="/today" />
 
-      <div className="grid grid-cols-2 rounded-xl bg-zinc-100 p-1 dark:bg-zinc-800" role="tablist">
+      <div className="grid grid-cols-2 rounded-full border border-line bg-card p-1" role="tablist">
         {[false, true].map((tomorrow) => (
           <button
             key={String(tomorrow)}
             role="tab"
             aria-selected={forTomorrow === tomorrow}
             onClick={() => setForTomorrow(tomorrow)}
-            className={`h-10 rounded-lg text-sm font-semibold ${forTomorrow === tomorrow ? "bg-white shadow dark:bg-zinc-950" : "text-zinc-500"}`}
+            className={`h-10 rounded-full text-[14px] font-medium transition-colors ${
+              forTomorrow === tomorrow ? "bg-primary text-on-primary" : "text-ink-soft hover:text-ink"
+            }`}
           >
             {tomorrow ? t.plan.forTomorrow : t.plan.forToday}
           </button>
@@ -130,7 +136,7 @@ export default function PlanPage() {
       </div>
 
       <section className="space-y-3">
-        <label htmlFor="plan-text" className="block text-lg font-semibold">
+        <label htmlFor="plan-text" className="block font-display text-[26px] leading-tight">
           {t.plan.prompt}
         </label>
         <textarea
@@ -140,15 +146,17 @@ export default function PlanPage() {
           placeholder={t.plan.placeholder}
           rows={4}
           maxLength={2000}
-          className="w-full rounded-2xl border border-zinc-300 bg-white p-3 text-base outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/30 dark:border-zinc-700 dark:bg-zinc-900"
+          className="w-full resize-none rounded-3xl border border-line bg-card p-4 text-[15px] leading-relaxed text-ink outline-none placeholder:text-ink-faint focus:border-ink"
         />
         <div className="flex gap-2">
           {speech.supported && (
             <Button variant="secondary" onClick={speech.toggle} aria-pressed={speech.listening}>
-              {speech.listening ? `● ${t.plan.listening}` : `🎤 ${t.plan.speak}`}
+              <Icon d={icons.mic} className="h-[18px] w-[18px]" />
+              {speech.listening ? t.plan.listening : t.plan.speak}
             </Button>
           )}
-          <Button className="flex-1" disabled={!text.trim() || aiState === "working"} onClick={runAi}>
+          <Button variant="secondary" className="flex-1" disabled={!text.trim() || aiState === "working"} onClick={runAi}>
+            <Icon d={icons.sparkle} className="h-[18px] w-[18px]" />
             {aiState === "working" ? t.plan.aiWorking : t.plan.aiButton}
           </Button>
         </div>
@@ -156,10 +164,10 @@ export default function PlanPage() {
       </section>
 
       <section className="space-y-3">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-zinc-500">{t.plan.manual}</h2>
+        <h2 className="px-1 text-[13px] font-medium text-ink-soft">{t.plan.manual}</h2>
         <ul className="space-y-2">
           {drafts.map((d) => (
-            <li key={d.key} className="rounded-2xl border border-zinc-200 bg-white p-3 dark:border-zinc-800 dark:bg-zinc-900">
+            <li key={d.key} className="rounded-3xl border border-line bg-card p-3">
               <div className="flex gap-2">
                 <input
                   aria-label={t.plan.rowTitle}
@@ -167,21 +175,21 @@ export default function PlanPage() {
                   onChange={(e) => updateDraft(d.key, { title: e.target.value })}
                   placeholder={t.plan.rowTitle}
                   maxLength={200}
-                  className="h-11 min-w-0 flex-1 rounded-xl border border-zinc-300 bg-white px-3 outline-none focus:border-indigo-500 dark:border-zinc-700 dark:bg-zinc-950"
+                  className={`${inputBase} h-11 min-w-0 flex-1 bg-canvas px-4`}
                 />
                 <input
                   aria-label={t.today.timeLabel}
                   type="time"
                   value={d.time}
                   onChange={(e) => updateDraft(d.key, { time: e.target.value })}
-                  className="h-11 w-28 rounded-xl border border-zinc-300 bg-white px-2 dark:border-zinc-700 dark:bg-zinc-950"
+                  className={`${inputBase} h-11 w-[108px] shrink-0 bg-canvas px-3 tabular-nums`}
                 />
                 <button
                   aria-label={t.common.delete}
                   onClick={() => setDrafts((list) => (list.length > 1 ? list.filter((x) => x.key !== d.key) : list))}
-                  className="h-11 w-9 rounded-xl text-xl text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+                  className="flex h-11 w-9 items-center justify-center rounded-full text-ink-faint transition-colors hover:bg-subtle hover:text-ink"
                 >
-                  ×
+                  <Icon d="M6 6l12 12M18 6L6 18" className="h-4 w-4" />
                 </button>
               </div>
               {weekGoals.length > 0 && (
@@ -189,18 +197,18 @@ export default function PlanPage() {
                   aria-label={t.today.goalLabel}
                   value={d.goal_id ?? ""}
                   onChange={(e) => updateDraft(d.key, { goal_id: e.target.value || null })}
-                  className="mt-2 h-10 w-full rounded-xl border border-zinc-200 bg-white px-2 text-sm text-zinc-600 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-300"
+                  className="mt-2 h-10 w-full rounded-2xl border border-line-soft bg-transparent px-3 text-[13px] text-ink-soft outline-none focus:border-ink"
                 >
                   <option value="">{t.today.noGoal}</option>
                   {weekGoals.map((g) => (
                     <option key={g.id} value={g.id}>
-                      🎯 {g.title}
+                      {g.title}
                     </option>
                   ))}
                 </select>
               )}
               {!forTomorrow && d.title.trim() && d.time < nowTime && (
-                <p className="mt-1 text-xs text-amber-600">{t.plan.pastTime}</p>
+                <p className="mt-2 px-1 text-[12px] text-warn-ink">{t.plan.pastTime}</p>
               )}
             </li>
           ))}
@@ -216,8 +224,4 @@ export default function PlanPage() {
       </Button>
     </div>
   );
-}
-
-function forTomorrowDefault(tz: string) {
-  return nowIn(tz).getHours() >= 18;
 }

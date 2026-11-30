@@ -8,7 +8,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useSession } from "@/components/AppShell";
 import { TaskSheet } from "@/components/TaskSheet";
-import { Button, ButtonLink, Checkbox, ErrorText, Sheet, Spinner, Toast } from "@/components/ui";
+import { Button, ButtonLink, Checkbox, Display, ErrorText, Icon, Sheet, Spinner, Toast, icons } from "@/components/ui";
 import { fetchCurrentGoals, fetchTask, fetchTasksForDay, updateTask, type CurrentGoals } from "@/lib/data";
 import { setBadge } from "@/lib/platform";
 import { formatDayLong, formatTime, todayKey } from "@/lib/time";
@@ -106,30 +106,33 @@ function Today() {
   const activeWeek = goals.week.filter((g) => g.status === "active");
 
   return (
-    <div className="space-y-5">
-      <header>
-        <p className="text-sm font-medium text-zinc-500">{formatDayLong(day)}</p>
-        <h1 className="text-3xl font-bold tracking-tight">{t.nav.today}</h1>
+    <div className="space-y-6">
+      <header className="space-y-2">
+        <p className="text-[13px] font-medium text-ink-soft">{formatDayLong(day)}</p>
+        <Display className="text-[52px]">{t.nav.today}</Display>
       </header>
 
-      <Link href="/goals" className="block rounded-2xl bg-indigo-50 p-4 text-sm dark:bg-indigo-950/60">
+      <Link href="/goals" className="group block rounded-3xl border border-line bg-card px-5 py-4 transition-colors hover:border-ink-faint">
         {goals.week.length === 0 && !goals.month ? (
-          <span className="font-medium text-indigo-700 dark:text-indigo-300">{t.today.noGoals} →</span>
+          <span className="flex items-center justify-between text-[14px] text-ink-soft">
+            {t.today.noGoals}
+            <Icon d={icons.arrowRight} className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+          </span>
         ) : (
-          <div className="space-y-1">
+          <dl className="space-y-1.5 text-[14px]">
             {goals.month && (
-              <p>
-                <span className="font-semibold text-indigo-700 dark:text-indigo-300">{t.today.monthGoal}: </span>
-                <span className={goals.month.status === "done" ? "line-through opacity-60" : ""}>{goals.month.title}</span>
-              </p>
+              <div className="flex gap-3">
+                <dt className="w-20 shrink-0 text-ink-faint">{t.today.monthGoal}</dt>
+                <dd className={`min-w-0 truncate ${goals.month.status === "done" ? "text-ink-faint line-through" : ""}`}>{goals.month.title}</dd>
+              </div>
             )}
             {goals.week.length > 0 && (
-              <p>
-                <span className="font-semibold text-indigo-700 dark:text-indigo-300">{t.today.weekGoal}: </span>
-                {(activeWeek.length > 0 ? activeWeek : goals.week).map((g) => g.title).join(" · ")}
-              </p>
+              <div className="flex gap-3">
+                <dt className="w-20 shrink-0 text-ink-faint">{t.today.weekGoal}</dt>
+                <dd className="min-w-0 truncate">{(activeWeek.length > 0 ? activeWeek : goals.week).map((g) => g.title).join(" · ")}</dd>
+              </div>
             )}
-          </div>
+          </dl>
         )}
       </Link>
 
@@ -142,17 +145,17 @@ function Today() {
       {tasks === null ? (
         <Spinner />
       ) : tasks.length === 0 ? (
-        <p className="py-10 text-center text-zinc-500">{t.today.empty}</p>
+        <p className="py-12 text-center font-display text-[24px] text-ink-faint">{t.today.empty}</p>
       ) : (
-        <div className="space-y-5">
+        <div className="space-y-6">
           {open.length === 0 ? (
-            <p className="py-4 text-center font-medium text-emerald-600">{t.today.allDone}</p>
+            <p className="py-6 text-center font-display text-[24px] text-ink-soft">{t.today.allDone}</p>
           ) : (
             <TaskList tasks={open} tz={tz} onToggle={toggle} onEdit={setEditing} />
           )}
           {done.length > 0 && (
             <div>
-              <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-zinc-500">{t.today.doneSection}</h2>
+              <h2 className="mb-2.5 px-1 text-[13px] font-medium text-ink-faint">{t.today.doneSection}</h2>
               <TaskList tasks={done} tz={tz} onToggle={toggle} onEdit={setEditing} />
             </div>
           )}
@@ -166,15 +169,15 @@ function Today() {
       {focus && (
         <Sheet open onClose={closeFocus} title={focus === "missing" ? t.common.error : formatTime(focus.scheduled_at, tz)}>
           {focus === "missing" ? (
-            <p className="pb-4">{t.today.taskNotFound}</p>
+            <p className="pb-4 text-ink-soft">{t.today.taskNotFound}</p>
           ) : (
-            <div className="space-y-4">
-              <p className="text-2xl font-bold">{focus.title}</p>
+            <div className="space-y-5">
+              <p className="font-display text-[34px] leading-[1.05]">{focus.title}</p>
               {focus.status === "done" ? (
-                <p className="font-medium text-emerald-600">{t.today.allDone}</p>
+                <p className="text-ink-soft">{t.today.allDone}</p>
               ) : (
                 <>
-                  <Button size="lg" className="h-20 w-full bg-emerald-600 text-2xl hover:bg-emerald-500" onClick={() => focusAction("done")}>
+                  <Button size="lg" className="h-20 w-full text-[20px]" onClick={() => focusAction("done")}>
                     {t.today.doneBig}
                   </Button>
                   <Button variant="secondary" className="w-full" onClick={() => focusAction("snooze")}>
@@ -204,17 +207,17 @@ function TaskList({
   onEdit: (task: Task) => void;
 }) {
   return (
-    <ul className="divide-y divide-zinc-100 overflow-hidden rounded-2xl border border-zinc-200 bg-white dark:divide-zinc-800 dark:border-zinc-800 dark:bg-zinc-900">
+    <ul className="divide-y divide-line-soft overflow-hidden rounded-3xl border border-line bg-card">
       {tasks.map((task) => {
         const isDone = task.status === "done";
         return (
-          <li key={task.id} className="flex items-center gap-3 px-4 py-3">
+          <li key={task.id} className="flex items-center gap-4 px-5 py-4">
             <Checkbox checked={isDone} onChange={() => onToggle(task)} label={isDone ? t.today.markOpen : t.today.markDone} />
-            <button className="flex min-w-0 flex-1 items-baseline gap-3 text-left" onClick={() => onEdit(task)}>
-              <span className={`w-16 shrink-0 text-sm tabular-nums ${isDone ? "text-zinc-400" : "font-semibold text-indigo-600 dark:text-indigo-400"}`}>
+            <button className="flex min-w-0 flex-1 items-baseline gap-4 text-left" onClick={() => onEdit(task)}>
+              <span className={`w-14 shrink-0 text-[13px] tabular-nums ${isDone ? "text-ink-faint" : "font-medium text-ink"}`}>
                 {formatTime(task.scheduled_at, tz)}
               </span>
-              <span className={`truncate ${isDone ? "text-zinc-400 line-through" : ""}`}>{task.title}</span>
+              <span className={`truncate text-[15px] ${isDone ? "text-ink-faint line-through" : ""}`}>{task.title}</span>
             </button>
           </li>
         );

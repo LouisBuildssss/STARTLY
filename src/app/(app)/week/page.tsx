@@ -75,23 +75,20 @@ export default function WeekPage() {
       <ErrorText>{error}</ErrorText>
 
       <Card>
-        <h2 className="mb-2 text-lg font-bold">{t.week.lastWeek}</h2>
-        <p className="text-zinc-600 dark:text-zinc-400">
+        <h2 className="mb-2 font-display text-[26px] leading-none">{t.week.lastWeek}</h2>
+        <p className="text-[15px] text-ink-soft">
           {last.total > 0 ? t.week.tasksDone(last.done, last.total) : t.week.noTasks}
         </p>
         {last.goals.length > 0 && (
-          <div className="mt-4 space-y-2">
-            <h3 className="text-sm font-semibold uppercase tracking-wide text-zinc-500">{t.week.lastGoals}</h3>
-            <ul className="space-y-2">
+          <div className="mt-5 space-y-3">
+            <h3 className="text-[13px] font-medium text-ink-faint">{t.week.lastGoals}</h3>
+            <ul className="divide-y divide-line-soft">
               {last.goals.map((g) => (
-                <li key={g.id} className="flex items-center justify-between gap-2">
-                  <span className={g.status === "done" ? "text-emerald-600" : ""}>
-                    {g.status === "done" ? "✓ " : "○ "}
-                    {g.title}
-                  </span>
+                <li key={g.id} className="flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0">
+                  <span className={`text-[15px] ${g.status === "done" ? "text-ink-faint line-through" : ""}`}>{g.title}</span>
                   {g.status === "active" &&
                     (kept.has(g.id) || thisWeekTitles.has(g.title) ? (
-                      <span className="text-sm text-zinc-400">{t.week.kept}</span>
+                      <span className="text-[13px] text-ink-faint">{t.week.kept}</span>
                     ) : (
                       current.week.length < 5 && (
                         <Button size="sm" variant="secondary" onClick={() => keep(g)}>
@@ -118,8 +115,8 @@ export default function WeekPage() {
 
       {current.month ? (
         <Card>
-          <h2 className="mb-1 text-sm font-semibold uppercase tracking-wide text-zinc-500">{t.week.monthCheck}</h2>
-          <p className="text-lg font-semibold">🎯 {current.month.title}</p>
+          <h2 className="mb-1.5 text-[13px] font-medium text-ink-faint">{t.week.monthCheck}</h2>
+          <p className="font-display text-[26px] leading-tight">{current.month.title}</p>
         </Card>
       ) : (
         <GoalSection

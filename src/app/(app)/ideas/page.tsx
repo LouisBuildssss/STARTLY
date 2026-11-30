@@ -5,7 +5,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "@/components/AppShell";
-import { Button, Card, ErrorText, Notice, PageHeader } from "@/components/ui";
+import { Button, Card, ErrorText, Notice, PageHeader, inputClass } from "@/components/ui";
 import { addGoal, addTasks, fetchCurrentGoals } from "@/lib/data";
 import { periodStart, shiftDateKey, todayKey } from "@/lib/time";
 import { t } from "@/messages/en";
@@ -78,15 +78,18 @@ export default function IdeasPage() {
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-7">
       <PageHeader title={t.questionnaire.title} back="/goals" />
 
       {!ideas ? (
         <>
-          <p className="text-zinc-600 dark:text-zinc-400">{t.questionnaire.intro}</p>
-          {t.questionnaire.questions.map((q) => (
-            <div key={q.id} className="space-y-2">
-              <p className="font-semibold">{q.label}</p>
+          <p className="text-[15px] leading-relaxed text-ink-soft">{t.questionnaire.intro}</p>
+          {t.questionnaire.questions.map((q, i) => (
+            <div key={q.id} className="space-y-3">
+              <p className="text-[15px] font-medium leading-snug">
+                <span className="mr-2 tabular-nums text-ink-faint">{String(i + 1).padStart(2, "0")}</span>
+                {q.label}
+              </p>
               {"options" in q ? (
                 <div className="flex flex-wrap gap-2">
                   {q.options.map((option) => (
@@ -94,10 +97,10 @@ export default function IdeasPage() {
                       key={option}
                       type="button"
                       onClick={() => setAnswers((a) => ({ ...a, [q.id]: option }))}
-                      className={`rounded-full border px-4 py-2 text-sm font-medium ${
+                      className={`h-10 rounded-full border px-4 text-[14px] transition-colors ${
                         answers[q.id] === option
-                          ? "border-indigo-600 bg-indigo-600 text-white"
-                          : "border-zinc-300 bg-white dark:border-zinc-700 dark:bg-zinc-900"
+                          ? "border-primary bg-primary text-on-primary"
+                          : "border-line bg-card text-ink hover:border-ink-faint"
                       }`}
                     >
                       {option}
@@ -110,7 +113,7 @@ export default function IdeasPage() {
                   onChange={(e) => setAnswers((a) => ({ ...a, [q.id]: e.target.value }))}
                   placeholder={q.placeholder}
                   maxLength={300}
-                  className="h-12 w-full rounded-xl border border-zinc-300 bg-white px-3 outline-none focus:border-indigo-500 dark:border-zinc-700 dark:bg-zinc-900"
+                  className={inputClass}
                 />
               )}
             </div>
@@ -127,23 +130,25 @@ export default function IdeasPage() {
       ) : (
         <>
           <Card>
-            <h2 className="mb-1 text-sm font-semibold uppercase tracking-wide text-zinc-500">{t.questionnaire.monthGoal}</h2>
-            <p className="text-lg font-semibold">🎯 {ideas.month_goal}</p>
+            <h2 className="mb-2 text-[13px] font-medium text-ink-faint">{t.questionnaire.monthGoal}</h2>
+            <p className="font-display text-[28px] leading-tight">{ideas.month_goal}</p>
           </Card>
           <Card>
-            <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-zinc-500">{t.questionnaire.weekGoals}</h2>
-            <ul className="space-y-1">
+            <h2 className="mb-3 text-[13px] font-medium text-ink-faint">{t.questionnaire.weekGoals}</h2>
+            <ul className="divide-y divide-line-soft">
               {ideas.week_goals.map((g) => (
-                <li key={g}>• {g}</li>
+                <li key={g} className="py-2.5 text-[15px] first:pt-0 last:pb-0">
+                  {g}
+                </li>
               ))}
             </ul>
           </Card>
           <Card>
-            <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-zinc-500">{t.questionnaire.dailyTasks}</h2>
-            <ul className="space-y-1">
+            <h2 className="mb-3 text-[13px] font-medium text-ink-faint">{t.questionnaire.dailyTasks}</h2>
+            <ul className="divide-y divide-line-soft">
               {ideas.daily_tasks.map((task) => (
-                <li key={task.title}>
-                  <span className="mr-2 tabular-nums text-zinc-500">{task.time}</span>
+                <li key={task.title} className="flex gap-4 py-2.5 text-[15px] first:pt-0 last:pb-0">
+                  <span className="w-12 shrink-0 text-[13px] font-medium tabular-nums">{task.time}</span>
                   {task.title}
                 </li>
               ))}

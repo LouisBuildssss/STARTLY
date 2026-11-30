@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import { useSession } from "@/components/AppShell";
 import { InstallGuide } from "@/components/InstallGuide";
 import { RecoveryCodes } from "@/components/RecoveryCodes";
-import { Button, Card, ErrorText, Field, Notice, SectionTitle, Sheet, Toast } from "@/components/ui";
+import { Button, Card, Display, ErrorText, Field, Notice, SectionTitle, SelectField, Sheet, Toast } from "@/components/ui";
 import { MIN_PASSWORD_LENGTH } from "@/lib/auth/username";
 import { enablePush, getPushState, type PushState } from "@/lib/push/client";
 import { createClient } from "@/lib/supabase/client";
@@ -29,6 +29,8 @@ export default function SettingsPage() {
   const [toast, setToast] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [push, setPush] = useState<PushState | null>(null);
+  const [pushBusy, setPushBusy] = useState(false);
+  const [pushNote, setPushNote] = useState<string | null>(null);
   const [sheet, setSheet] = useState<null | "install" | "password" | "codes" | "delete">(null);
   const zones = useMemo(() => timeZones(profile.timezone), [profile.timezone]);
 
@@ -47,11 +49,23 @@ export default function SettingsPage() {
     setToast(t.common.saved);
   }
 
+  // Wichtig: enablePush() muss direkt hier im Klick starten (siehe lib/push/client.ts).
   async function turnOnPush() {
+    setPushBusy(true);
+    setPushNote(null);
+    setError(null);
     try {
-      setPush(await enablePush());
+      const result = await enablePush();
+      if (result === "dismissed") {
+        setPushNote(t.notify.dismissed);
+        setPush("off");
+      } else {
+        setPush(result);
+      }
     } catch {
-      setError(t.common.error);
+      setError(t.notify.failed);
+    } finally {
+      setPushBusy(false);
     }
   }
 
@@ -90,7 +104,7 @@ export default function SettingsPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-3xl font-bold tracking-tight">{t.settings.title}</h1>
+      <Display className="text-[52px]">{t.settings.title}</Display>
       <ErrorText>{error}</ErrorText>
 
       <div>
@@ -110,20 +124,20 @@ export default function SettingsPage() {
               onBlur={(e) => e.target.value && e.target.value !== profile.review_time.slice(0, 5) && save({ review_time: e.target.value })}
             />
           </div>
-          <Select
+          <SelectField
             label={t.settings.timezone}
             value={profile.timezone}
             options={zones.map((z) => ({ value: z, label: z.replace(/_/g, " ") }))}
             onChange={(v) => save({ timezone: v })}
           />
           <div className="grid grid-cols-2 gap-3">
-            <Select
+            <SelectField
               label={t.settings.nagInterval}
               value={String(profile.nag_interval_minutes)}
               options={INTERVALS.map((n) => ({ value: String(n), label: t.settings.minutes(n) }))}
               onChange={(v) => save({ nag_interval_minutes: Number(v) })}
             />
-            <Select
+            <SelectField
               label={t.settings.nagMax}
               value={String(profile.nag_max)}
               options={MAXES.map((n) => ({ value: String(n), label: t.settings.times(n) }))}
@@ -136,14 +150,21 @@ export default function SettingsPage() {
       <div>
         <SectionTitle>{t.settings.notifications}</SectionTitle>
         <Card className="space-y-3">
-          {push === "on" && <p className="font-medium text-emerald-600">✓ {t.notify.on}</p>}
-          {push === "off" && <p className="text-zinc-600 dark:text-zinc-400">{t.notify.off}</p>}
+          {push === "on" && (
+            <p className="flex items-center gap-2.5 text-[15px]">
+              <span className="h-2 w-2 rounded-full bg-primary" aria-hidden="true" />
+              {t.notify.on}
+            </p>
+          )}
+          {push === "off" && <p className="text-[15px] text-ink-soft">{t.notify.off}</p>}
           {push === "denied" && <Notice>{t.notify.denied}</Notice>}
           {push === "unsupported" && <Notice>{t.notify.unsupported}</Notice>}
           {push === "needs-install" && <Notice>{t.notify.needsInstall}</Notice>}
+          {pushBusy && <Notice>{t.notify.waiting}</Notice>}
+          {!pushBusy && pushNote && <Notice>{pushNote}</Notice>}
           {push === "off" && (
-            <Button className="w-full" onClick={turnOnPush}>
-              {t.settings.turnOn}
+            <Button className="w-full" disabled={pushBusy} onClick={turnOnPush}>
+              {pushBusy ? t.notify.turningOn : t.settings.turnOn}
             </Button>
           )}
           {push === "on" && (
@@ -160,7 +181,7 @@ export default function SettingsPage() {
       <div>
         <SectionTitle>{t.settings.account}</SectionTitle>
         <Card className="space-y-2">
-          <p className="pb-2 text-sm text-zinc-500">{t.settings.signedInAs(profile.username)}</p>
+          <p className="pb-2 text-[14px] text-ink-soft">{t.settings.signedInAs(profile.username)}</p>
           <Button variant="secondary" className="w-full" onClick={() => setSheet("password")}>
             {t.settings.changePassword}
           </Button>
@@ -173,7 +194,7 @@ export default function SettingsPage() {
           <Button variant="secondary" className="w-full" onClick={logout}>
             {t.settings.logout}
           </Button>
-          <Button variant="ghost" className="w-full text-red-600 dark:text-red-400" onClick={() => setSheet("delete")}>
+          <Button variant="ghost" className="w-full text-danger hover:text-danger" onClick={() => setSheet("delete")}>
             {t.settings.deleteAccount}
           </Button>
         </Card>
@@ -181,11 +202,11 @@ export default function SettingsPage() {
 
       <div>
         <SectionTitle>{t.settings.legal}</SectionTitle>
-        <Card className="flex gap-4 text-sm">
-          <Link href="/privacy" className="text-indigo-600 underline dark:text-indigo-400">
+        <Card className="flex gap-6 text-[14px]">
+          <Link href="/privacy" className="text-ink underline decoration-line underline-offset-4 hover:decoration-ink">
             {t.settings.privacy}
           </Link>
-          <Link href="/imprint" className="text-indigo-600 underline dark:text-indigo-400">
+          <Link href="/imprint" className="text-ink underline decoration-line underline-offset-4 hover:decoration-ink">
             {t.settings.imprint}
           </Link>
         </Card>
@@ -200,35 +221,6 @@ export default function SettingsPage() {
 
       <Toast message={toast} onDone={() => setToast(null)} />
     </div>
-  );
-}
-
-function Select({
-  label,
-  value,
-  options,
-  onChange,
-}: {
-  label: string;
-  value: string;
-  options: { value: string; label: string }[];
-  onChange: (value: string) => void;
-}) {
-  return (
-    <label className="block">
-      <span className="mb-1 block text-sm font-medium text-zinc-700 dark:text-zinc-300">{label}</span>
-      <select
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        className="h-12 w-full rounded-xl border border-zinc-300 bg-white px-3 dark:border-zinc-700 dark:bg-zinc-900"
-      >
-        {options.map((o) => (
-          <option key={o.value} value={o.value}>
-            {o.label}
-          </option>
-        ))}
-      </select>
-    </label>
   );
 }
 
@@ -289,7 +281,7 @@ function CodesSheet({ username, onClose }: { username: string; onClose: () => vo
           <RecoveryCodes codes={codes} username={username} onConfirmed={onClose} />
         </div>
       ) : (
-        <p className="py-6 text-center text-zinc-500">{t.common.loading}</p>
+        <p className="py-6 text-center text-ink-soft">{t.common.loading}</p>
       )}
     </Sheet>
   );

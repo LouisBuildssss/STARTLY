@@ -4,7 +4,7 @@
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { PublicPage } from "@/components/PublicPage";
-import { Button, ErrorText, Field, Notice, PageHeader } from "@/components/ui";
+import { Button, Display, ErrorText, Field, Notice, PageHeader } from "@/components/ui";
 import { MIN_PASSWORD_LENGTH, normalizeUsername, usernameToEmail } from "@/lib/auth/username";
 import { createClient } from "@/lib/supabase/client";
 import { t } from "@/messages/en";
@@ -51,8 +51,8 @@ export default function RecoverPage() {
     return (
       <PublicPage redirectIfSignedIn={false}>
         <div className="flex flex-1 flex-col justify-center gap-4">
-          <h1 className="text-2xl font-bold">{t.settings.passwordChanged}</h1>
-          <p>{t.auth.codesLeft(codesLeft)}</p>
+          <Display>{t.settings.passwordChanged}</Display>
+          <p className="text-[15px] text-ink-soft">{t.auth.codesLeft(codesLeft)}</p>
           {codesLeft <= 2 ? <Notice>{t.auth.lowCodes}</Notice> : null}
         </div>
         <Button size="lg" className="w-full" onClick={() => router.replace("/today")}>
@@ -66,7 +66,7 @@ export default function RecoverPage() {
     <PublicPage>
       <PageHeader title={t.auth.recoverTitle} back="/login" />
       <form onSubmit={submit} className="flex flex-1 flex-col gap-5">
-        <p className="text-zinc-600 dark:text-zinc-400">{t.auth.recoverText}</p>
+        <p className="text-[15px] leading-relaxed text-ink-soft">{t.auth.recoverText}</p>
         <Field
           label={t.auth.username}
           value={username}

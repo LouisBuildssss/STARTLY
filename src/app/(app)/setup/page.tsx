@@ -9,7 +9,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "@/components/AppShell";
 import { InstallGuide } from "@/components/InstallGuide";
-import { Button, ErrorText, Field, Notice } from "@/components/ui";
+import { Button, Display, ErrorText, Field, Icon, IconBadge, Notice, icons } from "@/components/ui";
 import { isStandalone } from "@/lib/platform";
 import { enablePush, getPushState, type PushState } from "@/lib/push/client";
 import { createClient } from "@/lib/supabase/client";
@@ -25,6 +25,7 @@ export default function SetupPage() {
   const [planning, setPlanning] = useState(profile.planning_time.slice(0, 5));
   const [review, setReview] = useState(profile.review_time.slice(0, 5));
   const [pushState, setPushState] = useState<PushState | null>(null);
+  const [pushNote, setPushNote] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -56,15 +57,22 @@ export default function SetupPage() {
     }
   }
 
+  // Wichtig: enablePush() muss direkt hier im Klick starten (siehe lib/push/client.ts).
   async function turnOnPush() {
     setBusy(true);
     setError(null);
+    setPushNote(null);
     try {
-      const state = await enablePush();
-      setPushState(state);
-      if (state === "on") setStep("ideas");
+      const result = await enablePush();
+      if (result === "dismissed") {
+        setPushNote(t.notify.dismissed);
+        setPushState("off");
+      } else {
+        setPushState(result);
+        if (result === "on") setStep("ideas");
+      }
     } catch {
-      setError(t.common.error);
+      setError(t.notify.failed);
     } finally {
       setBusy(false);
     }
@@ -82,15 +90,17 @@ export default function SetupPage() {
   }
 
   return (
-    <div className="flex min-h-[80dvh] flex-col">
+    <div className="flex min-h-[82dvh] flex-col">
       {step === "times" && (
         <>
-          <div className="flex-1 space-y-5 pt-6">
-            <h1 className="text-2xl font-bold">{t.setup.timesTitle}</h1>
-            <p className="text-zinc-600 dark:text-zinc-400">{t.setup.timesText}</p>
+          <div className="flex-1 space-y-6 pt-4">
+            <div className="space-y-3">
+              <Display>{t.setup.timesTitle}</Display>
+              <p className="text-[15px] leading-relaxed text-ink-soft">{t.setup.timesText}</p>
+            </div>
             <Field label={t.setup.planningTime} type="time" value={planning} onChange={(e) => setPlanning(e.target.value)} required />
             <Field label={t.setup.reviewTime} type="time" value={review} onChange={(e) => setReview(e.target.value)} required />
-            <p className="text-sm text-zinc-500">{t.setup.timezone(profile.timezone)}</p>
+            <p className="text-[13px] text-ink-faint">{t.setup.timezone(profile.timezone)}</p>
             <ErrorText>{error}</ErrorText>
           </div>
           <Button size="lg" className="w-full" disabled={busy || !planning || !review} onClick={saveTimes}>
@@ -101,32 +111,36 @@ export default function SetupPage() {
 
       {step === "install" && (
         <>
-          <div className="flex-1 pt-6">
+          <div className="flex-1 pt-4">
             <InstallGuide />
           </div>
-          <div className="space-y-3">
-            <Button size="lg" className="w-full" onClick={() => setStep("notify")}>
-              {t.common.continue}
-            </Button>
-          </div>
+          <Button size="lg" className="w-full" onClick={() => setStep("notify")}>
+            {t.common.continue}
+          </Button>
         </>
       )}
 
       {step === "notify" && (
         <>
-          <div className="flex-1 space-y-5 pt-6">
-            <div className="text-5xl" aria-hidden="true">🔔</div>
-            <h1 className="text-2xl font-bold">{t.setup.notifyTitle}</h1>
-            <p className="text-zinc-600 dark:text-zinc-400">{t.setup.notifyText}</p>
+          <div className="flex-1 space-y-6 pt-4">
+            <IconBadge>
+              <Icon d={icons.bell} />
+            </IconBadge>
+            <div className="space-y-3">
+              <Display>{t.setup.notifyTitle}</Display>
+              <p className="text-[15px] leading-relaxed text-ink-soft">{t.setup.notifyText}</p>
+            </div>
+            {busy && <Notice>{t.notify.waiting}</Notice>}
+            {!busy && pushNote && <Notice>{pushNote}</Notice>}
             {pushState === "denied" && <Notice>{t.notify.denied}</Notice>}
             {pushState === "unsupported" && <Notice>{t.notify.unsupported}</Notice>}
             {pushState === "needs-install" && <Notice>{t.notify.needsInstall}</Notice>}
             <ErrorText>{error}</ErrorText>
           </div>
-          <div className="space-y-3">
+          <div className="space-y-2">
             {pushState === "off" && (
               <Button size="lg" className="w-full" disabled={busy} onClick={turnOnPush}>
-                {t.setup.notifyButton}
+                {busy ? t.notify.turningOn : t.setup.notifyButton}
               </Button>
             )}
             <Button variant="ghost" className="w-full" onClick={() => setStep("ideas")}>
@@ -138,14 +152,18 @@ export default function SetupPage() {
 
       {step === "ideas" && (
         <>
-          <div className="flex-1 space-y-5 pt-6">
+          <div className="flex-1 space-y-6 pt-4">
             {pushState === "on" && <Notice>{t.notify.enabled}</Notice>}
-            <div className="text-5xl" aria-hidden="true">🎯</div>
-            <h1 className="text-2xl font-bold">{t.setup.ideasTitle}</h1>
-            <p className="text-zinc-600 dark:text-zinc-400">{t.setup.ideasText}</p>
+            <IconBadge>
+              <Icon d={icons.target} />
+            </IconBadge>
+            <div className="space-y-3">
+              <Display>{t.setup.ideasTitle}</Display>
+              <p className="text-[15px] leading-relaxed text-ink-soft">{t.setup.ideasText}</p>
+            </div>
             <ErrorText>{error}</ErrorText>
           </div>
-          <div className="space-y-3">
+          <div className="space-y-2">
             <Button size="lg" className="w-full" disabled={busy} onClick={() => finish("/ideas")}>
               {t.setup.ideasStart}
             </Button>

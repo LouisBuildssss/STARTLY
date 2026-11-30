@@ -2,6 +2,8 @@
 import { isIOS, isStandalone } from "@/lib/platform";
 
 export type PushState = "unsupported" | "needs-install" | "denied" | "off" | "on";
+/** Ergebnis beim Einschalten: wie PushState, plus "dismissed" = Frage weggeklickt/nicht beantwortet. */
+export type EnableResult = PushState | "dismissed";
 
 function supported(): boolean {
   return (
@@ -19,6 +21,14 @@ export async function registerServiceWorker(): Promise<ServiceWorkerRegistration
   } catch {
     return null;
   }
+}
+
+/** Wartet, bis das Hilfsprogramm (Service Worker) bereit ist – höchstens 10 Sekunden. */
+async function readyRegistration(): Promise<ServiceWorkerRegistration> {
+  const existing = await navigator.serviceWorker.getRegistration("/");
+  if (!existing) await registerServiceWorker();
+  const timeout = new Promise<never>((_, reject) => setTimeout(() => reject(new Error("service worker timeout")), 10_000));
+  return Promise.race([navigator.serviceWorker.ready, timeout]);
 }
 
 export async function getPushState(): Promise<PushState> {
@@ -52,19 +62,26 @@ async function sendToServer(sub: PushSubscription) {
   if (!res.ok) throw new Error("subscribe failed");
 }
 
-/** Fragt nach der Erlaubnis und meldet das Gerät an. Muss durch einen Knopfdruck ausgelöst werden. */
-export async function enablePush(): Promise<PushState> {
-  const state = await getPushState();
-  if (state === "unsupported" || state === "needs-install" || state === "denied") return state;
+/**
+ * Fragt nach der Erlaubnis und meldet das Gerät an.
+ * Muss direkt von einem Knopfdruck aufgerufen werden.
+ */
+export async function enablePush(): Promise<EnableResult> {
+  // Nur schnelle, synchrone Prüfungen vor der Frage: Das iPhone zeigt die Frage
+  // nur, wenn sie SOFORT beim Antippen kommt. Schon ein kurzes Warten davor
+  // (z. B. auf eine Datenbank-Antwort) führt dazu, dass gar nichts passiert.
+  if (isIOS() && !isStandalone()) return "needs-install";
+  if (!supported()) return "unsupported";
+  if (Notification.permission === "denied") return "denied";
 
-  const permission = await Notification.requestPermission();
-  if (permission !== "granted") return permission === "denied" ? "denied" : "off";
+  const permission = Notification.permission === "granted" ? "granted" : await Notification.requestPermission();
+  if (permission === "denied") return "denied";
+  if (permission !== "granted") return "dismissed";
 
-  const reg = (await registerServiceWorker()) ?? (await navigator.serviceWorker.ready);
-  await navigator.serviceWorker.ready;
   const key = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
   if (!key) throw new Error("VAPID public key missing");
 
+  const reg = await readyRegistration();
   const existing = await reg.pushManager.getSubscription();
   const sub = existing ?? (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: base64ToBytes(key) }));
   await sendToServer(sub);

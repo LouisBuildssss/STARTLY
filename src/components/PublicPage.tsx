@@ -25,7 +25,7 @@ export function PublicPage({ children, redirectIfSignedIn = true }: { children: 
 
   if (!checked) return <Spinner />;
   return (
-    <main className="mx-auto flex w-full max-w-md flex-1 flex-col px-6 pb-[calc(2rem+env(safe-area-inset-bottom))] pt-[calc(2rem+env(safe-area-inset-top))]">
+    <main className="mx-auto flex w-full max-w-md flex-1 flex-col px-6 pb-[calc(2rem+env(safe-area-inset-bottom))] pt-[calc(2.25rem+env(safe-area-inset-top))]">
       {children}
     </main>
   );

@@ -1,33 +1,36 @@
 "use client";
 // Kleine Bausteine für die Oberfläche (Knöpfe, Eingabefelder, Karten …),
-// damit alle Bildschirme gleich aussehen.
+// damit alle Bildschirme gleich aussehen. Farben kommen aus globals.css.
 
 import Link from "next/link";
 import { useEffect, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from "react";
 
 type Variant = "primary" | "secondary" | "ghost" | "danger";
+type Size = "sm" | "md" | "lg";
 
 const variants: Record<Variant, string> = {
-  primary: "bg-indigo-600 text-white hover:bg-indigo-500 active:bg-indigo-700 disabled:bg-indigo-300 dark:disabled:bg-indigo-900",
-  secondary:
-    "bg-zinc-100 text-zinc-900 hover:bg-zinc-200 active:bg-zinc-300 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-700",
-  ghost: "text-indigo-600 hover:bg-indigo-50 dark:text-indigo-400 dark:hover:bg-indigo-950",
-  danger: "bg-red-600 text-white hover:bg-red-500 active:bg-red-700 disabled:bg-red-300",
+  primary: "bg-primary text-on-primary hover:bg-primary-hover disabled:opacity-40",
+  secondary: "bg-subtle text-ink hover:bg-line disabled:opacity-50",
+  ghost: "text-ink-soft hover:text-ink hover:bg-subtle disabled:opacity-50",
+  danger: "bg-danger text-card hover:opacity-90 disabled:opacity-40",
 };
+
+const sizes: Record<Size, string> = {
+  sm: "h-9 px-4 text-[13px]",
+  md: "h-11 px-5 text-[15px]",
+  lg: "h-14 px-6 text-base",
+};
+
+const base =
+  "inline-flex items-center justify-center gap-2 rounded-full font-medium tracking-[-0.01em] transition-colors duration-150 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";
 
 export function Button({
   variant = "primary",
   size = "md",
   className = "",
   ...props
-}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; size?: "md" | "lg" | "sm" }) {
-  const sizes = { sm: "h-9 px-3 text-sm", md: "h-11 px-4", lg: "h-14 px-5 text-lg" };
-  return (
-    <button
-      className={`inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition-colors disabled:cursor-not-allowed ${sizes[size]} ${variants[variant]} ${className}`}
-      {...props}
-    />
-  );
+}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; size?: Size }) {
+  return <button className={`${base} ${sizes[size]} ${variants[variant]} ${className}`} {...props} />;
 }
 
 export function ButtonLink({
@@ -39,20 +42,23 @@ export function ButtonLink({
 }: {
   href: string;
   variant?: Variant;
-  size?: "md" | "lg" | "sm";
+  size?: Size;
   className?: string;
   children: ReactNode;
 }) {
-  const sizes = { sm: "h-9 px-3 text-sm", md: "h-11 px-4", lg: "h-14 px-5 text-lg" };
   return (
-    <Link
-      href={href}
-      className={`inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition-colors ${sizes[size]} ${variants[variant]} ${className}`}
-    >
+    <Link href={href} className={`${base} ${sizes[size]} ${variants[variant]} ${className}`}>
       {children}
     </Link>
   );
 }
+
+/** Grundstil für Eingabefelder – ohne Größe, Abstand und Hintergrund (die setzt man je nach Ort dazu). */
+export const inputBase =
+  "rounded-2xl border border-line text-[15px] text-ink placeholder:text-ink-faint outline-none transition-colors focus:border-ink";
+
+/** Normales, volle Breite einnehmendes Eingabefeld. */
+export const inputClass = `${inputBase} h-12 w-full bg-card px-4`;
 
 export function Field({
   label,
@@ -63,32 +69,50 @@ export function Field({
 }: InputHTMLAttributes<HTMLInputElement> & { label: string; hint?: string; error?: string | null }) {
   return (
     <label className={`block ${className}`}>
-      <span className="mb-1 block text-sm font-medium text-zinc-700 dark:text-zinc-300">{label}</span>
-      <input
-        className="h-12 w-full rounded-xl border border-zinc-300 bg-white px-3 text-base outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/30 dark:border-zinc-700 dark:bg-zinc-900"
-        {...props}
-      />
+      <span className="mb-1.5 block text-[13px] font-medium text-ink-soft">{label}</span>
+      <input className={inputClass} {...props} />
       {error ? (
-        <span className="mt-1 block text-sm text-red-600 dark:text-red-400">{error}</span>
+        <span className="mt-1.5 block text-[13px] text-danger">{error}</span>
       ) : hint ? (
-        <span className="mt-1 block text-sm text-zinc-500">{hint}</span>
+        <span className="mt-1.5 block text-[13px] text-ink-faint">{hint}</span>
       ) : null}
     </label>
   );
 }
 
-export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
+export function SelectField({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  options: { value: string; label: string }[];
+  onChange: (value: string) => void;
+}) {
   return (
-    <section className={`rounded-2xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900 ${className}`}>
-      {children}
-    </section>
+    <label className="block">
+      <span className="mb-1.5 block text-[13px] font-medium text-ink-soft">{label}</span>
+      <select value={value} onChange={(e) => onChange(e.target.value)} className={inputClass}>
+        {options.map((o) => (
+          <option key={o.value} value={o.value}>
+            {o.label}
+          </option>
+        ))}
+      </select>
+    </label>
   );
+}
+
+export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
+  return <section className={`rounded-3xl border border-line bg-card p-5 ${className}`}>{children}</section>;
 }
 
 export function SectionTitle({ children, right }: { children: ReactNode; right?: ReactNode }) {
   return (
-    <div className="mb-2 flex items-center justify-between">
-      <h2 className="text-sm font-semibold uppercase tracking-wide text-zinc-500">{children}</h2>
+    <div className="mb-2.5 flex items-center justify-between px-1">
+      <h2 className="text-[13px] font-medium text-ink-soft">{children}</h2>
       {right}
     </div>
   );
@@ -97,43 +121,48 @@ export function SectionTitle({ children, right }: { children: ReactNode; right?:
 export function ErrorText({ children }: { children: ReactNode }) {
   if (!children) return null;
   return (
-    <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-950 dark:text-red-300">
+    <p role="alert" className="rounded-2xl bg-danger-tint px-4 py-3 text-[14px] text-danger">
       {children}
     </p>
   );
 }
 
 export function Notice({ children }: { children: ReactNode }) {
-  return (
-    <p className="rounded-xl bg-indigo-50 px-3 py-2 text-sm text-indigo-900 dark:bg-indigo-950 dark:text-indigo-200">
-      {children}
-    </p>
-  );
+  return <p className="rounded-2xl bg-tint px-4 py-3 text-[14px] leading-relaxed text-ink">{children}</p>;
 }
 
 export function Spinner({ label }: { label?: string }) {
   return (
-    <div className="flex items-center justify-center gap-2 py-10 text-zinc-500" role="status">
-      <span className="h-5 w-5 animate-spin rounded-full border-2 border-zinc-300 border-t-indigo-600" />
+    <div className="flex items-center justify-center gap-3 py-12 text-[14px] text-ink-soft" role="status">
+      <span className="h-4 w-4 animate-spin rounded-full border-2 border-line border-t-ink" />
       {label ? <span>{label}</span> : null}
     </div>
   );
 }
 
+/** Große Überschrift in der eleganten Serifenschrift. */
+export function Display({ children, className = "" }: { children: ReactNode; className?: string }) {
+  return <h1 className={`font-display text-[44px] font-normal leading-[0.95] tracking-[-0.01em] ${className}`}>{children}</h1>;
+}
+
 export function PageHeader({ title, back, right }: { title: string; back?: string; right?: ReactNode }) {
   return (
-    <header className="mb-4 flex items-center gap-2">
+    <header className="mb-6">
       {back ? (
         <Link
           href={back}
           aria-label="Back"
-          className="-ml-2 flex h-10 w-10 items-center justify-center rounded-full text-2xl text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+          className="-ml-2 mb-3 inline-flex h-9 w-9 items-center justify-center rounded-full text-ink-soft transition-colors hover:bg-subtle hover:text-ink"
         >
-          ‹
+          <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M15 6l-6 6 6 6" />
+          </svg>
         </Link>
       ) : null}
-      <h1 className="flex-1 text-2xl font-bold tracking-tight">{title}</h1>
-      {right}
+      <div className="flex items-end justify-between gap-3">
+        <Display>{title}</Display>
+        {right}
+      </div>
     </header>
   );
 }
@@ -149,18 +178,25 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
 
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink/30 backdrop-blur-[2px] sm:items-center" onClick={onClose}>
       <div
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className="w-full max-w-md rounded-t-3xl bg-white p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-xl sm:rounded-3xl dark:bg-zinc-900"
+        className="w-full max-w-md rounded-t-[28px] border border-line bg-card p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:rounded-[28px]"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-lg font-bold">{title}</h2>
-          <button onClick={onClose} aria-label="Close" className="h-9 w-9 rounded-full text-xl text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800">
-            ×
+        <div className="mx-auto -mt-2 mb-4 h-1 w-10 rounded-full bg-line sm:hidden" aria-hidden="true" />
+        <div className="mb-5 flex items-center justify-between">
+          <h2 className="font-display text-[28px] leading-none">{title}</h2>
+          <button
+            onClick={onClose}
+            aria-label="Close"
+            className="flex h-9 w-9 items-center justify-center rounded-full text-ink-soft transition-colors hover:bg-subtle hover:text-ink"
+          >
+            <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" aria-hidden="true">
+              <path d="M6 6l12 12M18 6L6 18" />
+            </svg>
           </button>
         </div>
         {children}
@@ -173,15 +209,13 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
 export function Toast({ message, onDone }: { message: string | null; onDone: () => void }) {
   useEffect(() => {
     if (!message) return;
-    const id = setTimeout(onDone, 2500);
+    const id = setTimeout(onDone, 2800);
     return () => clearTimeout(id);
   }, [message, onDone]);
   if (!message) return null;
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-24 z-50 flex justify-center px-4">
-      <div className="rounded-full bg-zinc-900 px-4 py-2 text-sm font-medium text-white shadow-lg dark:bg-zinc-100 dark:text-zinc-900">
-        {message}
-      </div>
+    <div className="pointer-events-none fixed inset-x-0 bottom-28 z-50 flex justify-center px-6">
+      <div className="rounded-full bg-primary px-5 py-2.5 text-[14px] font-medium text-on-primary">{message}</div>
     </div>
   );
 }
@@ -194,11 +228,42 @@ export function Checkbox({ checked, onChange, label }: { checked: boolean; onCha
       aria-checked={checked}
       aria-label={label}
       onClick={onChange}
-      className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 transition-colors ${
-        checked ? "border-emerald-500 bg-emerald-500 text-white" : "border-zinc-300 hover:border-indigo-500 dark:border-zinc-600"
+      className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-[1.5px] transition-colors ${
+        checked ? "border-primary bg-primary text-on-primary" : "border-ink-faint hover:border-ink"
       }`}
     >
-      {checked ? "✓" : null}
+      {checked ? (
+        <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M5 12.5l4.5 4.5L19 7.5" />
+        </svg>
+      ) : null}
     </button>
   );
 }
+
+/** Kleines rundes Symbol-Feld (statt Emojis). */
+export function IconBadge({ children }: { children: ReactNode }) {
+  return (
+    <div className="flex h-12 w-12 items-center justify-center rounded-full border border-line bg-card text-ink" aria-hidden="true">
+      {children}
+    </div>
+  );
+}
+
+export function Icon({ d, className = "h-5 w-5" }: { d: string; className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d={d} />
+    </svg>
+  );
+}
+
+/** Pfade für die wenigen Symbole der App. */
+export const icons = {
+  bell: "M6 9a6 6 0 1112 0c0 5 2 6.5 2 6.5H4S6 14 6 9zM10 19a2 2 0 004 0",
+  target: "M12 21a9 9 0 100-18 9 9 0 000 18zM12 16a4 4 0 100-8 4 4 0 000 8zM12 12h.01",
+  mic: "M12 3a3 3 0 00-3 3v6a3 3 0 006 0V6a3 3 0 00-3-3zM5 11a7 7 0 0014 0M12 18v3",
+  sparkle: "M12 4l1.6 4.4L18 10l-4.4 1.6L12 16l-1.6-4.4L6 10l4.4-1.6L12 4z",
+  flame: "M12 21c3.9 0 6-2.6 6-6 0-3.6-2.6-5.7-3.6-8.5C13.5 8 12.5 9 11 9.3 11.3 7 10.6 4.8 9 3c-.3 3.4-3 5.4-3 9.6 0 4.6 2.6 8.4 6 8.4z",
+  arrowRight: "M5 12h14M13 6l6 6-6 6",
+};

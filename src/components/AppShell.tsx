@@ -105,7 +105,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const showNav = NAV_PAGES.includes(pathname);
   return (
     <SessionContext value={{ userId: state.userId, profile: state.profile, setProfile }}>
-      <main className={`mx-auto w-full max-w-md flex-1 px-4 pt-[calc(1rem+env(safe-area-inset-top))] ${showNav ? "pb-28" : "pb-10"}`}>
+      <main className={`mx-auto w-full max-w-md flex-1 px-5 pt-[calc(1.75rem+env(safe-area-inset-top))] ${showNav ? "pb-28" : "pb-10"}`}>
         {children}
       </main>
       {showNav ? <BottomNav /> : null}

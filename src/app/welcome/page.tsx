@@ -41,18 +41,21 @@ export default function WelcomePage() {
 
   return (
     <PublicPage>
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-2.5">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/icons/icon-192.png" alt="" className="h-10 w-10 rounded-xl" />
-        <span className="text-xl font-bold">{t.app.name}</span>
+        <img src="/icons/icon-192.png" alt="" className="h-8 w-8 rounded-[10px]" />
+        <span className="font-display text-[24px] leading-none">{t.app.name}</span>
       </div>
 
-      <div className="flex flex-1 flex-col justify-center gap-4 py-10">
-        <h1 className="text-4xl font-bold leading-tight tracking-tight">{slides[index].title}</h1>
-        <p className="text-lg text-zinc-600 dark:text-zinc-400">{slides[index].text}</p>
-        <div className="mt-4 flex gap-2" aria-hidden="true">
+      <div className="flex flex-1 flex-col justify-end gap-5 pb-12 pt-10">
+        <p className="text-[13px] font-medium tabular-nums text-ink-faint">
+          0{index + 1} / 0{slides.length}
+        </p>
+        <h1 className="font-display text-[56px] font-normal leading-[0.92] tracking-[-0.015em]">{slides[index].title}</h1>
+        <p className="max-w-[30ch] text-[17px] leading-relaxed text-ink-soft">{slides[index].text}</p>
+        <div className="mt-2 flex gap-1.5" aria-hidden="true">
           {slides.map((s, i) => (
-            <span key={s.title} className={`h-2 rounded-full transition-all ${i === index ? "w-6 bg-indigo-600" : "w-2 bg-zinc-300 dark:bg-zinc-700"}`} />
+            <span key={s.title} className={`h-[3px] rounded-full transition-all duration-300 ${i === index ? "w-8 bg-ink" : "w-4 bg-line"}`} />
           ))}
         </div>
       </div>

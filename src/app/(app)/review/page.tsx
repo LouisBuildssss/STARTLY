@@ -4,7 +4,7 @@
 
 import { useCallback, useState } from "react";
 import { useSession } from "@/components/AppShell";
-import { Button, ButtonLink, Card, ErrorText, Spinner } from "@/components/ui";
+import { Button, ButtonLink, Card, Display, ErrorText, Icon, Spinner } from "@/components/ui";
 import { computeStreak, dayCounts, fetchDayStats, fetchTasksForDay, moveTaskToNextDay, updateTask, type DayStat } from "@/lib/data";
 import { setBadge } from "@/lib/platform";
 import { formatTime, lastDays, nowIn, todayKey, weekdayShort } from "@/lib/time";
@@ -55,7 +55,7 @@ export default function ReviewPage() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-3xl font-bold tracking-tight">{t.review.title}</h1>
+      <Display className="mb-6 text-[52px]">{t.review.title}</Display>
       <ErrorText>{error}</ErrorText>
 
       {tasks === null ? (
@@ -63,41 +63,44 @@ export default function ReviewPage() {
       ) : (
         <>
           <div className="grid grid-cols-2 gap-3">
-            <Card className="text-center">
-              <p className="text-sm font-medium text-zinc-500">{t.review.streakTitle}</p>
-              <p className="text-3xl font-bold">🔥 {t.review.streak(streak)}</p>
+            <Card>
+              <p className="text-[13px] font-medium text-ink-faint">{t.review.streakTitle}</p>
+              <p className="mt-2 flex items-baseline gap-2 font-display text-[44px] leading-none">
+                {streak}
+                <span className="font-sans text-[14px] text-ink-soft">{t.review.streakUnit(streak)}</span>
+              </p>
             </Card>
-            <Card className="text-center">
-              <p className="text-sm font-medium text-zinc-500">{t.review.done}</p>
-              <p className="text-3xl font-bold">
+            <Card>
+              <p className="text-[13px] font-medium text-ink-faint">{t.review.done}</p>
+              <p className="mt-2 font-display text-[44px] leading-none">
                 {done.length}
-                <span className="text-lg text-zinc-400">/{tasks.length}</span>
+                <span className="text-[24px] text-ink-faint">/{tasks.length}</span>
               </p>
             </Card>
           </div>
-          <p className="text-xs text-zinc-500">{t.review.streakHint}</p>
+          <p className="px-1 text-[12px] leading-relaxed text-ink-faint">{t.review.streakHint}</p>
 
           {tasks.length === 0 ? (
             <Card>
-              <p className="text-zinc-500">{t.review.nothing}</p>
+              <p className="text-ink-soft">{t.review.nothing}</p>
             </Card>
           ) : (
             <>
               {open.length > 0 && (
                 <Card>
-                  <h2 className="mb-3 text-lg font-bold">{t.review.notDone}</h2>
-                  <ul className="space-y-3">
+                  <h2 className="mb-4 font-display text-[26px] leading-none">{t.review.notDone}</h2>
+                  <ul className="divide-y divide-line-soft">
                     {open.map((task) => (
-                      <li key={task.id} className="space-y-2">
-                        <p>
-                          <span className="mr-2 text-sm tabular-nums text-zinc-500">{formatTime(task.scheduled_at, tz)}</span>
+                      <li key={task.id} className="space-y-3 py-4 first:pt-0 last:pb-0">
+                        <p className="text-[15px]">
+                          <span className="mr-3 text-[13px] tabular-nums text-ink-faint">{formatTime(task.scheduled_at, tz)}</span>
                           {task.title}
                         </p>
                         <div className="flex gap-2">
                           <Button size="sm" variant="secondary" className="flex-1" onClick={() => act(task, "move")}>
                             {t.review.moveTomorrow}
                           </Button>
-                          <Button size="sm" variant="secondary" onClick={() => act(task, "drop")}>
+                          <Button size="sm" variant="ghost" onClick={() => act(task, "drop")}>
                             {t.review.drop}
                           </Button>
                         </div>
@@ -108,11 +111,14 @@ export default function ReviewPage() {
               )}
               {done.length > 0 && (
                 <Card>
-                  <h2 className="mb-3 text-lg font-bold">{t.review.done}</h2>
-                  <ul className="space-y-1">
+                  <h2 className="mb-4 font-display text-[26px] leading-none">{t.review.done}</h2>
+                  <ul className="space-y-2">
                     {done.map((task) => (
-                      <li key={task.id} className="text-emerald-700 dark:text-emerald-400">
-                        ✓ {task.title}
+                      <li key={task.id} className="flex items-center gap-3 text-[15px] text-ink-soft">
+                        <span className="flex h-5 w-5 items-center justify-center rounded-full bg-primary text-on-primary">
+                          <Icon d="M5 12.5l4.5 4.5L19 7.5" className="h-3 w-3" />
+                        </span>
+                        {task.title}
                       </li>
                     ))}
                   </ul>
@@ -122,19 +128,19 @@ export default function ReviewPage() {
           )}
 
           <Card>
-            <h2 className="mb-3 text-lg font-bold">{t.review.last7}</h2>
-            <div className="flex h-36 items-end justify-between gap-2" role="img" aria-label={t.review.last7}>
+            <h2 className="mb-5 font-display text-[26px] leading-none">{t.review.last7}</h2>
+            <div className="flex h-36 items-end justify-between gap-2.5" role="img" aria-label={t.review.last7}>
               {stats.map((s) => (
-                <div key={s.key} className="flex flex-1 flex-col items-center gap-1">
-                  <span className="text-xs tabular-nums text-zinc-500">{s.planned > 0 ? `${s.done}/${s.planned}` : ""}</span>
-                  <div className="relative flex h-24 w-full items-end overflow-hidden rounded-md bg-zinc-100 dark:bg-zinc-800">
-                    <div className="absolute bottom-0 w-full bg-indigo-200 dark:bg-indigo-900" style={{ height: `${(s.planned / max) * 100}%` }} />
+                <div key={s.key} className="flex flex-1 flex-col items-center gap-1.5">
+                  <span className="text-[11px] tabular-nums text-ink-faint">{s.planned > 0 ? `${s.done}/${s.planned}` : ""}</span>
+                  <div className="relative flex h-24 w-full items-end overflow-hidden rounded-full bg-subtle">
+                    <div className="absolute bottom-0 w-full rounded-full bg-line" style={{ height: `${(s.planned / max) * 100}%` }} />
                     <div
-                      className={`absolute bottom-0 w-full ${dayCounts(s) ? "bg-emerald-500" : "bg-indigo-500"}`}
+                      className={`absolute bottom-0 w-full rounded-full ${dayCounts(s) ? "bg-primary" : "bg-ink-faint"}`}
                       style={{ height: `${(s.done / max) * 100}%` }}
                     />
                   </div>
-                  <span className="text-xs text-zinc-500">{weekdayShort(s.key)}</span>
+                  <span className="text-[11px] text-ink-faint">{weekdayShort(s.key)}</span>
                 </div>
               ))}
             </div>

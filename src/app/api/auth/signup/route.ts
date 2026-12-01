@@ -11,6 +11,8 @@ const Body = z.object({
   username: z.string().max(40),
   password: z.string().max(200),
   timezone: z.string().max(60).optional(),
+  // Häkchen "Ich bin mindestens 13 (unter 16: Eltern sind einverstanden)".
+  ageConfirmed: z.boolean().optional(),
 });
 
 export async function POST(request: Request) {
@@ -23,6 +25,7 @@ export async function POST(request: Request) {
 
   if (!isValidUsername(username)) return Response.json({ error: "usernameInvalid" }, { status: 400 });
   if (password.length < MIN_PASSWORD_LENGTH) return Response.json({ error: "passwordShort" }, { status: 400 });
+  if (parsed.data.ageConfirmed !== true) return Response.json({ error: "ageRequired" }, { status: 400 });
 
   // Höchstens 5 neue Konten pro Stunde von derselben Internet-Adresse.
   if (!(await hitRateLimit(`signup:${clientIp(request)}`, 5, 3600))) {
@@ -38,7 +41,8 @@ export async function POST(request: Request) {
     email: usernameToEmail(username),
     password,
     email_confirm: true,
-    user_metadata: { username },
+    // Wann das Alter bestätigt wurde – als Nachweis, falls jemand fragt.
+    user_metadata: { username, age_confirmed_at: new Date().toISOString(), age_rule: "13+ (under 16 with parental consent)" },
   });
   if (createError || !created.user) {
     const msg = createError?.message ?? "";

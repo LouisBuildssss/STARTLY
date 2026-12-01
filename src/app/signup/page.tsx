@@ -2,6 +2,7 @@
 // Registrieren: Benutzername + Passwort → Konto anlegen → Codes anzeigen → Einrichtung.
 
 import { useState, type FormEvent } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { PublicPage } from "@/components/PublicPage";
 import { RecoveryCodes } from "@/components/RecoveryCodes";
@@ -18,6 +19,7 @@ export default function SignupPage() {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
+  const [ageOk, setAgeOk] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [codes, setCodes] = useState<string[] | null>(null);
@@ -29,13 +31,14 @@ export default function SignupPage() {
     if (!isValidUsername(name)) return setError(t.auth.errors.usernameInvalid);
     if (password.length < MIN_PASSWORD_LENGTH) return setError(t.auth.errors.passwordShort);
     if (password !== confirm) return setError(t.auth.errors.passwordMismatch);
+    if (!ageOk) return setError(t.auth.errors.ageRequired);
 
     setBusy(true);
     try {
       const res = await fetch("/api/auth/signup", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username: name, password, timezone: deviceTimeZone() }),
+        body: JSON.stringify({ username: name, password, timezone: deviceTimeZone(), ageConfirmed: ageOk }),
       });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -102,6 +105,17 @@ export default function SignupPage() {
           autoComplete="new-password"
           required
         />
+        <label className="flex items-start gap-3 rounded-2xl border border-line bg-card px-4 py-3.5 text-[14px] leading-relaxed">
+          <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0" checked={ageOk} onChange={(e) => setAgeOk(e.target.checked)} />
+          <span>{t.auth.ageConfirm}</span>
+        </label>
+        <p className="px-1 text-[13px] text-ink-faint">
+          {t.auth.privacyNote}{" "}
+          <Link href="/privacy" className="text-ink-soft underline decoration-line underline-offset-4 hover:text-ink">
+            {t.auth.privacyLink}
+          </Link>
+          .
+        </p>
         <ErrorText>{error}</ErrorText>
         <div className="mt-auto space-y-3 pt-4">
           <Button type="submit" size="lg" className="w-full" disabled={busy}>

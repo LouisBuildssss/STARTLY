@@ -84,9 +84,11 @@ Schriftarten werden direkt von unserem eigenen Server geladen. Es besteht dafür
 
 ## 6. Kinder und Jugendliche
 
-[OFFEN: Mit Eltern klären. Wichtig: In Deutschland können Jugendliche erst ab 16 Jahren selbst in eine Datenverarbeitung einwilligen (Art. 8 DSGVO). Die Zielgruppe beginnt bei 13. Entscheiden: Mindestalter 16 für die App ODER Einwilligung der Eltern für Mitteilungen bei unter 16-Jährigen.]
+Startly richtet sich an Jugendliche und junge Erwachsene ab 13 Jahren.
 
-Startly richtet sich an Jugendliche und junge Erwachsene ab [OFFEN: Alter] Jahren.
+Beim Registrieren bestätigst du, dass du mindestens 13 Jahre alt bist. Bist du jünger als 16, bestätigst du außerdem, dass ein Elternteil oder eine andere sorgeberechtigte Person einverstanden ist, dass du Startly nutzt. Das ist nötig, weil Jugendliche in Deutschland erst ab 16 selbst in eine Datenverarbeitung einwilligen können (Art. 8 DSGVO), etwa beim Einschalten von Mitteilungen. Wann diese Bestätigung erfolgt ist, speichern wir zusammen mit deinem Konto.
+
+[OFFEN: Mit Eltern bzw. einer Fachperson prüfen, ob diese Lösung (Bestätigung per Häkchen) ausreicht.]
 
 ## 7. Deine Rechte
 

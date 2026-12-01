@@ -87,6 +87,9 @@ export const en = {
     login: "Log in",
     loggingIn: "Logging in…",
     forgot: "Forgot password?",
+    ageConfirm: "I'm 13 or older. If I'm under 16, a parent or guardian agrees that I use Startly.",
+    privacyNote: "By creating an account, you accept the",
+    privacyLink: "privacy policy",
     toLogin: "Already have an account? Log in",
     toSignup: "No account yet? Sign up",
     errors: {
@@ -96,6 +99,7 @@ export const en = {
       passwordMismatch: "The passwords don't match.",
       wrongLogin: "Wrong username or password.",
       tooMany: "Too many tries. Please wait a bit and try again.",
+      ageRequired: "Confirm your age to create an account.",
     },
     recoverTitle: "Reset your password",
     recoverText: "Enter your username and one of your recovery codes.",

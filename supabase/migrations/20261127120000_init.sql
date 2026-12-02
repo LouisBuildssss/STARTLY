@@ -1,5 +1,5 @@
 -- =====================================================================
--- Startly – Grundgerüst der Datenbank
+-- Laurive (früher "Startly") – Grundgerüst der Datenbank
 -- Jede Tabelle hat "Row Level Security" (RLS): Regeln, die dafür sorgen,
 -- dass jedes Konto nur seine eigenen Zeilen sehen und ändern kann.
 --

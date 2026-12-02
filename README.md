@@ -1,7 +1,7 @@
-# Startly
+# Laurive
 
 Plan your day. Get reminded until it's done.
-(„Startly“ ist nur ein Arbeitstitel.)
+(Früherer Arbeitstitel: „Startly“. Interne Namen wie der Ordner, das GitHub-Repo, die Vercel-Adresse und einige Datenbank-Kennungen heißen noch so.)
 
 ## App auf dem eigenen PC starten
 

@@ -15,6 +15,8 @@ export function isValidUsername(username: string): boolean {
 // Supabase braucht intern eine E-Mail-Adresse. Wir erzeugen eine unsichtbare
 // Platzhalter-Adresse aus dem Benutzernamen. An sie wird nie etwas geschickt.
 // Die Endung ".invalid" ist dafür reserviert, dass es sie garantiert nicht gibt.
+// "startly" ist der alte Arbeitstitel. NICHT ändern: Alle bestehenden Konten
+// hängen an dieser Adresse – nach einer Änderung könnte sich niemand mehr anmelden.
 export const PSEUDO_EMAIL_DOMAIN = "users.startly.invalid";
 
 export function usernameToEmail(username: string): string {

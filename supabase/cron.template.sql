@@ -1,6 +1,8 @@
 -- =====================================================================
--- Startly – Der "Wecker": Supabase ruft jede Minute unseren Server auf,
+-- Laurive – Der "Wecker": Supabase ruft jede Minute unseren Server auf,
 -- damit Erinnerungen pünktlich verschickt werden.
+-- Die Namen "startly-tick" und "startly_cron_secret" stammen vom alten
+-- Arbeitstitel und bleiben so, weil der Job in der Datenbank schon so heißt.
 -- __CRON_SECRET__ und __APP_URL__ werden beim Vorbereiten automatisch ersetzt
 -- (das echte Passwort steht nie in GitHub).
 -- =====================================================================

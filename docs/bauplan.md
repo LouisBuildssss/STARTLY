@@ -1,4 +1,4 @@
-# Bauplan: Produktivitäts-App (Arbeitstitel „Startly“ – Name ist ein Platzhalter)
+# Bauplan: Produktivitäts-App „Laurive“ (früherer Arbeitstitel „Startly“)
 
 ## 0. Anweisungen an Claude Code – bitte zuerst lesen
 

@@ -21,6 +21,8 @@ export function normalizeCode(raw: string): string {
   return raw.toUpperCase().replace(/[^A-Z0-9]/g, "");
 }
 
+// "startly-recovery:" stammt vom alten Arbeitstitel. NICHT ändern: Sonst passen
+// die gespeicherten Codes aller bestehenden Konten nicht mehr.
 export function hashCode(code: string): string {
   return createHash("sha256").update(`startly-recovery:${normalizeCode(code)}`).digest("hex");
 }

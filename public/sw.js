@@ -12,7 +12,7 @@ self.addEventListener("push", (event) => {
   try {
     data = event.data ? event.data.json() : {};
   } catch {
-    data = { title: "Startly", body: event.data ? event.data.text() : "" };
+    data = { title: "Laurive", body: event.data ? event.data.text() : "" };
   }
 
   const options = {
@@ -27,7 +27,7 @@ self.addEventListener("push", (event) => {
 
   event.waitUntil(
     (async () => {
-      await self.registration.showNotification(data.title || "Startly", options);
+      await self.registration.showNotification(data.title || "Laurive", options);
       // Zahl am App-Symbol (wo unterstützt).
       if (typeof data.badge === "number" && self.navigator.setAppBadge) {
         try {

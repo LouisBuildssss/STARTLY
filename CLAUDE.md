@@ -1,6 +1,6 @@
 @AGENTS.md
 
-# Startly – Hinweise für Claude
+# Laurive – Hinweise für Claude
 
 - Der komplette Bauplan steht in `docs/bauplan.md`. Abschnitt 0 (Arbeitsregeln) gilt immer.
 - Louis ist Anfänger: auf Deutsch, in Alltagssprache erklären, jeden Fachbegriff beim ersten Auftauchen mit Beispiel erklären.
@@ -23,6 +23,7 @@
 - Design (30.11.2026, von Louis gewählt): „Mist Gray + Midnight Blue“, ruhiger Premium-Look ohne Emojis. Farben NUR über die Tokens aus `src/app/globals.css` (`bg-canvas`, `bg-card`, `bg-subtle`, `border-line`, `text-ink`, `text-ink-soft`, `text-ink-faint`, `bg-primary`/`text-on-primary`, `bg-tint`, `bg-warn`, `text-danger`) – keine Tailwind-Standardfarben. Überschriften mit `<Display>` (Instrument Serif), Text Inter. Eingabefelder: `inputClass` bzw. `inputBase` + eigene Größe.
 - Vercel hat bei vielen automatischen Abfragen eine „Security Checkpoint“-Seite (403) für unsere IP gezeigt; echte Browser und der Supabase-Wecker kommen durch. Online-Prüfungen deshalb sparsam, lieber `npx vercel logs requests`.
 - Alter (01.12.2026, Louis' Entscheidung): Mindestalter 13; unter 16 bestätigt man per Häkchen das Einverständnis der Eltern. Server verlangt `ageConfirmed: true`, Zeitpunkt steht in `user_metadata.age_confirmed_at`.
+- Name (02.12.2026, Louis' Entscheidung): Die App heißt **Laurive** (Lorbeer + „arrive“), nicht mehr „Startly“. Vorher in DPMA (DE/EU/IR), EUIPO, App Store und Web geprüft: frei; laurive.app und laurive.de waren frei (nicht gekauft); US-Register nicht geprüft. Louis mag cleane, edle Namen (Luxus + Leistung), keine harten oder verspielten. Absichtlich NICHT umbenannt, weil Funktion dran hängt: Pseudo-E-Mail-Domain `users.startly.invalid`, Hash-Präfix `startly-recovery:`, Cron-Job `startly-tick`, Vault-Secret `startly_cron_secret`. Ordner, GitHub-Repo, Vercel-Projekt/URL heißen auch noch „startly“ (Domain-Wechsel erst mit eigener Domain, dann Neuinstallation der PWA und neue Push-Abos nötig). Namens-Recherche: TMview und WIPO sperren nach vielen Abfragen; EUIPO eSearch (mit `?r=N` vor `#` zum Neuladen) und DPMAregister funktionieren.
 - Noch offen: Test auf Louis' iPhone (installieren, Mitteilungen), KI braucht `ANTHROPIC_API_KEY` (18+, Eltern), Rechtstexte vor Veröffentlichung.
 - Achtung PowerShell 5.1: Dateien nie mit Get-Content/Set-Content umschreiben (zerstört Umlaute, setzt BOM) – immer Edit-Tool benutzen.
 - Louis hat wenig Geduld mit langen Texten und geratenen Klick-Anleitungen: kurz und konkret erklären. Wenn unklar ist, wie eine Webseite bei ihm aussieht, das ehrlich sagen und lieber einen sicheren Weg wählen.

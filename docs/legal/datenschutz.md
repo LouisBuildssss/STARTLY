@@ -1,4 +1,4 @@
-# Datenschutzerklärung – Startly (ENTWURF)
+# Datenschutzerklärung – Laurive (ENTWURF)
 
 > **Entwurf, nicht veröffentlichen.** Alle Stellen mit `[OFFEN: …]` müssen vor der Veröffentlichung ausgefüllt oder geprüft werden. Dieser Text wurde nicht von einem Anwalt erstellt. Vor dem Start mit deinen Eltern prüfen, am besten zusätzlich mit einem Datenschutz-Generator oder einer Fachperson. Die App braucht später zusätzlich eine englische Fassung.
 >
@@ -18,7 +18,7 @@ E-Mail: [OFFEN: Kontakt-E-Mail]
 
 ## 2. Das Wichtigste in Kürze
 
-- Startly speichert nur, was die App zum Funktionieren braucht: dein Konto, deine Ziele, deine Aufgaben und deine Einstellungen.
+- Laurive speichert nur, was die App zum Funktionieren braucht: dein Konto, deine Ziele, deine Aufgaben und deine Einstellungen.
 - Für die Anmeldung brauchst du **keine E-Mail-Adresse**.
 - Es gibt **keine Werbung, kein Tracking und keine Analyse-Tools**. Deine Daten werden nicht verkauft.
 - Du kannst dein Konto mit allen Daten jederzeit selbst in den Einstellungen löschen und deine Daten exportieren.
@@ -84,9 +84,9 @@ Schriftarten werden direkt von unserem eigenen Server geladen. Es besteht dafür
 
 ## 6. Kinder und Jugendliche
 
-Startly richtet sich an Jugendliche und junge Erwachsene ab 13 Jahren.
+Laurive richtet sich an Jugendliche und junge Erwachsene ab 13 Jahren.
 
-Beim Registrieren bestätigst du, dass du mindestens 13 Jahre alt bist. Bist du jünger als 16, bestätigst du außerdem, dass ein Elternteil oder eine andere sorgeberechtigte Person einverstanden ist, dass du Startly nutzt. Das ist nötig, weil Jugendliche in Deutschland erst ab 16 selbst in eine Datenverarbeitung einwilligen können (Art. 8 DSGVO), etwa beim Einschalten von Mitteilungen. Wann diese Bestätigung erfolgt ist, speichern wir zusammen mit deinem Konto.
+Beim Registrieren bestätigst du, dass du mindestens 13 Jahre alt bist. Bist du jünger als 16, bestätigst du außerdem, dass ein Elternteil oder eine andere sorgeberechtigte Person einverstanden ist, dass du Laurive nutzt. Das ist nötig, weil Jugendliche in Deutschland erst ab 16 selbst in eine Datenverarbeitung einwilligen können (Art. 8 DSGVO), etwa beim Einschalten von Mitteilungen. Wann diese Bestätigung erfolgt ist, speichern wir zusammen mit deinem Konto.
 
 [OFFEN: Mit Eltern bzw. einer Fachperson prüfen, ob diese Lösung (Bestätigung per Häkchen) ausreicht.]
 

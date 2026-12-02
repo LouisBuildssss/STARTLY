@@ -4,7 +4,7 @@
 
 export const en = {
   app: {
-    name: "Startly",
+    name: "Laurive",
     tagline: "Plan your day. Get reminded until it's done.",
   },
   common: {
@@ -40,7 +40,7 @@ export const en = {
       },
       {
         title: "Reminders that don't give up",
-        text: "Startly reminds you when it's time – and checks back until you tick it off.",
+        text: "Laurive reminds you when it's time – and checks back until you tick it off.",
       },
       {
         title: "Small steps, big goals",
@@ -51,27 +51,27 @@ export const en = {
     haveAccount: "I already have an account",
   },
   install: {
-    iosTitle: "Add Startly to your Home Screen",
-    iosWhy: "On iPhone, reminders only work when Startly is on your Home Screen.",
+    iosTitle: "Add Laurive to your Home Screen",
+    iosWhy: "On iPhone, reminders only work when Laurive is on your Home Screen.",
     iosSteps: [
       "Tap the Share button (the square with the arrow) in Safari.",
       "Scroll down and tap “Add to Home Screen”.",
-      "Tap “Add”. Then open Startly from your Home Screen.",
+      "Tap “Add”. Then open Laurive from your Home Screen.",
     ],
     iosNotSafari: "Using another browser? Open this page in Safari first.",
     iosFirstHint: "Tip: install first, then create your account inside the app – then you only log in once.",
-    androidTitle: "Install Startly",
-    androidWhy: "Installed, Startly opens like a normal app and can remind you.",
+    androidTitle: "Install Laurive",
+    androidWhy: "Installed, Laurive opens like a normal app and can remind you.",
     androidSteps: [
       "Tap the menu (⋮) in your browser.",
       "Tap “Install app” or “Add to Home screen”.",
-      "Open Startly from your Home Screen.",
+      "Open Laurive from your Home Screen.",
     ],
-    desktopTitle: "Use Startly on your phone",
-    desktopText: "You can plan here in the browser. For reminders, open Startly on your phone and add it to your Home Screen.",
+    desktopTitle: "Use Laurive on your phone",
+    desktopText: "You can plan here in the browser. For reminders, open Laurive on your phone and add it to your Home Screen.",
     installedButton: "Done, it's installed",
     continueInBrowser: "Continue in the browser",
-    openFromHome: "Now open Startly from your Home Screen.",
+    openFromHome: "Now open Laurive from your Home Screen.",
   },
   auth: {
     signupTitle: "Create your account",
@@ -87,7 +87,7 @@ export const en = {
     login: "Log in",
     loggingIn: "Logging in…",
     forgot: "Forgot password?",
-    ageConfirm: "I'm 13 or older. If I'm under 16, a parent or guardian agrees that I use Startly.",
+    ageConfirm: "I'm 13 or older. If I'm under 16, a parent or guardian agrees that I use Laurive.",
     privacyNote: "By creating an account, you accept the",
     privacyLink: "privacy policy",
     toLogin: "Already have an account? Log in",
@@ -117,8 +117,8 @@ export const en = {
     copy: "Copy codes",
     copied: "Copied!",
     download: "Download as file",
-    fileName: "startly-recovery-codes.txt",
-    fileHeader: "Startly recovery codes – each code works once.",
+    fileName: "laurive-recovery-codes.txt",
+    fileHeader: "Laurive recovery codes – each code works once.",
     confirm: "I saved my codes",
   },
   setup: {
@@ -129,7 +129,7 @@ export const en = {
     timezone: (tz: string) => `Time zone: ${tz} (you can change it in Settings)`,
     notifyTitle: "Turn on reminders",
     notifyText:
-      "Startly sends a reminder when a task starts – and checks back until you tick it off. You can change this anytime in Settings.",
+      "Laurive sends a reminder when a task starts – and checks back until you tick it off. You can change this anytime in Settings.",
     notifyButton: "Turn on reminders",
     notifyLater: "Not now",
     ideasTitle: "Need ideas for goals?",
@@ -140,9 +140,9 @@ export const en = {
   notify: {
     on: "Reminders are on on this device.",
     off: "Reminders are off on this device.",
-    denied: "Notifications are blocked. Allow them for Startly in your phone's settings.",
+    denied: "Notifications are blocked. Allow them for Laurive in your phone's settings.",
     unsupported: "This browser can't show notifications here.",
-    needsInstall: "On iPhone, add Startly to your Home Screen first.",
+    needsInstall: "On iPhone, add Laurive to your Home Screen first.",
     enabled: "Reminders are on!",
     test: "Send test notification",
     testSent: "Test sent – it should arrive in a few seconds.",
@@ -333,9 +333,9 @@ export const en = {
   legal: {
     privacyTitle: "Privacy policy",
     imprintTitle: "Imprint",
-    placeholder: "This page is a placeholder. The full text will be added before Startly is released to the public.",
+    placeholder: "This page is a placeholder. The full text will be added before Laurive is released to the public.",
     privacySummary: [
-      "Startly only stores what it needs to work: your account, goals, tasks and settings.",
+      "Laurive only stores what it needs to work: your account, goals, tasks and settings.",
       "No email address is needed. Passwords and recovery codes are stored only as hashes.",
       "No ads, no tracking, no selling of data.",
       "You can export or delete all your data in Settings at any time.",

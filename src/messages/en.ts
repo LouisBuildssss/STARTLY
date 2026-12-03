@@ -334,6 +334,13 @@ export const en = {
     privacyTitle: "Privacy policy",
     imprintTitle: "Imprint",
     placeholder: "This page is a placeholder. The full text will be added before Laurive is released to the public.",
+    imprint: {
+      lawNote: "Information pursuant to § 5 DDG and § 18 (1) MStV",
+      contact: "Contact",
+      email: "Email",
+      phone: "Phone",
+      note: "Laurive is a private, non-commercial project.",
+    },
     privacySummary: [
       "Laurive only stores what it needs to work: your account, goals, tasks and settings.",
       "No email address is needed. Passwords and recovery codes are stored only as hashes.",

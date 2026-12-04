@@ -341,12 +341,7 @@ export const en = {
       phone: "Phone",
       note: "Laurive is a private, non-commercial project.",
     },
-    privacySummary: [
-      "Laurive only stores what it needs to work: your account, goals, tasks and settings.",
-      "No email address is needed. Passwords and recovery codes are stored only as hashes.",
-      "No ads, no tracking, no selling of data.",
-      "You can export or delete all your data in Settings at any time.",
-    ],
+    // Der Text der Datenschutzerklärung steht in src/messages/privacy.ts (Englisch + Deutsch).
   },
   push: {
     first: (title: string) => `Time to start: ${title}`,

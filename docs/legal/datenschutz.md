@@ -1,5 +1,7 @@
 # Datenschutzerklärung – Laurive (ENTWURF)
 
+> **Überholt (04.12.2026):** Die gültige Fassung steht jetzt in der App (`src/messages/privacy.ts`, Englisch + Deutsch, Seiten `/privacy` und `/privacy/de`). Dieser Entwurf bleibt nur als Notiz erhalten.
+
 > **Entwurf, nicht veröffentlichen.** Alle Stellen mit `[OFFEN: …]` müssen vor der Veröffentlichung ausgefüllt oder geprüft werden. Dieser Text wurde nicht von einem Anwalt erstellt. Vor dem Start mit deinen Eltern prüfen, am besten zusätzlich mit einem Datenschutz-Generator oder einer Fachperson. Die App braucht später zusätzlich eine englische Fassung.
 >
 > Annahme für diesen Entwurf: Anmeldung mit **Benutzername + Passwort + Wiederherstellungscodes**, ohne E-Mail.

@@ -1,6 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import { loadSubscriptions, sendToSubscriptions, type PushPayload } from "@/lib/push/server";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { cleanupRateLimits, createAdminClient } from "@/lib/supabase/admin";
 import { t } from "@/messages/en";
 
 // Der "Wecker" auf dem Server: Supabase ruft diese Adresse jede Minute auf.
@@ -96,6 +96,9 @@ export async function POST(request: Request) {
     if (list) jobs.push(sendToSubscriptions(admin, list, scheduledPayload(n)));
   }
   for (const count of await Promise.all(jobs)) sent += count;
+
+  // Einmal pro Stunde alte Versuchs-Zähler löschen (Datensparsamkeit).
+  if (new Date().getUTCMinutes() === 0) await cleanupRateLimits();
 
   return Response.json({ reminders: due.length, scheduled: planned.length, sent });
 }

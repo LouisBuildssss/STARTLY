@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useEffect, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from "react";
 
 type Variant = "primary" | "secondary" | "ghost" | "danger";
-type Size = "sm" | "md" | "lg";
+type Size = "sm" | "md" | "lg" | "icon";
 
 const variants: Record<Variant, string> = {
   primary: "bg-primary text-on-primary hover:bg-primary-hover disabled:opacity-40",
@@ -19,6 +19,8 @@ const sizes: Record<Size, string> = {
   sm: "h-9 px-4 text-[13px]",
   md: "h-11 px-5 text-[15px]",
   lg: "h-14 px-6 text-base",
+  /** Runder Knopf nur mit Symbol (z. B. "+"). */
+  icon: "h-11 w-11 shrink-0",
 };
 
 const base =

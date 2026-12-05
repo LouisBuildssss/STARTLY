@@ -114,12 +114,18 @@ export function GoalSection({
           <input
             value={newTitle}
             onChange={(e) => setNewTitle(e.target.value)}
-            placeholder={t.goals.addPlaceholder}
+            placeholder={t.goals.placeholder[level]}
             maxLength={200}
             aria-label={t.goals.add}
             className={`${inputBase} h-11 min-w-0 flex-1 bg-canvas px-4`}
           />
-          <Button type="submit" disabled={busy || !newTitle.trim()} aria-label={t.goals.add} className="w-11 px-0">
+          <Button
+            type="submit"
+            variant={newTitle.trim() ? "primary" : "secondary"}
+            disabled={busy || !newTitle.trim()}
+            aria-label={t.goals.add}
+            size="icon"
+          >
             <Icon d="M12 5v14M5 12h14" />
           </Button>
         </form>

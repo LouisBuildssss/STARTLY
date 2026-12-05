@@ -3,15 +3,15 @@
 // Kommt man über eine Mitteilung (…/today?task=123), erscheint die Aufgabe
 // groß mit einem "Done ✓"-Knopf.
 
-import { Suspense, useCallback, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useSession } from "@/components/AppShell";
 import { TaskSheet } from "@/components/TaskSheet";
-import { Button, ButtonLink, Checkbox, Display, ErrorText, Icon, Sheet, Spinner, Toast, icons } from "@/components/ui";
-import { fetchCurrentGoals, fetchTask, fetchTasksForDay, updateTask, type CurrentGoals } from "@/lib/data";
+import { Button, ButtonLink, Checkbox, Display, ErrorText, Icon, Sheet, Spinner, Toast, icons, inputBase } from "@/components/ui";
+import { addTasks, fetchCurrentGoals, fetchTask, fetchTasksForDay, updateTask, type CurrentGoals } from "@/lib/data";
 import { setBadge } from "@/lib/platform";
-import { formatDayLong, formatTime, todayKey } from "@/lib/time";
+import { formatDayLong, formatTime, nextQuarterHour, timeValue, todayKey } from "@/lib/time";
 import type { Task } from "@/lib/types";
 import { usePageData } from "@/lib/useOnForeground";
 import { t } from "@/messages/en";
@@ -136,9 +136,7 @@ function Today() {
         )}
       </Link>
 
-      <ButtonLink href="/plan" size="lg" className="w-full">
-        {t.today.planMyDay}
-      </ButtonLink>
+      <QuickAdd tz={tz} day={day} onAdded={load} onError={() => setError(t.common.error)} />
 
       <ErrorText>{error}</ErrorText>
 
@@ -161,6 +159,13 @@ function Today() {
           )}
         </div>
       )}
+
+      <div className="space-y-2 pt-2 text-center">
+        <ButtonLink href="/plan" variant="secondary" className="w-full">
+          {t.today.planMyDay}
+        </ButtonLink>
+        <p className="text-[12px] text-ink-faint">{t.today.planHint}</p>
+      </div>
 
       {editing && (
         <TaskSheet task={editing} tz={tz} weekGoals={activeWeek} onClose={() => setEditing(null)} onChanged={load} />
@@ -192,6 +197,72 @@ function Today() {
 
       <Toast message={toast} onDone={() => setToast(null)} />
     </div>
+  );
+}
+
+/** Schnell eine Aufgabe für heute hinzufügen: Titel + Uhrzeit + "+". */
+function QuickAdd({
+  tz,
+  day,
+  onAdded,
+  onError,
+}: {
+  tz: string;
+  day: string;
+  onAdded: () => Promise<void>;
+  onError: () => void;
+}) {
+  const [title, setTitle] = useState("");
+  const [time, setTime] = useState(() => nextQuarterHour(tz));
+  const [busy, setBusy] = useState(false);
+  const isPast = title.trim() !== "" && time < timeValue(new Date(), tz);
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    if (!title.trim() || !time) return;
+    setBusy(true);
+    try {
+      await addTasks([{ key: "quick", title, time, goal_id: null }], day, tz);
+      setTitle("");
+      setTime(nextQuarterHour(tz));
+      await onAdded();
+    } catch {
+      onError();
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form onSubmit={submit} className="rounded-3xl border border-line bg-card p-3">
+      <div className="flex gap-2">
+        <input
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          placeholder={t.today.quickAddPlaceholder}
+          aria-label={t.today.titleLabel}
+          maxLength={200}
+          className={`${inputBase} h-11 min-w-0 flex-1 bg-canvas px-4`}
+        />
+        <input
+          type="time"
+          value={time}
+          onChange={(e) => setTime(e.target.value)}
+          aria-label={t.today.timeLabel}
+          className={`${inputBase} h-11 w-[100px] shrink-0 bg-canvas px-2.5 tabular-nums`}
+        />
+        <Button
+          type="submit"
+          variant={title.trim() ? "primary" : "secondary"}
+          disabled={busy || !title.trim()}
+          aria-label={t.today.quickAdd}
+          size="icon"
+        >
+          <Icon d="M12 5v14M5 12h14" />
+        </Button>
+      </div>
+      {isPast && <p className="mt-2 px-1 text-[12px] text-warn-ink">{t.plan.pastTime}</p>}
+    </form>
   );
 }
 

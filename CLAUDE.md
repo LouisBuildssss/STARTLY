@@ -16,7 +16,8 @@
 ## Stand
 - Phase 0 fertig (27.11.2026): GitHub-Repo `LouisBuildssss/STARTLY` (privat, Branch `main`), Supabase-Projekt `qsbbkaqwteyfwrzkkvgm` (Frankfurt), Vercel verbunden (baut bei jedem Push automatisch neu). Startseite zeigt online „Database: Connected“.
 - Louis hat am 27.11.2026 entschieden: alle Phasen ohne Zwischenstopp durchbauen, nur anhalten, wenn seine Hilfe nötig ist.
-- Phasen 1–6 als Code fertig (Commit 0e8c22d). Vercel-Projekt `condi-track/startly`, URL https://startly-two.vercel.app, lokal verlinkt (`.vercel/`), Vercel-CLI eingeloggt.
+- Phasen 1–6 als Code fertig (Commit 0e8c22d). Vercel-Projekt `condi-track/startly`, lokal verlinkt (`.vercel/`), Vercel-CLI eingeloggt.
+- Adressen (05.12.2026): Link für Nutzer/Tester ist **https://laurive.vercel.app** (zusätzliche Projekt-Domain). https://startly-two.vercel.app bleibt aktiv, weil der Supabase-Wecker sie aufruft und frühe Installationen daran hängen – nicht entfernen.
 - Bei Vercel (Production) gesetzt: NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, NEXT_PUBLIC_VAPID_PUBLIC_KEY, VAPID_SUBJECT, VAPID_PRIVATE_KEY (secret), CRON_SECRET (secret).
 - 30.11.2026: Datenbank eingerichtet (Migration ist idempotent, Wecker-Job `startly-tick` jede Minute via pg_cron/pg_net, Secret im Vault `startly_cron_secret`). Auth: Selbst-Registrierung aus, Autoconfirm an, Passwort min. 8. `SUPABASE_SECRET_KEY` lokal + Vercel. 29 automatische Tests + UI-Durchlauf bestanden.
 - DB-Änderungen ausführen: `node scripts/prepare-db-setup.mjs` baut `.env.setup.sql` (Migration + Wecker, mit Secret, gitignored). Louis' SQL-Editor-Weg war sehr mühsam (Code wurde doppelt eingefügt). Besser über die Supabase Management API mit einem Zugangsschlüssel von Louis.

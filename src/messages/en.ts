@@ -36,7 +36,7 @@ export const en = {
     slides: [
       {
         title: "Plan your day in under a minute",
-        text: "Type or say what you want to get done. Give each task a time.",
+        text: "Write down what you want to get done and give each task a time.",
       },
       {
         title: "Reminders that don't give up",

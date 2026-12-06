@@ -1,38 +1,54 @@
 "use client";
-// Willkommen: 3 kurze Bildschirme, was die App macht.
-// Auf dem iPhone im Browser: zuerst die Installations-Anleitung,
-// weil die installierte App einen eigenen Login braucht.
+// Willkommen.
+// Auf dem Handy im Browser (noch nicht installiert): ZUERST die Installations-Anleitung –
+// so landen neue Leute direkt bei dem, was sie brauchen. Auf dem iPhone braucht die
+// installierte App außerdem einen eigenen Login, deshalb erst installieren, dann registrieren.
+// Installiert oder am Computer: 3 kurze Bildschirme, was die App macht.
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { InstallGuide } from "@/components/InstallGuide";
 import { PublicPage } from "@/components/PublicPage";
-import { Button, ButtonLink, Notice } from "@/components/ui";
-import { isIOS, isStandalone } from "@/lib/platform";
+import { Button, ButtonLink } from "@/components/ui";
+import { isMobile, isStandalone } from "@/lib/platform";
 import { t } from "@/messages/en";
+
+const noop = () => () => {};
+
+function Logo() {
+  return (
+    <div className="flex items-center gap-2.5">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/icons/icon-192.png" alt="" className="h-8 w-8 rounded-[10px]" />
+      <span className="font-display text-[24px] leading-none">{t.app.name}</span>
+    </div>
+  );
+}
 
 export default function WelcomePage() {
   const router = useRouter();
   const [index, setIndex] = useState(0);
-  const [showInstall, setShowInstall] = useState(false);
+  const [skipInstall, setSkipInstall] = useState(false);
+  // null = noch unbekannt (beim Bauen auf dem Server)
+  const needsInstall = useSyncExternalStore(noop, () => isMobile() && !isStandalone(), () => null);
   const slides = t.welcome.slides;
   const last = index === slides.length - 1;
 
-  function start() {
-    if (isIOS() && !isStandalone()) setShowInstall(true);
-    else router.push("/signup");
-  }
+  if (needsInstall === null) return <PublicPage>{null}</PublicPage>;
 
-  if (showInstall) {
+  if (needsInstall && !skipInstall) {
     return (
       <PublicPage>
-        <div className="flex flex-1 flex-col justify-center gap-6">
-          <InstallGuide />
-          <Notice>{t.install.iosFirstHint}</Notice>
+        <Logo />
+        <div className="flex flex-1 flex-col justify-center py-8">
+          <InstallGuide beforeSignup />
         </div>
-        <div className="space-y-3">
-          <ButtonLink href="/signup" variant="secondary" className="w-full">
+        <div className="space-y-1">
+          <Button variant="ghost" className="w-full" onClick={() => setSkipInstall(true)}>
             {t.install.continueInBrowser}
+          </Button>
+          <ButtonLink href="/login" variant="ghost" className="w-full">
+            {t.welcome.haveAccount}
           </ButtonLink>
         </div>
       </PublicPage>
@@ -41,11 +57,7 @@ export default function WelcomePage() {
 
   return (
     <PublicPage>
-      <div className="flex items-center gap-2.5">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/icons/icon-192.png" alt="" className="h-8 w-8 rounded-[10px]" />
-        <span className="font-display text-[24px] leading-none">{t.app.name}</span>
-      </div>
+      <Logo />
 
       <div className="flex flex-1 flex-col justify-end gap-5 pb-12 pt-10">
         <p className="text-[13px] font-medium tabular-nums text-ink-faint">
@@ -61,7 +73,7 @@ export default function WelcomePage() {
       </div>
 
       <div className="space-y-3">
-        <Button size="lg" className="w-full" onClick={() => (last ? start() : setIndex(index + 1))}>
+        <Button size="lg" className="w-full" onClick={() => (last ? router.push("/signup") : setIndex(index + 1))}>
           {last ? t.welcome.getStarted : t.common.next}
         </Button>
         <ButtonLink href="/login" variant="ghost" className="w-full">

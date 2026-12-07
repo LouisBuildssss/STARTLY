@@ -7,6 +7,7 @@
 
 import { createContext, use, useCallback, useEffect, useState, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
+import { AlarmOverlay } from "@/components/AlarmOverlay";
 import { BottomNav } from "@/components/BottomNav";
 import { Button, Spinner } from "@/components/ui";
 import { registerServiceWorker, syncPushSubscription } from "@/lib/push/client";
@@ -109,6 +110,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         {children}
       </main>
       {showNav ? <BottomNav /> : null}
+      <AlarmOverlay />
     </SessionContext>
   );
 }

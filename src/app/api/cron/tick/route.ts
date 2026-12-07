@@ -1,14 +1,22 @@
 import { timingSafeEqual } from "node:crypto";
-import { buddyNamesFor } from "@/lib/buddy";
 import { loadSubscriptions, sendToSubscriptions, type PushPayload } from "@/lib/push/server";
 import { cleanupRateLimits, createAdminClient } from "@/lib/supabase/admin";
-import { formatTime } from "@/lib/time";
 import { t } from "@/messages/en";
 
 // Der "Wecker" auf dem Server: Supabase ruft diese Adresse jede Minute auf.
-// 1. Erinnerungen für fällige Aufgaben (mit Nachhaken)
+// 1. Aufgaben: Zur Uhrzeit kommt eine normale Erinnerung. Ist die Aufgabe nach dem
+//    eingestellten Abstand (Standard 10 Min) noch offen, kommt ein ALARM, der mehrmals
+//    hintereinander klingelt – und danach wieder nach jedem Abstand, bis zum Maximum.
 // 2. Planungs-, Wochen-, Monats- und Rückblick-Mitteilungen nach Ortszeit
 // Geschützt mit einem geheimen Passwort (CRON_SECRET), damit nicht jeder sie auslösen kann.
+
+// Ein Alarm klingelt mehrmals – das Klingeln dauert ein paar Sekunden.
+export const maxDuration = 30;
+
+/** So oft klingelt ein Alarm hintereinander (jedes Mal mit Mitteilungston). */
+const ALARM_RINGS = 3;
+/** Abstand zwischen zwei Klingeln. */
+const RING_GAP_MS = 2500;
 
 type DueReminder = {
   task_id: string;
@@ -21,8 +29,6 @@ type DueReminder = {
 
 type ScheduledNotification = { user_id: string; kind: "planning" | "weekly" | "monthly" | "review"; open_today: number };
 
-type BuddyAlert = { task_id: string; user_id: string; buddy_id: string; username: string; scheduled_at: string; timezone: string };
-
 function authorized(request: Request): boolean {
   const secret = process.env.CRON_SECRET;
   if (!secret) return false;
@@ -31,36 +37,34 @@ function authorized(request: Request): boolean {
   return given.length === expected.length && timingSafeEqual(Buffer.from(given), Buffer.from(expected));
 }
 
-/** Text der n-ten Erinnerung – wird mit jedem Mal drängender, die letzte droht mit dem Aufpasser. */
-function reminderText(r: DueReminder, buddyName: string | null): { title: string; body: string } {
-  const n = Math.max(1, r.reminder_number);
-  const isLast = n >= r.nag_max;
-  const steps = t.push.nag;
-  const title =
-    n === 1 ? steps[0].title(r.title) : isLast ? t.push.last(r.title) : n <= steps.length ? steps[n - 1].title(r.title) : t.push.nagLater(n, r.nag_max, r.title);
-  const body = isLast
-    ? buddyName
-      ? t.push.lastBodyBuddy(buddyName)
-      : t.push.lastBody
-    : n <= steps.length
-      ? steps[n - 1].body
-      : t.push.nagLaterBody;
-  return { title, body };
-}
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-function reminderPayload(r: DueReminder, buddyName: string | null = null): PushPayload {
-  const { title, body } = reminderText(r, buddyName);
+/** Erste Erinnerung (normal) oder Alarm (ab der zweiten). */
+function reminderPayload(r: DueReminder, minutesLate: number, interval: number): PushPayload {
+  const actions = [
+    { action: "done", title: t.push.actionDone },
+    { action: "snooze", title: t.push.actionSnooze },
+  ];
+  if (r.reminder_number <= 1) {
+    return {
+      title: t.push.first(r.title),
+      body: t.push.firstBody(interval),
+      url: `/today?task=${r.task_id}`,
+      tag: `task-${r.task_id}`,
+      badge: r.open_today,
+      taskId: r.task_id,
+      actions,
+    };
+  }
+  const isLast = r.reminder_number >= r.nag_max;
   return {
-    title,
-    body,
-    url: `/today?task=${r.task_id}`,
-    tag: `task-${r.task_id}`,
+    title: t.push.alarmTitle(r.title),
+    body: isLast ? t.push.lastAlarmBody(minutesLate) : t.push.alarmBody(minutesLate),
+    url: `/today?alarm=${r.task_id}`,
+    tag: `alarm-${r.task_id}`,
     badge: r.open_today,
     taskId: r.task_id,
-    actions: [
-      { action: "done", title: t.push.actionDone },
-      { action: "snooze", title: t.push.actionSnooze },
-    ],
+    actions,
   };
 }
 
@@ -100,41 +104,46 @@ export async function POST(request: Request) {
   const due = (reminders ?? []) as DueReminder[];
   const planned = (scheduled ?? []) as ScheduledNotification[];
 
-  // Aufpasser-Freunde: wer alle Erinnerungen ignoriert hat, verpetzt sich selbst.
-  // Fehler hier dürfen die normalen Erinnerungen nie aufhalten.
-  let alerts: BuddyAlert[] = [];
-  const { data: alertRows, error: aErr } = await admin.rpc("claim_buddy_alerts");
-  if (aErr) console.error("cron: buddy alerts failed", aErr);
-  else alerts = (alertRows ?? []) as BuddyAlert[];
+  // Für die Texte: wie spät ist die Aufgabe, und nach wie vielen Minuten kommt der Alarm?
+  const startedAt = new Map<string, number>();
+  const intervals = new Map<string, number>();
+  if (due.length > 0) {
+    const [{ data: taskRows }, { data: profileRows }] = await Promise.all([
+      admin.from("tasks").select("id, scheduled_at").in("id", due.map((r) => r.task_id)),
+      admin.from("profiles").select("id, nag_interval_minutes").in("id", [...new Set(due.map((r) => r.user_id))]),
+    ]);
+    for (const row of taskRows ?? []) startedAt.set(row.id as string, new Date(row.scheduled_at as string).getTime());
+    for (const row of profileRows ?? []) intervals.set(row.id as string, row.nag_interval_minutes as number);
+  }
 
-  // Für die letzte Erinnerung: den Namen des Aufpassers nennen ("… sonst erfährt es max").
-  const lastOnes = due.filter((r) => r.reminder_number >= r.nag_max).map((r) => r.user_id);
-  const buddyNames = await buddyNamesFor(admin, lastOnes).catch(() => new Map<string, string>());
-
-  const subs = await loadSubscriptions(admin, [
-    ...due.map((r) => r.user_id),
-    ...planned.map((n) => n.user_id),
-    ...alerts.map((a) => a.buddy_id),
-  ]);
+  const subs = await loadSubscriptions(admin, [...due.map((r) => r.user_id), ...planned.map((n) => n.user_id)]);
 
   let sent = 0;
+  let alarms = 0;
   const jobs: Promise<number>[] = [];
   for (const r of due) {
     const list = subs.get(r.user_id);
-    if (list) jobs.push(sendToSubscriptions(admin, list, reminderPayload(r, buddyNames.get(r.user_id) ?? null)));
-  }
-  for (const a of alerts) {
-    const list = subs.get(a.buddy_id);
-    if (list) {
-      jobs.push(
-        sendToSubscriptions(admin, list, {
-          title: t.buddy.alertTitle(a.username),
-          body: t.buddy.alertBody(formatTime(a.scheduled_at, a.timezone)),
-          url: "/today",
-          tag: `buddy-${a.task_id}`,
-        }),
-      );
+    if (!list) continue;
+    const start = startedAt.get(r.task_id) ?? Date.now();
+    const minutesLate = Math.max(0, Math.round((Date.now() - start) / 60_000));
+    const payload = reminderPayload(r, minutesLate, intervals.get(r.user_id) ?? 10);
+    if (r.reminder_number <= 1) {
+      jobs.push(sendToSubscriptions(admin, list, payload));
+      continue;
     }
+    // ALARM: mehrmals klingeln. Jedes Klingeln ist eine eigene Mitteilung (eigener Tag),
+    // damit das Handy jedes Mal einen Ton spielt. Beim Öffnen der App räumt sie die Stapel auf.
+    alarms++;
+    jobs.push(
+      (async () => {
+        let count = 0;
+        for (let ring = 0; ring < ALARM_RINGS; ring++) {
+          if (ring > 0) await sleep(RING_GAP_MS);
+          count += await sendToSubscriptions(admin, list, { ...payload, tag: `${payload.tag}-${r.reminder_number}-${ring}` });
+        }
+        return count;
+      })(),
+    );
   }
   for (const n of planned) {
     const list = subs.get(n.user_id);
@@ -145,5 +154,5 @@ export async function POST(request: Request) {
   // Einmal pro Stunde alte Versuchs-Zähler löschen (Datensparsamkeit).
   if (new Date().getUTCMinutes() === 0) await cleanupRateLimits();
 
-  return Response.json({ reminders: due.length, scheduled: planned.length, buddyAlerts: alerts.length, sent });
+  return Response.json({ reminders: due.length, alarms, scheduled: planned.length, sent });
 }

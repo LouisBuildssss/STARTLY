@@ -1,4 +1,9 @@
 -- =====================================================================
+-- HINWEIS (07.12.2026): Die Buddy-Funktion wurde auf Louis' Wunsch direkt wieder
+-- aus der App entfernt (stattdessen: Alarm). Diese Migration wurde aber schon
+-- angewendet – die Tabellen existieren, sind leer und werden nicht benutzt.
+-- Die Datei bleibt, damit das Repo zur Datenbank passt.
+-- =====================================================================
 -- Laurive – Aufpasser-Freunde ("Buddies")
 -- Zwei Konten verbinden sich gegenseitig als Aufpasser (mit einem Code).
 -- Ignoriert jemand eine Aufgabe trotz aller Erinnerungen, bekommt der

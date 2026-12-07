@@ -6,6 +6,7 @@
 import { Suspense, useCallback, useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { TASKS_CHANGED } from "@/components/AlarmOverlay";
 import { useSession } from "@/components/AppShell";
 import { TaskSheet } from "@/components/TaskSheet";
 import { Button, ButtonLink, Checkbox, Display, ErrorText, Icon, Sheet, Spinner, Toast, icons, inputBase } from "@/components/ui";
@@ -54,6 +55,13 @@ function Today() {
   }, [tz]);
 
   usePageData(load);
+
+  // Wenn der Alarm-Bildschirm eine Aufgabe erledigt/verschiebt: Liste neu laden.
+  useEffect(() => {
+    const onChanged = () => void load();
+    window.addEventListener(TASKS_CHANGED, onChanged);
+    return () => window.removeEventListener(TASKS_CHANGED, onChanged);
+  }, [load]);
 
   // Aufgabe aus der Mitteilung laden.
   useEffect(() => {

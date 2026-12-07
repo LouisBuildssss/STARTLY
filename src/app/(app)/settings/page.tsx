@@ -5,7 +5,6 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useSession } from "@/components/AppShell";
-import { BuddySection } from "@/components/BuddySection";
 import { InstallGuide } from "@/components/InstallGuide";
 import { RecoveryCodes } from "@/components/RecoveryCodes";
 import { Button, Card, Display, ErrorText, Field, Notice, SectionTitle, SelectField, Sheet, Toast } from "@/components/ui";
@@ -82,14 +81,11 @@ export default function SettingsPage() {
 
   async function exportData() {
     const db = createClient();
-    const [profileRes, goals, tasks, answers, buddyRes] = await Promise.all([
+    const [profileRes, goals, tasks, answers] = await Promise.all([
       db.from("profiles").select("*").single(),
       db.from("goals").select("*"),
       db.from("tasks").select("*"),
       db.from("questionnaire_answers").select("*"),
-      fetch("/api/buddy/status", { method: "POST" })
-        .then((r) => (r.ok ? r.json() : null))
-        .catch(() => null),
     ]);
     const data = {
       exported_at: new Date().toISOString(),
@@ -97,7 +93,6 @@ export default function SettingsPage() {
       goals: goals.data,
       tasks: tasks.data,
       questionnaire_answers: answers.data,
-      buddy: buddyRes ? { your_code: buddyRes.code, buddy_username: buddyRes.buddy?.username ?? null } : null,
     };
     const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
     const a = document.createElement("a");
@@ -154,10 +149,9 @@ export default function SettingsPage() {
               onChange={(v) => save({ nag_max: Number(v) })}
             />
           </div>
+          <p className="text-[13px] leading-relaxed text-ink-faint">{t.settings.alarmHint(profile.nag_interval_minutes)}</p>
         </Card>
       </div>
-
-      <BuddySection />
 
       <div>
         <SectionTitle>{t.settings.notifications}</SectionTitle>

@@ -53,10 +53,11 @@ export async function POST(request: Request) {
   }
 
   const userId = created.user.id;
-  // Neue Konten starten "hart": alle 5 Minuten nachhaken, bis zu 10-mal (in Settings änderbar).
+  // Neue Konten starten "hart": Erinnerung zur Uhrzeit, nach 10 Minuten Alarm,
+  // danach alle 10 Minuten wieder – bis zu 10-mal (in Settings änderbar).
   const { error: profileError } = await admin
     .from("profiles")
-    .insert({ id: userId, username, timezone, nag_interval_minutes: 5, nag_max: 10 });
+    .insert({ id: userId, username, timezone, nag_interval_minutes: 10, nag_max: 10 });
   if (profileError) {
     await admin.auth.admin.deleteUser(userId);
     if (profileError.code === "23505") return Response.json({ error: "usernameTaken" }, { status: 409 });

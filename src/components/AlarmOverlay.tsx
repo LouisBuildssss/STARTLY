@@ -6,9 +6,11 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useSession } from "@/components/AppShell";
+import { LauriveFace } from "@/components/LauriveFace";
 import { ErrorText } from "@/components/ui";
 import { startAlarmSound, startAlarmVibration, unlockAlarmSound, useAlarmSoundReady } from "@/lib/alarmSound";
 import { fetchTasksForDay, moveTaskToNextDay, updateTask } from "@/lib/data";
+import { isAlarming } from "@/lib/mood";
 import { formatTime, todayKey } from "@/lib/time";
 import type { Task } from "@/lib/types";
 import { usePageData } from "@/lib/useOnForeground";
@@ -16,19 +18,6 @@ import { t } from "@/messages/en";
 
 /** Ereignis, mit dem sich Seiten gegenseitig sagen: Aufgaben haben sich geändert. */
 export const TASKS_CHANGED = "laurive:tasks-changed";
-
-function isAlarming(task: Task, now: number, intervalMs: number): boolean {
-  const start = Date.parse(task.scheduled_at);
-  const created = Date.parse(task.created_at);
-  return (
-    task.status === "open" &&
-    now >= start + intervalMs &&
-    now - start < 12 * 60 * 60_000 &&
-    // Aufgaben, die erst nach ihrer Uhrzeit eingetragen wurden, lösen keinen Alarm aus.
-    start >= created - 5 * 60_000 &&
-    (!task.snoozed_until || Date.parse(task.snoozed_until) <= now)
-  );
-}
 
 /** Gestapelte Alarm-Mitteilungen wegräumen, sobald man die App offen hat. */
 async function clearDeliveredAlarms() {
@@ -136,12 +125,10 @@ export function AlarmOverlay() {
         </div>
 
         <div className="flex flex-1 flex-col items-center justify-center gap-8 text-center">
-          <div className="relative flex h-36 w-36 items-center justify-center">
-            <span className="absolute inset-0 animate-ping rounded-full border-2 border-on-primary/40" />
-            <span className="absolute inset-3 rounded-full border border-on-primary/25" />
-            <svg viewBox="0 0 24 24" className="h-14 w-14" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M6 9a6 6 0 1112 0c0 5 2 6.5 2 6.5H4S6 14 6 9zM10 19a2 2 0 004 0M3 5l2-2M21 5l-2-2" />
-            </svg>
+          <div className="relative flex h-44 w-44 items-center justify-center">
+            <span className="absolute inset-2 animate-ping rounded-full border-2 border-on-primary/30" />
+            {/* Je länger die Aufgabe liegt, desto saurer das Gesicht. */}
+            <LauriveFace mood={minutesLate >= 3 * profile.nag_interval_minutes ? "angry" : "sad"} className="relative h-40 w-40" />
           </div>
           <div className="space-y-3">
             <h2 id="alarm-title" className="font-display text-[46px] leading-[1.02] [overflow-wrap:anywhere]">

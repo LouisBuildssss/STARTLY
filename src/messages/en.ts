@@ -179,7 +179,6 @@ export const en = {
     noGoals: "No goals yet – set one",
     planMyDay: "Plan my day",
     planHint: "Several tasks at once, or plan tomorrow",
-    empty: "No tasks yet. Add your first one above.",
     quickAddPlaceholder: "Add a task…",
     quickAdd: "Add task",
     doneSection: "Done",
@@ -406,6 +405,23 @@ export const en = {
     tomorrow: "Move to tomorrow",
     soundOn: "Tap to turn on the alarm sound",
     more: (n: number) => (n === 1 ? "+1 more task waiting" : `+${n} more tasks waiting`),
+  },
+  // Das Laurive-Gesicht auf "Today": Überschrift + kurze Zeile je nach Stimmung
+  face: {
+    emptyTitle: "A fresh day.",
+    emptyLine: "Add your first task above.",
+    proudTitle: "You've earned your laurels.",
+    proudLine: "Everything is done for today.",
+    calmTitle: "All on track.",
+    happyTitle: "Good progress.",
+    next: (title: string, time: string) => `Next: ${title} at ${time}`,
+    doneCount: (n: number) => `${n} done`,
+    worriedTitle: "It's time.",
+    dueNow: (title: string) => `${title} is due now.`,
+    sadTitle: "Your laurels are wilting.",
+    angryTitle: "Seriously. Do it now.",
+    late: (title: string, minutes: number) => `${title} is ${minutes} min late.`,
+    done: "Done",
   },
 } as const;
 

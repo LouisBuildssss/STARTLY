@@ -8,9 +8,11 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { TASKS_CHANGED } from "@/components/AlarmOverlay";
 import { useSession } from "@/components/AppShell";
+import { LauriveFace } from "@/components/LauriveFace";
 import { TaskSheet } from "@/components/TaskSheet";
 import { Button, ButtonLink, Checkbox, Display, ErrorText, Icon, Sheet, Spinner, Toast, icons, inputBase } from "@/components/ui";
 import { addTasks, fetchCurrentGoals, fetchTask, fetchTasksForDay, updateTask, type CurrentGoals } from "@/lib/data";
+import { faceState, type FaceState } from "@/lib/mood";
 import { setBadge } from "@/lib/platform";
 import { formatDayLong, formatTime, nextQuarterHour, timeValue, todayKey } from "@/lib/time";
 import type { Task } from "@/lib/types";
@@ -39,6 +41,7 @@ function Today() {
   const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [day, setDay] = useState(() => todayKey(tz));
+  const [now, setNow] = useState(() => Date.now());
 
   const load = useCallback(async () => {
     const key = todayKey(tz);
@@ -47,6 +50,7 @@ function Today() {
       const [list, current] = await Promise.all([fetchTasksForDay(key, tz), fetchCurrentGoals(tz)]);
       setTasks(list);
       setGoals(current);
+      setNow(Date.now());
       setError(null);
       setBadge(list.filter((x) => x.status === "open").length);
     } catch {
@@ -62,6 +66,12 @@ function Today() {
     window.addEventListener(TASKS_CHANGED, onChanged);
     return () => window.removeEventListener(TASKS_CHANGED, onChanged);
   }, [load]);
+
+  // Uhr jede halbe Minute weiterdrehen, damit das Gesicht mit der Zeit reagiert.
+  useEffect(() => {
+    const tick = window.setInterval(() => setNow(Date.now()), 30_000);
+    return () => window.clearInterval(tick);
+  }, []);
 
   // Aufgabe aus der Mitteilung laden.
   useEffect(() => {
@@ -120,6 +130,8 @@ function Today() {
         <Display className="text-[52px]">{t.nav.today}</Display>
       </header>
 
+      {tasks !== null && <FaceCard state={faceState(tasks, now, profile.nag_interval_minutes * 60_000)} tz={tz} onDone={toggle} />}
+
       <Link href="/goals" className="group block rounded-3xl border border-line bg-card px-5 py-4 transition-colors hover:border-ink-faint">
         {goals.week.length === 0 && !goals.month ? (
           <span className="flex items-center justify-between text-[14px] text-ink-soft">
@@ -150,15 +162,9 @@ function Today() {
 
       {tasks === null ? (
         <Spinner />
-      ) : tasks.length === 0 ? (
-        <p className="py-12 text-center font-display text-[24px] text-ink-faint">{t.today.empty}</p>
-      ) : (
+      ) : tasks.length === 0 ? null : (
         <div className="space-y-6">
-          {open.length === 0 ? (
-            <p className="py-6 text-center font-display text-[24px] text-ink-soft">{t.today.allDone}</p>
-          ) : (
-            <TaskList tasks={open} tz={tz} onToggle={toggle} onEdit={setEditing} />
-          )}
+          {open.length > 0 && <TaskList tasks={open} tz={tz} onToggle={toggle} onEdit={setEditing} />}
           {done.length > 0 && (
             <div>
               <h2 className="mb-2.5 px-1 text-[13px] font-medium text-ink-faint">{t.today.doneSection}</h2>
@@ -205,6 +211,47 @@ function Today() {
 
       <Toast message={toast} onDone={() => setToast(null)} />
     </div>
+  );
+}
+
+/** Das Laurive-Gesicht mit einem kurzen Satz, wie es um den Tag steht. */
+function FaceCard({ state, tz, onDone }: { state: FaceState; tz: string; onDone: (task: Task) => void }) {
+  const { mood, task, minutesLate, doneCount, empty } = state;
+  const f = t.face;
+  let title: string;
+  let line: string;
+  if (empty) {
+    title = f.emptyTitle;
+    line = f.emptyLine;
+  } else if (mood === "proud" || !task) {
+    title = f.proudTitle;
+    line = f.proudLine;
+  } else if (mood === "worried") {
+    title = f.worriedTitle;
+    line = minutesLate >= 1 ? f.late(task.title, minutesLate) : f.dueNow(task.title);
+  } else if (mood === "sad" || mood === "angry") {
+    title = mood === "sad" ? f.sadTitle : f.angryTitle;
+    line = f.late(task.title, minutesLate);
+  } else {
+    title = mood === "happy" ? f.happyTitle : f.calmTitle;
+    const next = f.next(task.title, formatTime(task.scheduled_at, tz));
+    line = doneCount > 0 ? `${f.doneCount(doneCount)} · ${next}` : next;
+  }
+  const urgent = task && (mood === "worried" || mood === "sad" || mood === "angry");
+
+  return (
+    <section aria-live="polite" className="flex items-center gap-4 rounded-3xl border border-line bg-card px-4 py-4">
+      <LauriveFace mood={mood} className="h-16 w-16 shrink-0 text-primary" />
+      <div className="min-w-0 flex-1">
+        <p className="font-display text-[22px] leading-tight">{title}</p>
+        <p className="mt-0.5 text-[13px] text-ink-soft [overflow-wrap:anywhere]">{line}</p>
+      </div>
+      {urgent && (
+        <Button size="sm" className="shrink-0" onClick={() => onDone(task)}>
+          {f.done}
+        </Button>
+      )}
+    </section>
   );
 }
 

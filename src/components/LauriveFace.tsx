@@ -126,6 +126,38 @@ const MOUTHS: Record<Mood, string> = {
   angry: "M51 73 q9 -5 18 0",
 };
 
+/** Nur der Kranz (zwei Zweige + Band), z. B. für das Logo. */
+function Wreath({ leaves = 7, droop = 0 }: { leaves?: number; droop?: number }) {
+  return (
+    <>
+      <Branch side="left" count={leaves} droop={droop} />
+      <Branch side="right" count={leaves} droop={droop} />
+      {/* Band unten, wo die Zweige zusammenkommen */}
+      <g fill="none" strokeWidth="1.6">
+        <path d="M53 99 L64 108" />
+        <path d="M67 99 L56 108" />
+      </g>
+    </>
+  );
+}
+
+/** Der volle Lorbeerkranz ohne Gesicht – das Laurive-Zeichen. */
+export function LaurelWreath({ className = "h-8 w-8", strokeScale = 1 }: { className?: string; strokeScale?: number }) {
+  return (
+    <svg
+      viewBox="0 0 120 120"
+      className={className}
+      stroke="currentColor"
+      strokeWidth={2.4 * strokeScale}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <Wreath />
+    </svg>
+  );
+}
+
 export function LauriveFace({ mood, className = "h-14 w-14", title }: { mood: Mood; className?: string; title?: string }) {
   const leaves = LEAVES[mood];
   const droop = mood === "sad" || mood === "angry" ? 18 : mood === "worried" ? 6 : 0;
@@ -141,13 +173,7 @@ export function LauriveFace({ mood, className = "h-14 w-14", title }: { mood: Mo
       aria-label={title}
       aria-hidden={title ? undefined : true}
     >
-      <Branch side="left" count={leaves} droop={droop} />
-      <Branch side="right" count={leaves} droop={droop} />
-      {/* Band unten, wo die Zweige zusammenkommen */}
-      <g fill="none" strokeWidth="1.6">
-        <path d="M53 99 L64 108" />
-        <path d="M67 99 L56 108" />
-      </g>
+      <Wreath leaves={leaves} droop={droop} />
       <Eyes mood={mood} />
       <Brows mood={mood} />
       <path d={MOUTHS[mood]} fill="none" />

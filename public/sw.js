@@ -17,8 +17,8 @@ self.addEventListener("push", (event) => {
 
   const options = {
     body: data.body || "",
-    icon: "/icons/icon-192.png",
-    badge: "/icons/badge-96.png",
+    icon: "/icons/laurive-192.png",
+    badge: "/icons/laurive-badge-96.png",
     tag: data.tag,
     renotify: Boolean(data.tag),
     data: { url: data.url || "/today", taskId: data.taskId },

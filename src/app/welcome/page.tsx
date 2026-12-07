@@ -8,6 +8,7 @@
 import { useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { InstallGuide } from "@/components/InstallGuide";
+import { LaurelWreath } from "@/components/LauriveFace";
 import { PublicPage } from "@/components/PublicPage";
 import { Button, ButtonLink } from "@/components/ui";
 import { isMobile, isStandalone } from "@/lib/platform";
@@ -18,8 +19,9 @@ const noop = () => () => {};
 function Logo() {
   return (
     <div className="flex items-center gap-2.5">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/icons/icon-192.png" alt="" className="h-8 w-8 rounded-[10px]" />
+      <span className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-primary text-on-primary">
+        <LaurelWreath className="h-7 w-7" strokeScale={1.3} />
+      </span>
       <span className="font-display text-[24px] leading-none">{t.app.name}</span>
     </div>
   );

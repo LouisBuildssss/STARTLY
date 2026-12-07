@@ -52,38 +52,130 @@ export function useAlarmSoundReady(): boolean {
   );
 }
 
-/** Startet den Alarm-Ton (aufsteigende Ton-Folge, alle 2 Sekunden). Gibt "Stopp" zurück. */
+// ---------------------------------------------------------------------------
+// Der Laurive-Ton: warme Glocken, die in D-Dur aufsteigen (wie eine kleine Fanfare),
+// darunter ein weicher Akkord und Hall – edel, aber motivierend. Wird mit der Zeit lauter.
+// ---------------------------------------------------------------------------
+
+const D4 = 293.66;
+const A4 = 440;
+const D5 = 587.33;
+const FS5 = 739.99;
+const A5 = 880;
+const D6 = 1174.66;
+const FS6 = 1479.98;
+
+/** Ein Durchgang dauert so lange, dann beginnt er von vorn. */
+const PHRASE_SECONDS = 3.2;
+
+/** Künstlicher Hall: Rauschen, das langsam leiser wird. */
+function makeReverb(c: AudioContext): ConvolverNode {
+  const seconds = 2.4;
+  const length = Math.floor(c.sampleRate * seconds);
+  const impulse = c.createBuffer(2, length, c.sampleRate);
+  for (let channel = 0; channel < 2; channel++) {
+    const data = impulse.getChannelData(channel);
+    for (let i = 0; i < length; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / length, 3);
+  }
+  const convolver = c.createConvolver();
+  convolver.buffer = impulse;
+  return convolver;
+}
+
+/** Eine Glocke: Grundton plus leisere Obertöne, die unterschiedlich schnell verklingen. */
+function bell(c: AudioContext, out: AudioNode, frequency: number, start: number, level: number, length = 1.6) {
+  const partials: [number, number][] = [
+    [1, 1],
+    [2, 0.42],
+    [3, 0.2],
+    [4.18, 0.1],
+  ];
+  partials.forEach(([ratio, amp], i) => {
+    const osc = c.createOscillator();
+    const gain = c.createGain();
+    osc.type = "sine";
+    osc.frequency.value = frequency * ratio;
+    if (i === 0) osc.detune.value = 3; // leichtes Schimmern
+    const end = start + length / (1 + i * 0.8);
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.exponentialRampToValueAtTime(level * amp, start + 0.008);
+    gain.gain.exponentialRampToValueAtTime(0.0001, end);
+    osc.connect(gain).connect(out);
+    osc.start(start);
+    osc.stop(end + 0.05);
+  });
+}
+
+/** Weicher Akkord darunter (langsam ein- und ausblenden). */
+function pad(c: AudioContext, out: AudioNode, frequencies: number[], start: number, length: number, level: number) {
+  for (const frequency of frequencies) {
+    for (const type of ["sine", "triangle"] as const) {
+      const osc = c.createOscillator();
+      const gain = c.createGain();
+      osc.type = type;
+      osc.frequency.value = frequency;
+      const peak = type === "sine" ? level : level * 0.35;
+      gain.gain.setValueAtTime(0.0001, start);
+      gain.gain.exponentialRampToValueAtTime(peak, start + 0.25);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + length);
+      osc.connect(gain).connect(out);
+      osc.start(start);
+      osc.stop(start + length + 0.05);
+    }
+  }
+}
+
+/** Ein Durchgang: D–F#–A–D aufsteigend, Akkord, dann noch höher A–D–F#. */
+function phrase(c: AudioContext, out: AudioNode, t0: number) {
+  bell(c, out, D5, t0, 0.32);
+  bell(c, out, FS5, t0 + 0.14, 0.32);
+  bell(c, out, A5, t0 + 0.28, 0.34);
+  bell(c, out, D6, t0 + 0.42, 0.42, 2.2);
+  pad(c, out, [D4, A4, FS5], t0 + 0.4, 2.4, 0.07);
+  bell(c, out, A5, t0 + 1.15, 0.3);
+  bell(c, out, D6, t0 + 1.29, 0.34);
+  bell(c, out, FS6, t0 + 1.43, 0.4, 2.4);
+}
+
+/** Startet den Alarm-Ton (wiederholt sich, wird lauter). Gibt "Stopp" zurück. */
 export function startAlarmSound(): () => void {
   const c = getContext();
   if (!c) return () => {};
-  const notes = [784, 988, 1175, 1568]; // G – H – D – G, hell und eindringlich
+
+  // Alle Töne → Mischpult → Kompressor (macht es kräftig, ohne zu verzerren) → Lautstärke → Lautsprecher
+  const bus = c.createGain();
+  const reverb = makeReverb(c);
+  const wet = c.createGain();
+  wet.gain.value = 0.32;
+  const compressor = c.createDynamicsCompressor();
+  compressor.threshold.value = -22;
+  compressor.knee.value = 12;
+  compressor.ratio.value = 5;
+  const volume = c.createGain();
+  const now = c.currentTime;
+  volume.gain.setValueAtTime(0.55, now);
+  volume.gain.linearRampToValueAtTime(1, now + 20); // langsam lauter werden
+
+  bus.connect(compressor);
+  bus.connect(reverb).connect(wet).connect(compressor);
+  compressor.connect(volume).connect(c.destination);
+
   let stopped = false;
-
   const ring = () => {
-    if (stopped) return;
-    const t0 = c.currentTime + 0.03;
-    for (let repeat = 0; repeat < 2; repeat++) {
-      notes.forEach((frequency, i) => {
-        const start = t0 + repeat * 0.7 + i * 0.12;
-        const osc = c.createOscillator();
-        const gain = c.createGain();
-        osc.type = "triangle";
-        osc.frequency.value = frequency;
-        gain.gain.setValueAtTime(0.0001, start);
-        gain.gain.exponentialRampToValueAtTime(0.7, start + 0.015);
-        gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.24);
-        osc.connect(gain).connect(c.destination);
-        osc.start(start);
-        osc.stop(start + 0.26);
-      });
-    }
+    if (!stopped) phrase(c, bus, c.currentTime + 0.05);
   };
-
   ring();
-  const timer = window.setInterval(ring, 2000);
+  const timer = window.setInterval(ring, PHRASE_SECONDS * 1000);
+
   return () => {
+    if (stopped) return;
     stopped = true;
     window.clearInterval(timer);
+    const end = c.currentTime;
+    volume.gain.cancelScheduledValues(end);
+    volume.gain.setValueAtTime(volume.gain.value, end);
+    volume.gain.linearRampToValueAtTime(0, end + 0.2);
+    window.setTimeout(() => volume.disconnect(), 300);
   };
 }
 
@@ -92,7 +184,7 @@ export function startAlarmVibration(): () => void {
   if (typeof navigator === "undefined" || typeof navigator.vibrate !== "function") return () => {};
   const buzz = () => navigator.vibrate([400, 150, 400, 150, 400]);
   buzz();
-  const timer = window.setInterval(buzz, 2000);
+  const timer = window.setInterval(buzz, PHRASE_SECONDS * 1000);
   return () => {
     window.clearInterval(timer);
     navigator.vibrate(0);

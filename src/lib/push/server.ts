@@ -14,6 +14,7 @@ export type PushPayload = {
   badge?: number; // Zahl am App-Symbol
   taskId?: string; // für die Knöpfe "Done" / "In 15 min" (Android)
   actions?: { action: string; title: string }[];
+  alarm?: boolean; // Alarm: bleibt stehen, bis man tippt, und vibriert (wo möglich)
 };
 
 type Subscription = { id: string; user_id: string; endpoint: string; p256dh: string; auth: string };

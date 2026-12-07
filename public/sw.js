@@ -23,6 +23,12 @@ self.addEventListener("push", (event) => {
     renotify: Boolean(data.tag),
     data: { url: data.url || "/today", taskId: data.taskId },
   };
+  // Alarm: bleibt auf dem Bildschirm, bis man tippt, und vibriert kräftig
+  // (Android und Computer – das iPhone ignoriert beides und spielt seinen Mitteilungston).
+  if (data.alarm) {
+    options.requireInteraction = true;
+    options.vibrate = [600, 200, 600, 200, 600];
+  }
   if (supportsActions && Array.isArray(data.actions)) options.actions = data.actions;
 
   event.waitUntil(

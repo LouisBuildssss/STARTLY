@@ -31,7 +31,7 @@ async function clearDeliveredAlarms() {
 }
 
 export function AlarmOverlay() {
-  const { profile } = useSession();
+  const { profile, alarmEnabled } = useSession();
   const tz = profile.timezone;
   const [tasks, setTasks] = useState<Task[]>([]);
   const [now, setNow] = useState(() => Date.now());
@@ -74,7 +74,8 @@ export function AlarmOverlay() {
   const alarming = tasks
     .filter((task) => isAlarming(task, now, intervalMs))
     .sort((a, b) => a.scheduled_at.localeCompare(b.scheduled_at));
-  const current = alarming[0] ?? null;
+  // Alarm in den Einstellungen ausgeschaltet → kein Vollbild, kein Ton.
+  const current = alarmEnabled ? (alarming[0] ?? null) : null;
   const currentId = current?.id ?? null;
 
   // Während der Alarm läuft: Ton (sobald erlaubt) und Vibration.

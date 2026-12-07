@@ -7,6 +7,7 @@ import { t } from "@/messages/en";
 // 1. Aufgaben: Zur Uhrzeit kommt eine normale Erinnerung. Ist die Aufgabe nach dem
 //    eingestellten Abstand (Standard 10 Min) noch offen, kommt ein ALARM, der mehrmals
 //    hintereinander klingelt – und danach wieder nach jedem Abstand, bis zum Maximum.
+//    Wer den Alarm in den Einstellungen ausgeschaltet hat, bekommt stattdessen leise Erinnerungen.
 // 2. Planungs-, Wochen-, Monats- und Rückblick-Mitteilungen nach Ortszeit
 // Geschützt mit einem geheimen Passwort (CRON_SECRET), damit nicht jeder sie auslösen kann.
 
@@ -14,9 +15,9 @@ import { t } from "@/messages/en";
 export const maxDuration = 30;
 
 /** So oft klingelt ein Alarm hintereinander (jedes Mal mit Mitteilungston). */
-const ALARM_RINGS = 3;
+const ALARM_RINGS = 5;
 /** Abstand zwischen zwei Klingeln. */
-const RING_GAP_MS = 2500;
+const RING_GAP_MS = 2000;
 
 type DueReminder = {
   task_id: string;
@@ -39,8 +40,8 @@ function authorized(request: Request): boolean {
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-/** Erste Erinnerung (normal) oder Alarm (ab der zweiten). */
-function reminderPayload(r: DueReminder, minutesLate: number, interval: number): PushPayload {
+/** Erste Erinnerung (normal), danach Alarm – oder leises Nachhaken, wenn der Alarm aus ist. */
+function reminderPayload(r: DueReminder, minutesLate: number, interval: number, alarmOn: boolean): PushPayload {
   const actions = [
     { action: "done", title: t.push.actionDone },
     { action: "snooze", title: t.push.actionSnooze },
@@ -48,7 +49,18 @@ function reminderPayload(r: DueReminder, minutesLate: number, interval: number):
   if (r.reminder_number <= 1) {
     return {
       title: t.push.first(r.title),
-      body: t.push.firstBody(interval),
+      body: alarmOn ? t.push.firstBody(interval) : t.push.firstBodyGentle,
+      url: `/today?task=${r.task_id}`,
+      tag: `task-${r.task_id}`,
+      badge: r.open_today,
+      taskId: r.task_id,
+      actions,
+    };
+  }
+  if (!alarmOn) {
+    return {
+      title: t.push.again(r.title),
+      body: t.push.againBody(minutesLate),
       url: `/today?task=${r.task_id}`,
       tag: `task-${r.task_id}`,
       badge: r.open_today,
@@ -65,7 +77,20 @@ function reminderPayload(r: DueReminder, minutesLate: number, interval: number):
     badge: r.open_today,
     taskId: r.task_id,
     actions,
+    alarm: true,
   };
+}
+
+/** Wer hat den Alarm in den Einstellungen ausgeschaltet? (steht in user_metadata.alarm_enabled) */
+async function alarmOffUsers(admin: ReturnType<typeof createAdminClient>, userIds: string[]): Promise<Set<string>> {
+  const off = new Set<string>();
+  await Promise.all(
+    userIds.map(async (id) => {
+      const { data } = await admin.auth.admin.getUserById(id);
+      if (data.user?.user_metadata?.alarm_enabled === false) off.add(id);
+    }),
+  );
+  return off;
 }
 
 function scheduledPayload(n: ScheduledNotification): PushPayload {
@@ -107,13 +132,17 @@ export async function POST(request: Request) {
   // Für die Texte: wie spät ist die Aufgabe, und nach wie vielen Minuten kommt der Alarm?
   const startedAt = new Map<string, number>();
   const intervals = new Map<string, number>();
+  let alarmOff = new Set<string>();
   if (due.length > 0) {
-    const [{ data: taskRows }, { data: profileRows }] = await Promise.all([
+    const userIds = [...new Set(due.map((r) => r.user_id))];
+    const [{ data: taskRows }, { data: profileRows }, off] = await Promise.all([
       admin.from("tasks").select("id, scheduled_at").in("id", due.map((r) => r.task_id)),
-      admin.from("profiles").select("id, nag_interval_minutes").in("id", [...new Set(due.map((r) => r.user_id))]),
+      admin.from("profiles").select("id, nag_interval_minutes").in("id", userIds),
+      alarmOffUsers(admin, userIds),
     ]);
     for (const row of taskRows ?? []) startedAt.set(row.id as string, new Date(row.scheduled_at as string).getTime());
     for (const row of profileRows ?? []) intervals.set(row.id as string, row.nag_interval_minutes as number);
+    alarmOff = off;
   }
 
   const subs = await loadSubscriptions(admin, [...due.map((r) => r.user_id), ...planned.map((n) => n.user_id)]);
@@ -122,18 +151,18 @@ export async function POST(request: Request) {
   let alarms = 0;
   const jobs: Promise<number>[] = [];
   for (const r of due) {
-    const list = subs.get(r.user_id);
-    if (!list) continue;
     const start = startedAt.get(r.task_id) ?? Date.now();
     const minutesLate = Math.max(0, Math.round((Date.now() - start) / 60_000));
-    const payload = reminderPayload(r, minutesLate, intervals.get(r.user_id) ?? 10);
-    if (r.reminder_number <= 1) {
+    const payload = reminderPayload(r, minutesLate, intervals.get(r.user_id) ?? 10, !alarmOff.has(r.user_id));
+    if (payload.alarm) alarms++;
+    const list = subs.get(r.user_id);
+    if (!list) continue;
+    if (!payload.alarm) {
       jobs.push(sendToSubscriptions(admin, list, payload));
       continue;
     }
     // ALARM: mehrmals klingeln. Jedes Klingeln ist eine eigene Mitteilung (eigener Tag),
     // damit das Handy jedes Mal einen Ton spielt. Beim Öffnen der App räumt sie die Stapel auf.
-    alarms++;
     jobs.push(
       (async () => {
         let count = 0;

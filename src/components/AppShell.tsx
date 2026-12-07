@@ -19,6 +19,9 @@ type Session = {
   userId: string;
   profile: Profile;
   setProfile: (p: Profile) => void;
+  /** Alarm an/aus (Standard: an). Steht in den Konto-Daten (user_metadata.alarm_enabled). */
+  alarmEnabled: boolean;
+  setAlarmEnabled: (on: boolean) => void;
 };
 
 const SessionContext = createContext<Session | null>(null);
@@ -32,7 +35,10 @@ export function useSession(): Session {
 const NAV_PAGES = ["/today", "/goals", "/review", "/settings"];
 const ONBOARDING_PAGES = ["/setup", "/ideas"];
 
-type State = { status: "loading" } | { status: "error" } | { status: "ready"; userId: string; profile: Profile };
+type State =
+  | { status: "loading" }
+  | { status: "error" }
+  | { status: "ready"; userId: string; profile: Profile; alarmEnabled: boolean };
 
 export function AppShell({ children }: { children: ReactNode }) {
   const router = useRouter();
@@ -63,7 +69,12 @@ export function AppShell({ children }: { children: ReactNode }) {
         }
         return;
       }
-      setState({ status: "ready", userId: session.user.id, profile: profile as Profile });
+      setState({
+        status: "ready",
+        userId: session.user.id,
+        profile: profile as Profile,
+        alarmEnabled: session.user.user_metadata?.alarm_enabled !== false,
+      });
     })();
 
     const { data: listener } = supabase.auth.onAuthStateChange((event) => {
@@ -92,6 +103,10 @@ export function AppShell({ children }: { children: ReactNode }) {
     (profile: Profile) => setState((s) => (s.status === "ready" ? { ...s, profile } : s)),
     [],
   );
+  const setAlarmEnabled = useCallback(
+    (alarmEnabled: boolean) => setState((s) => (s.status === "ready" ? { ...s, alarmEnabled } : s)),
+    [],
+  );
 
   if (state.status === "error") {
     return (
@@ -105,7 +120,9 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   const showNav = NAV_PAGES.includes(pathname);
   return (
-    <SessionContext value={{ userId: state.userId, profile: state.profile, setProfile }}>
+    <SessionContext
+      value={{ userId: state.userId, profile: state.profile, setProfile, alarmEnabled: state.alarmEnabled, setAlarmEnabled }}
+    >
       <main className={`mx-auto w-full max-w-md flex-1 px-5 pt-[calc(1.75rem+env(safe-area-inset-top))] ${showNav ? "pb-28" : "pb-10"}`}>
         {children}
       </main>

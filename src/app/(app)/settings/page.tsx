@@ -1,13 +1,14 @@
 "use client";
 // Einstellungen: Uhrzeiten, Zeitzone, Nachhaken, Mitteilungen, Konto, Rechtliches.
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useSession } from "@/components/AppShell";
 import { InstallGuide } from "@/components/InstallGuide";
 import { RecoveryCodes } from "@/components/RecoveryCodes";
-import { Button, Card, Display, ErrorText, Field, Notice, SectionTitle, SelectField, Sheet, Toast } from "@/components/ui";
+import { Button, Card, Display, ErrorText, Field, Notice, SectionTitle, SelectField, Sheet, Switch, Toast } from "@/components/ui";
+import { startAlarmSound, unlockAlarmSound } from "@/lib/alarmSound";
 import { MIN_PASSWORD_LENGTH } from "@/lib/auth/username";
 import { enablePush, getPushState, type PushState } from "@/lib/push/client";
 import { createClient } from "@/lib/supabase/client";
@@ -30,7 +31,10 @@ function timeZones(current: string): string[] {
 
 export default function SettingsPage() {
   const router = useRouter();
-  const { userId, profile, setProfile } = useSession();
+  const { userId, profile, setProfile, alarmEnabled, setAlarmEnabled } = useSession();
+  const [alarmBusy, setAlarmBusy] = useState(false);
+  const [previewing, setPreviewing] = useState(false);
+  const stopPreview = useRef<(() => void) | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [push, setPush] = useState<PushState | null>(null);
@@ -53,6 +57,49 @@ export default function SettingsPage() {
     setProfile(data as Profile);
     setToast(t.common.saved);
   }
+
+  // Alarm an/aus – steht in den Konto-Daten, damit auch der Wecker auf dem Server es weiß.
+  async function saveAlarm(on: boolean) {
+    setAlarmBusy(true);
+    setError(null);
+    const { error: saveError } = await createClient().auth.updateUser({ data: { alarm_enabled: on } });
+    setAlarmBusy(false);
+    if (saveError) {
+      setError(t.common.error);
+      return;
+    }
+    if (!on) {
+      stopPreview.current?.();
+      setPreviewing(false);
+    }
+    setAlarmEnabled(on);
+    setToast(t.common.saved);
+  }
+
+  // Alarm-Ton zum Probehören (der Klick erlaubt dem Handy, den Ton abzuspielen).
+  function toggleSoundPreview() {
+    if (stopPreview.current) {
+      stopPreview.current();
+      stopPreview.current = null;
+      setPreviewing(false);
+      return;
+    }
+    unlockAlarmSound();
+    const stop = startAlarmSound();
+    const timer = window.setTimeout(() => {
+      stop();
+      stopPreview.current = null;
+      setPreviewing(false);
+    }, 9000);
+    stopPreview.current = () => {
+      window.clearTimeout(timer);
+      stop();
+    };
+    setPreviewing(true);
+  }
+
+  // Ton stoppen, wenn man die Seite verlässt.
+  useEffect(() => () => stopPreview.current?.(), []);
 
   // Wichtig: enablePush() muss direkt hier im Klick starten (siehe lib/push/client.ts).
   async function turnOnPush() {
@@ -135,9 +182,21 @@ export default function SettingsPage() {
             options={zones.map((z) => ({ value: z, label: z.replace(/_/g, " ") }))}
             onChange={(v) => save({ timezone: v })}
           />
+          <div className="flex items-start justify-between gap-4 border-t border-line-soft pt-4">
+            <div className="min-w-0">
+              <p className="text-[15px] font-medium">{t.settings.alarm}</p>
+              <p className="mt-0.5 text-[13px] leading-relaxed text-ink-faint">{t.settings.alarmSwitchHint}</p>
+            </div>
+            <Switch checked={alarmEnabled} onChange={saveAlarm} label={t.settings.alarm} disabled={alarmBusy} />
+          </div>
+          {alarmEnabled && (
+            <Button variant="secondary" size="sm" onClick={toggleSoundPreview}>
+              {previewing ? t.settings.stopAlarm : t.settings.hearAlarm}
+            </Button>
+          )}
           <div className="grid grid-cols-2 gap-3">
             <SelectField
-              label={t.settings.nagInterval}
+              label={alarmEnabled ? t.settings.nagInterval : t.settings.nagIntervalGentle}
               value={String(profile.nag_interval_minutes)}
               options={withCurrent(INTERVALS, profile.nag_interval_minutes).map((n) => ({ value: String(n), label: t.settings.minutes(n) }))}
               onChange={(v) => save({ nag_interval_minutes: Number(v) })}
@@ -149,7 +208,10 @@ export default function SettingsPage() {
               onChange={(v) => save({ nag_max: Number(v) })}
             />
           </div>
-          <p className="text-[13px] leading-relaxed text-ink-faint">{t.settings.alarmHint(profile.nag_interval_minutes)}</p>
+          <p className="text-[13px] leading-relaxed text-ink-faint">
+            {alarmEnabled ? t.settings.alarmHint(profile.nag_interval_minutes) : t.settings.gentleHint(profile.nag_interval_minutes)}
+          </p>
+          {alarmEnabled && <p className="text-[13px] leading-relaxed text-ink-faint">{t.settings.closedNote}</p>}
         </Card>
       </div>
 

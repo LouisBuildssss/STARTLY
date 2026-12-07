@@ -243,6 +243,26 @@ export function Checkbox({ checked, onChange, label }: { checked: boolean; onCha
   );
 }
 
+/** Ein-/Aus-Schalter (wie in den iPhone-Einstellungen). */
+export function Switch({ checked, onChange, label, disabled }: { checked: boolean; onChange: (next: boolean) => void; label: string; disabled?: boolean }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      disabled={disabled}
+      onClick={() => onChange(!checked)}
+      className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors disabled:opacity-50 ${checked ? "bg-primary" : "bg-line"}`}
+    >
+      <span
+        className={`inline-block h-6 w-6 rounded-full bg-card shadow-sm transition-transform ${checked ? "translate-x-[22px]" : "translate-x-0.5"}`}
+        aria-hidden="true"
+      />
+    </button>
+  );
+}
+
 /** Kleines rundes Symbol-Feld (statt Emojis). */
 export function IconBadge({ children }: { children: ReactNode }) {
   return (

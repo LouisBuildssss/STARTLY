@@ -373,10 +373,20 @@ export const en = {
     // Der Text der Datenschutzerklärung steht in src/messages/privacy.ts (Englisch + Deutsch).
   },
   push: {
-    first: (title: string) => `Time to start: ${title}`,
-    again: (title: string) => `Still open: ${title}`,
-    last: (title: string) => `Last reminder: ${title}`,
-    tapToOpen: "Tap to open – and tick it off when you're done.",
+    // Erinnerungen werden mit jedem Mal drängender (1., 2., 3. … Erinnerung).
+    nag: [
+      { title: (x: string) => `Time to start: ${x}`, body: "Tap to open – and tick it off when you're done." },
+      { title: (x: string) => `Still open: ${x}`, body: "You planned this. Start now." },
+      { title: (x: string) => `${x} is waiting`, body: "No excuses – just begin." },
+      { title: (x: string) => `Don't let it slide: ${x}`, body: "Every minute you wait makes it harder." },
+      { title: (x: string) => `Still not started: ${x}`, body: "That's five reminders. Go." },
+      { title: (x: string) => `${x} – seriously.`, body: "Do it now and it's off your mind." },
+    ],
+    nagLater: (n: number, max: number, x: string) => `Reminder ${n} of ${max}: ${x}`,
+    nagLaterBody: "Your future self will thank you.",
+    last: (x: string) => `Last reminder: ${x}`,
+    lastBody: "This is your last reminder for this task.",
+    lastBodyBuddy: (buddy: string) => `Not done soon? Then your buddy ${buddy} gets told.`,
     actionDone: "Done ✓",
     actionSnooze: "In 15 min",
     planningTitle: "Plan your day",
@@ -390,6 +400,36 @@ export const en = {
       open > 0 ? `${open} ${open === 1 ? "task is" : "tasks are"} still open. Take a minute to look back.` : "Take a minute to look back.",
     testTitle: "Test notification",
     testBody: "Reminders are working!",
+  },
+  // Aufpasser-Freund ("Buddy")
+  buddy: {
+    title: "Buddy",
+    intro:
+      "Pick a friend who keeps you honest. If you ignore every reminder for a task, your buddy gets a message – and you get one if they do.",
+    privacyNote: "Your buddy only sees your username and the time – never what the task is.",
+    yourCode: "Your code",
+    shareHint: "Give this code to a friend. They enter it in their Laurive settings.",
+    copyCode: "Copy code",
+    copied: "Copied!",
+    friendCode: "Friend's code",
+    friendCodePlaceholder: "e.g. K7QF2M",
+    connect: "Connect",
+    connecting: "Connecting…",
+    current: (name: string) => `Your buddy: ${name}`,
+    currentText: "You keep each other on track. If one of you ignores every reminder for a task, the other one gets a message.",
+    remove: "Remove buddy",
+    removeConfirm: "Remove your buddy? You'll both stop getting messages about each other.",
+    errors: {
+      invalidCode: "This code doesn't exist. Check it and try again.",
+      ownCode: "That's your own code – enter your friend's code.",
+      alreadyHaveBuddy: "You already have a buddy.",
+      friendHasBuddy: "Your friend already has a buddy.",
+      tooMany: "Too many tries. Please wait a bit.",
+    },
+    connectedPushTitle: "You have a buddy now",
+    connectedPushBody: (name: string) => `${name} is now your buddy. You keep each other on track.`,
+    alertTitle: (name: string) => `${name} needs a push`,
+    alertBody: (time: string) => `They ignored every reminder for a task at ${time}. Send them a message!`,
   },
 } as const;
 

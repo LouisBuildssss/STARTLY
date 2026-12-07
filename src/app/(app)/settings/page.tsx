@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useSession } from "@/components/AppShell";
+import { BuddySection } from "@/components/BuddySection";
 import { InstallGuide } from "@/components/InstallGuide";
 import { RecoveryCodes } from "@/components/RecoveryCodes";
 import { Button, Card, Display, ErrorText, Field, Notice, SectionTitle, SelectField, Sheet, Toast } from "@/components/ui";
@@ -14,8 +15,13 @@ import { createClient } from "@/lib/supabase/client";
 import type { Profile } from "@/lib/types";
 import { t } from "@/messages/en";
 
-const INTERVALS = [5, 10, 15, 20, 30];
-const MAXES = [1, 2, 3, 4, 5];
+const INTERVALS = [5, 10, 15, 30];
+const MAXES = [3, 5, 10];
+
+/** Auswahl-Liste, die auch einen älteren, nicht mehr angebotenen Wert enthält. */
+function withCurrent(list: number[], current: number) {
+  return [...new Set([...list, current])].sort((a, b) => a - b);
+}
 
 function timeZones(current: string): string[] {
   const intl = Intl as typeof Intl & { supportedValuesOf?: (key: string) => string[] };
@@ -76,11 +82,14 @@ export default function SettingsPage() {
 
   async function exportData() {
     const db = createClient();
-    const [profileRes, goals, tasks, answers] = await Promise.all([
+    const [profileRes, goals, tasks, answers, buddyRes] = await Promise.all([
       db.from("profiles").select("*").single(),
       db.from("goals").select("*"),
       db.from("tasks").select("*"),
       db.from("questionnaire_answers").select("*"),
+      fetch("/api/buddy/status", { method: "POST" })
+        .then((r) => (r.ok ? r.json() : null))
+        .catch(() => null),
     ]);
     const data = {
       exported_at: new Date().toISOString(),
@@ -88,6 +97,7 @@ export default function SettingsPage() {
       goals: goals.data,
       tasks: tasks.data,
       questionnaire_answers: answers.data,
+      buddy: buddyRes ? { your_code: buddyRes.code, buddy_username: buddyRes.buddy?.username ?? null } : null,
     };
     const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
     const a = document.createElement("a");
@@ -134,18 +144,20 @@ export default function SettingsPage() {
             <SelectField
               label={t.settings.nagInterval}
               value={String(profile.nag_interval_minutes)}
-              options={INTERVALS.map((n) => ({ value: String(n), label: t.settings.minutes(n) }))}
+              options={withCurrent(INTERVALS, profile.nag_interval_minutes).map((n) => ({ value: String(n), label: t.settings.minutes(n) }))}
               onChange={(v) => save({ nag_interval_minutes: Number(v) })}
             />
             <SelectField
               label={t.settings.nagMax}
               value={String(profile.nag_max)}
-              options={MAXES.map((n) => ({ value: String(n), label: t.settings.times(n) }))}
+              options={withCurrent(MAXES, profile.nag_max).map((n) => ({ value: String(n), label: t.settings.times(n) }))}
               onChange={(v) => save({ nag_max: Number(v) })}
             />
           </div>
         </Card>
       </div>
+
+      <BuddySection />
 
       <div>
         <SectionTitle>{t.settings.notifications}</SectionTitle>

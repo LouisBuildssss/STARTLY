@@ -1,6 +1,8 @@
 import { timingSafeEqual } from "node:crypto";
+import { buddyNamesFor } from "@/lib/buddy";
 import { loadSubscriptions, sendToSubscriptions, type PushPayload } from "@/lib/push/server";
 import { cleanupRateLimits, createAdminClient } from "@/lib/supabase/admin";
+import { formatTime } from "@/lib/time";
 import { t } from "@/messages/en";
 
 // Der "Wecker" auf dem Server: Supabase ruft diese Adresse jede Minute auf.
@@ -19,6 +21,8 @@ type DueReminder = {
 
 type ScheduledNotification = { user_id: string; kind: "planning" | "weekly" | "monthly" | "review"; open_today: number };
 
+type BuddyAlert = { task_id: string; user_id: string; buddy_id: string; username: string; scheduled_at: string; timezone: string };
+
 function authorized(request: Request): boolean {
   const secret = process.env.CRON_SECRET;
   if (!secret) return false;
@@ -27,16 +31,28 @@ function authorized(request: Request): boolean {
   return given.length === expected.length && timingSafeEqual(Buffer.from(given), Buffer.from(expected));
 }
 
-function reminderPayload(r: DueReminder): PushPayload {
+/** Text der n-ten Erinnerung – wird mit jedem Mal drängender, die letzte droht mit dem Aufpasser. */
+function reminderText(r: DueReminder, buddyName: string | null): { title: string; body: string } {
+  const n = Math.max(1, r.reminder_number);
+  const isLast = n >= r.nag_max;
+  const steps = t.push.nag;
   const title =
-    r.reminder_number <= 1
-      ? t.push.first(r.title)
-      : r.reminder_number >= r.nag_max
-        ? t.push.last(r.title)
-        : t.push.again(r.title);
+    n === 1 ? steps[0].title(r.title) : isLast ? t.push.last(r.title) : n <= steps.length ? steps[n - 1].title(r.title) : t.push.nagLater(n, r.nag_max, r.title);
+  const body = isLast
+    ? buddyName
+      ? t.push.lastBodyBuddy(buddyName)
+      : t.push.lastBody
+    : n <= steps.length
+      ? steps[n - 1].body
+      : t.push.nagLaterBody;
+  return { title, body };
+}
+
+function reminderPayload(r: DueReminder, buddyName: string | null = null): PushPayload {
+  const { title, body } = reminderText(r, buddyName);
   return {
     title,
-    body: t.push.tapToOpen,
+    body,
     url: `/today?task=${r.task_id}`,
     tag: `task-${r.task_id}`,
     badge: r.open_today,
@@ -83,13 +99,42 @@ export async function POST(request: Request) {
 
   const due = (reminders ?? []) as DueReminder[];
   const planned = (scheduled ?? []) as ScheduledNotification[];
-  const subs = await loadSubscriptions(admin, [...due.map((r) => r.user_id), ...planned.map((n) => n.user_id)]);
+
+  // Aufpasser-Freunde: wer alle Erinnerungen ignoriert hat, verpetzt sich selbst.
+  // Fehler hier dürfen die normalen Erinnerungen nie aufhalten.
+  let alerts: BuddyAlert[] = [];
+  const { data: alertRows, error: aErr } = await admin.rpc("claim_buddy_alerts");
+  if (aErr) console.error("cron: buddy alerts failed", aErr);
+  else alerts = (alertRows ?? []) as BuddyAlert[];
+
+  // Für die letzte Erinnerung: den Namen des Aufpassers nennen ("… sonst erfährt es max").
+  const lastOnes = due.filter((r) => r.reminder_number >= r.nag_max).map((r) => r.user_id);
+  const buddyNames = await buddyNamesFor(admin, lastOnes).catch(() => new Map<string, string>());
+
+  const subs = await loadSubscriptions(admin, [
+    ...due.map((r) => r.user_id),
+    ...planned.map((n) => n.user_id),
+    ...alerts.map((a) => a.buddy_id),
+  ]);
 
   let sent = 0;
   const jobs: Promise<number>[] = [];
   for (const r of due) {
     const list = subs.get(r.user_id);
-    if (list) jobs.push(sendToSubscriptions(admin, list, reminderPayload(r)));
+    if (list) jobs.push(sendToSubscriptions(admin, list, reminderPayload(r, buddyNames.get(r.user_id) ?? null)));
+  }
+  for (const a of alerts) {
+    const list = subs.get(a.buddy_id);
+    if (list) {
+      jobs.push(
+        sendToSubscriptions(admin, list, {
+          title: t.buddy.alertTitle(a.username),
+          body: t.buddy.alertBody(formatTime(a.scheduled_at, a.timezone)),
+          url: "/today",
+          tag: `buddy-${a.task_id}`,
+        }),
+      );
+    }
   }
   for (const n of planned) {
     const list = subs.get(n.user_id);
@@ -100,5 +145,5 @@ export async function POST(request: Request) {
   // Einmal pro Stunde alte Versuchs-Zähler löschen (Datensparsamkeit).
   if (new Date().getUTCMinutes() === 0) await cleanupRateLimits();
 
-  return Response.json({ reminders: due.length, scheduled: planned.length, sent });
+  return Response.json({ reminders: due.length, scheduled: planned.length, buddyAlerts: alerts.length, sent });
 }

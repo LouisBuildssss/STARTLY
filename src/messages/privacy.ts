@@ -24,7 +24,7 @@ export const privacy: Record<"en" | "de", PrivacyText> = {
   en: {
     title: "Privacy policy",
     heading: "Privacy policy",
-    lastUpdated: "Last updated: 4 December 2026",
+    lastUpdated: "Last updated: 7 December 2026",
     otherLanguage: "Deutsche Version",
     controllerHeading: "1. Who is responsible?",
     controllerIntro: "The controller responsible for processing your data in this app is:",
@@ -102,6 +102,15 @@ export const privacy: Record<"en" | "de", PrivacyText> = {
               "Legal basis: Art. 6(1)(f) GDPR (our legitimate interest in secure operation).",
             ],
           },
+          {
+            title: "3.8 Buddy (optional)",
+            list: [
+              "If you connect with a friend as your buddy, we store this connection and your personal buddy code.",
+              "Your buddy sees your username. If you ignore every reminder for a task, your buddy gets one notification with your username and the planned time – never the name of the task. The same applies the other way round.",
+              "You can remove your buddy at any time in Settings.",
+              "Legal basis: Art. 6(1)(b) GDPR (a feature you choose to use).",
+            ],
+          },
         ],
       },
       {
@@ -133,6 +142,7 @@ export const privacy: Record<"en" | "de", PrivacyText> = {
               "Account and content: until you delete your account. When you delete it, all your data is removed from the database immediately. Backups at our service provider are overwritten automatically after a short time.",
               "Push subscriptions: until you turn off notifications, delete your account, or the device address becomes invalid.",
               "Fingerprints for protection against misuse: one day at most.",
+              "Buddy connection and buddy code: until you remove your buddy or delete your account.",
               "Technical logs: only briefly, as provided by the respective service provider.",
             ],
           },
@@ -208,7 +218,7 @@ export const privacy: Record<"en" | "de", PrivacyText> = {
   de: {
     title: "Datenschutzerklärung",
     heading: "Datenschutz­erklärung",
-    lastUpdated: "Stand: 4. Dezember 2026",
+    lastUpdated: "Stand: 7. Dezember 2026",
     otherLanguage: "English version",
     controllerHeading: "1. Wer ist verantwortlich?",
     controllerIntro: "Verantwortlich für die Verarbeitung deiner Daten in dieser App ist:",
@@ -286,6 +296,15 @@ export const privacy: Record<"en" | "de", PrivacyText> = {
               "Rechtsgrundlage: Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an einem sicheren Betrieb).",
             ],
           },
+          {
+            title: "3.8 Aufpasser-Freund (Buddy, freiwillig)",
+            list: [
+              "Wenn du dich mit einem Freund als Buddy verbindest, speichern wir diese Verbindung und deinen persönlichen Buddy-Code.",
+              "Dein Buddy sieht deinen Benutzernamen. Wenn du alle Erinnerungen zu einer Aufgabe ignorierst, bekommt dein Buddy eine Mitteilung mit deinem Benutzernamen und der geplanten Uhrzeit – nie den Namen der Aufgabe. Umgekehrt gilt dasselbe.",
+              "Du kannst deinen Buddy jederzeit in den Einstellungen entfernen.",
+              "Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO (eine Funktion, die du selbst nutzen möchtest).",
+            ],
+          },
         ],
       },
       {
@@ -317,6 +336,7 @@ export const privacy: Record<"en" | "de", PrivacyText> = {
               "Konto und Inhalte: Bis du dein Konto löschst. Beim Löschen werden alle deine Daten sofort aus der Datenbank entfernt. Sicherungskopien beim Dienstleister werden nach kurzer Zeit automatisch überschrieben.",
               "Push-Abos: Bis du Mitteilungen ausschaltest, dein Konto löschst oder die Geräteadresse ungültig wird.",
               "Fingerabdrücke zum Schutz vor Missbrauch: höchstens einen Tag.",
+              "Buddy-Verbindung und Buddy-Code: bis du deinen Buddy entfernst oder dein Konto löschst.",
               "Technische Protokolle: Nur kurz, so wie es der jeweilige Dienstleister vorsieht.",
             ],
           },

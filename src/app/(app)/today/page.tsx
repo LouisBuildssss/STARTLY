@@ -9,13 +9,15 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { TASKS_CHANGED } from "@/components/AlarmOverlay";
 import { useSession } from "@/components/AppShell";
 import { BuddyAvatar } from "@/components/BuddyAvatar";
+import { detectLevelUp, LevelUpOverlay, type LevelUpEvent } from "@/components/LevelUp";
 import { TaskSheet } from "@/components/TaskSheet";
 import { Button, ButtonLink, Checkbox, Display, ErrorText, Icon, Sheet, Spinner, Toast, icons, inputBase } from "@/components/ui";
+import { playTick, tapVibration } from "@/lib/alarmSound";
 import type { BuddyStats } from "@/lib/buddyStats";
 import { addTasks, fetchBuddyStats, fetchCurrentGoals, fetchTask, fetchTasksForDay, updateTask, type CurrentGoals } from "@/lib/data";
 import { dayStatus, type DayStatus } from "@/lib/dayStatus";
 import { setBadge } from "@/lib/platform";
-import { formatDayLong, formatTime, nextQuarterHour, timeValue, todayKey } from "@/lib/time";
+import { formatDayLong, formatTime, nextQuarterHour, nowIn, timeValue, todayKey } from "@/lib/time";
 import type { Task } from "@/lib/types";
 import { usePageData } from "@/lib/useOnForeground";
 import { t } from "@/messages/en";
@@ -28,8 +30,43 @@ export default function TodayPage() {
   );
 }
 
+type PartOfDay = "morning" | "afternoon" | "evening" | "night";
+
+function partOfDay(hour: number): PartOfDay {
+  if (hour >= 5 && hour < 12) return "morning";
+  if (hour >= 12 && hour < 18) return "afternoon";
+  if (hour >= 18 && hour < 22) return "evening";
+  return "night";
+}
+
+const GREETING_KEY = "laurive:last-greeting";
+let greetingDecision: { at: number; fresh: boolean } | null = null;
+
+/**
+ * Große Begrüßung (Text schwebt herein, Buddy winkt) höchstens alle 20 Minuten –
+ * sonst nervt es beim Hin-und-her-Wechseln der Tabs. Die kurze Merk-Variable fängt
+ * ab, dass React im Entwicklungsmodus alles doppelt aufruft.
+ */
+function freshGreeting(): boolean {
+  if (typeof window === "undefined") return false;
+  const now = Date.now();
+  if (greetingDecision && now - greetingDecision.at < 3000) return greetingDecision.fresh;
+  let last = 0;
+  try {
+    last = Number(window.localStorage.getItem(GREETING_KEY) ?? 0);
+  } catch {}
+  const fresh = now - last > 20 * 60_000;
+  if (fresh) {
+    try {
+      window.localStorage.setItem(GREETING_KEY, String(now));
+    } catch {}
+  }
+  greetingDecision = { at: now, fresh };
+  return fresh;
+}
+
 function Today() {
-  const { profile } = useSession();
+  const { profile, userId, displayName } = useSession();
   const tz = profile.timezone;
   const router = useRouter();
   const params = useSearchParams();
@@ -45,6 +82,9 @@ function Today() {
   const [now, setNow] = useState(() => Date.now());
   const [buddy, setBuddy] = useState<BuddyStats | null>(null);
   const [cheer, setCheer] = useState(0); // zählt hoch, wenn etwas erledigt wird → Buddy jubelt
+  const [settling, setSettling] = useState<string[]>([]); // gerade abgehakt, noch kurz in der offenen Liste
+  const [levelUp, setLevelUp] = useState<LevelUpEvent | null>(null);
+  const [greet] = useState(freshGreeting);
 
   const load = useCallback(async () => {
     const key = todayKey(tz);
@@ -54,13 +94,17 @@ function Today() {
       setTasks(list);
       setGoals(current);
       setBuddy(stats);
+      if (stats) {
+        const up = detectLevelUp(userId, stats);
+        if (up) setLevelUp(up);
+      }
       setNow(Date.now());
       setError(null);
       setBadge(list.filter((x) => x.status === "open").length);
     } catch {
       setError(t.common.offline);
     }
-  }, [tz]);
+  }, [tz, userId]);
 
   usePageData(load);
 
@@ -92,7 +136,12 @@ function Today() {
 
   async function toggle(task: Task) {
     const status = task.status === "done" ? "open" : "done";
-    if (status === "done") setCheer((c) => c + 1);
+    if (status === "done") {
+      setCheer((c) => c + 1);
+      // Kurz an Ort und Stelle lassen, damit man das Abhaken sieht – dann rutscht sie zu "Done".
+      setSettling((s) => [...s, task.id]);
+      window.setTimeout(() => setSettling((s) => s.filter((id) => id !== task.id)), 900);
+    }
     setTasks((list) => list?.map((x) => (x.id === task.id ? { ...x, status } : x)) ?? null);
     try {
       await updateTask(task.id, { status });
@@ -107,6 +156,8 @@ function Today() {
     if (!focus || focus === "missing") return;
     try {
       if (action === "done") {
+        playTick();
+        tapVibration();
         setCheer((c) => c + 1);
         await updateTask(focus.id, { status: "done" });
       } else {
@@ -125,19 +176,40 @@ function Today() {
     }
   }
 
-  const open = tasks?.filter((x) => x.status === "open") ?? [];
-  const done = tasks?.filter((x) => x.status === "done") ?? [];
+  const part = partOfDay(nowIn(tz).getHours());
+  const open = tasks?.filter((x) => x.status === "open" || settling.includes(x.id)) ?? [];
+  const done = tasks?.filter((x) => x.status === "done" && !settling.includes(x.id)) ?? [];
   const activeWeek = goals.week.filter((g) => g.status === "active");
 
   return (
     <div className="space-y-6">
+      {/* Himmel oben – Farbe je nach Tageszeit */}
+      <div
+        aria-hidden="true"
+        className={`pointer-events-none fixed inset-x-0 top-0 -z-10 h-[440px] ${greet ? "sky-in" : ""}`}
+        style={{ background: `linear-gradient(to bottom, var(--color-sky-${part}) 0%, var(--color-canvas) 100%)` }}
+      />
       <header className="space-y-2">
         <p className="text-[13px] font-medium text-ink-soft">{formatDayLong(day)}</p>
-        <Display className="text-[52px]">{t.nav.today}</Display>
+        <Display className={`text-[46px] [overflow-wrap:anywhere] ${greet ? "greet-in" : ""}`}>
+          {t.greeting.line(t.greeting[part], displayName)}
+        </Display>
+        {!displayName && (
+          <Link href="/settings#name" className="inline-block text-[13px] font-medium text-accent-ink underline-offset-4 hover:underline">
+            {t.greeting.addName}
+          </Link>
+        )}
       </header>
 
       {tasks !== null && (
-        <StatusCard status={dayStatus(tasks, now, profile.nag_interval_minutes * 60_000)} buddy={buddy} cheer={cheer} tz={tz} onDone={toggle} />
+        <StatusCard
+          status={dayStatus(tasks, now, profile.nag_interval_minutes * 60_000)}
+          buddy={buddy}
+          cheer={cheer}
+          wave={greet}
+          tz={tz}
+          onDone={toggle}
+        />
       )}
 
       <Link href="/goals" className="group block rounded-3xl border border-line bg-card px-5 py-4 transition-colors hover:border-ink-faint">
@@ -218,6 +290,7 @@ function Today() {
       )}
 
       <Toast message={toast} onDone={() => setToast(null)} />
+      {levelUp && <LevelUpOverlay event={levelUp} onClose={() => setLevelUp(null)} />}
     </div>
   );
 }
@@ -227,12 +300,14 @@ function StatusCard({
   status,
   buddy,
   cheer,
+  wave,
   tz,
   onDone,
 }: {
   status: DayStatus;
   buddy: BuddyStats | null;
   cheer: number;
+  wave: boolean;
   tz: string;
   onDone: (task: Task) => void;
 }) {
@@ -263,14 +338,22 @@ function StatusCard({
   return (
     <section aria-live="polite" className="flex items-center gap-3 rounded-3xl border border-line bg-card py-3 pl-2 pr-4">
       <Link href="/review" aria-label={t.status.openBuddy} className="shrink-0 rounded-2xl text-primary">
-        <BuddyAvatar compact levels={levels} cheer={cheer} className="h-[76px] w-[69px]" />
+        <BuddyAvatar compact levels={levels} cheer={cheer} wave={wave} className="h-[76px] w-[69px]" />
       </Link>
       <div className="min-w-0 flex-1">
         <p className="font-display text-[22px] leading-tight">{title}</p>
         <p className="mt-0.5 text-[13px] text-ink-soft [overflow-wrap:anywhere]">{line}</p>
       </div>
       {urgent && (
-        <Button size="sm" className="shrink-0" onClick={() => onDone(task)}>
+        <Button
+          size="sm"
+          className="shrink-0"
+          onClick={() => {
+            playTick();
+            tapVibration();
+            onDone(task);
+          }}
+        >
           {s.done}
         </Button>
       )}

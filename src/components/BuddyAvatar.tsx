@@ -31,6 +31,7 @@ export function BuddyAvatar({
   compact = false,
   title,
   cheer = 0,
+  wave = false,
 }: {
   levels: Levels;
   className?: string;
@@ -38,6 +39,8 @@ export function BuddyAvatar({
   title?: string;
   /** Jedes Hochzählen lässt den Buddy einmal jubeln (0 = nie). */
   cheer?: number;
+  /** true = hebt einmal den Arm und winkt (zur Begrüßung). */
+  wave?: boolean;
 }) {
   const s = levels.strength;
   const f = levels.faith;
@@ -131,6 +134,46 @@ export function BuddyAvatar({
     };
   });
 
+  // Winken: Der rechte Arm hängt erst wie sonst, dann klappt der Unterarm am Ellbogen
+  // nach außen hoch, winkt und geht wieder runter. Dafür wird der hängende Arm kurz
+  // durch Oberarm-Stück + beweglichen Unterarm ersetzt (Bewegung in globals.css).
+  const openL = CX + sw - aw - 0.5; // Ärmelöffnung links/rechts
+  const openR = CX + sw + bulge * 0.3 - 0.5;
+  const w1 = aw * 0.9; // Unterarm am Ellbogen
+  const w2 = aw * 0.62; // am Handgelenk
+  const elbowX = (openL + openR) / 2;
+  const elbowY = hemY + 16;
+  const wristY = elbowY - 62;
+  const tilt = 22 - s * 4; // je breiter die Schultern, desto steiler (Hand bleibt im Bild)
+  const elbowCap = `A${(w1 / 2).toFixed(1)} ${(w1 / 2).toFixed(1)} 0 0 1 ${(elbowX - w1 / 2).toFixed(1)} ${elbowY}`;
+  // Unterarm + offene Hand als EIN Umriss (keine Linie quer übers Handgelenk).
+  // Hand: Innenfläche, oben vier Finger als kleine Bögen (rechts kleiner Finger, links Zeigefinger).
+  const pw = w2 * 1.35 + 2; // Handbreite
+  const ph = pw * 1.25; // Handhöhe
+  const hl = elbowX - pw / 2;
+  const hr = elbowX + pw / 2;
+  const fr = pw / 8; // Finger-Radius
+  const fy = wristY - ph + fr;
+  const fingerOff = [2, 0, -1, 0.5];
+  const n = (v: number) => v.toFixed(1);
+  const waveArm = [
+    `M${n(elbowX + w1 / 2)} ${elbowY}`,
+    `L${n(elbowX + w2 / 2)} ${wristY}`,
+    `C${n(hr)} ${n(wristY - 2)} ${n(hr)} ${n(wristY - ph * 0.3)} ${n(hr)} ${n(wristY - ph * 0.45)}`,
+    `L${n(hr)} ${n(fy + fingerOff[0])}`,
+    ...fingerOff.map((off, i) => {
+      const x = hr - 2 * fr * (i + 1);
+      const next = fingerOff[i + 1];
+      return `A${n(fr)} ${n(fr)} 0 0 0 ${n(x)} ${n(fy + off)}` + (next !== undefined ? ` L${n(x)} ${n(fy + next)}` : "");
+    }),
+    `L${n(hl)} ${n(wristY - ph * 0.45)}`,
+    `C${n(hl)} ${n(wristY - ph * 0.3)} ${n(hl)} ${n(wristY - 2)} ${n(elbowX - w2 / 2)} ${wristY}`,
+    `L${n(elbowX - w1 / 2)} ${elbowY}`,
+    `A${n(w1 / 2)} ${n(w1 / 2)} 0 0 0 ${n(elbowX + w1 / 2)} ${elbowY}`,
+    "Z",
+  ].join(" ");
+  const thumb = { cx: hl - 0.5, cy: wristY - ph * 0.32, rx: 2.6 + s * 0.3, ry: pw * 0.36 };
+
   const pendantY = 123;
   const cross = f >= 2 ? 7.5 : 5;
 
@@ -173,7 +216,15 @@ export function BuddyAvatar({
 
       {/* Arme, Hals */}
       <path d={arm(-1)} fill={SKIN} />
-      <path d={arm(1)} fill={SKIN} />
+      <path d={arm(1)} fill={SKIN} className={wave ? "buddy-wave-rest" : undefined} />
+      {wave && (
+        // Oberarm-Stück bis zum Ellbogen (nur während des Winkens sichtbar)
+        <path
+          className="buddy-wave-stub"
+          d={`M${openL.toFixed(1)} ${hemY - 4} L${openR.toFixed(1)} ${hemY - 4} L${(elbowX + w1 / 2).toFixed(1)} ${elbowY} ${elbowCap} Z`}
+          fill={SKIN}
+        />
+      )}
       {s >= 4 && !compact && (
         <g strokeWidth={thin} strokeOpacity={0.55}>
           <path d={`M${CX - sw + aw * 0.35} ${hemY + 8} Q${CX - sw + aw * 0.7} ${hemY + 20} ${CX - sw + aw * 0.5} ${hemY + 34}`} />
@@ -324,6 +375,35 @@ export function BuddyAvatar({
           <g stroke={SKIN} strokeWidth={thin}>
             <line x1={6} y1={18.5} x2={40} y2={18.5} />
             <line x1={12} y1={6} x2={42} y2={6} />
+          </g>
+        </g>
+      )}
+
+      {/* Winken zur Begrüßung (unsichtbar, außer während der Bewegung) */}
+      {wave && (
+        <g
+          className="buddy-wave-arm"
+          style={{ transformOrigin: `${elbowX.toFixed(1)}px ${elbowY}px`, "--down": `${180 - tilt}deg` } as CSSProperties}
+        >
+          {/* gezeichnet senkrecht nach oben, dann um "tilt" nach außen gekippt */}
+          <g transform={`rotate(${tilt} ${elbowX.toFixed(1)} ${elbowY})`}>
+          {/* Daumen (hinter der Hand, zeigt zum Kopf) */}
+          <ellipse
+            cx={thumb.cx}
+            cy={thumb.cy}
+            rx={thumb.rx}
+            ry={thumb.ry}
+            transform={`rotate(-38 ${n(thumb.cx)} ${n(thumb.cy)})`}
+            fill={SKIN}
+          />
+          <path d={waveArm} fill={SKIN} />
+          {!compact && (
+            <g strokeWidth={thin} strokeOpacity={0.6}>
+              {[1, 2, 3].map((k) => (
+                <line key={k} x1={hr - 2 * fr * k} y1={fy + 2.5} x2={hr - 2 * fr * k} y2={fy + fr * 3} />
+              ))}
+            </g>
+          )}
           </g>
         </g>
       )}

@@ -173,6 +173,14 @@ export const en = {
     dismissed: "No answer yet. Tap the button again and choose Allow.",
     failed: "Couldn't turn on reminders. Try again in a moment.",
   },
+  greeting: {
+    morning: "Good morning",
+    afternoon: "Good afternoon",
+    evening: "Good evening",
+    night: "Good night",
+    line: (hello: string, name: string) => (name ? `${hello}, ${name}.` : `${hello}.`),
+    addName: "What should Laurive call you?",
+  },
   today: {
     weekGoal: "This week",
     monthGoal: "This month",
@@ -279,6 +287,23 @@ export const en = {
     last7: "Last 7 days",
     planWeek: "Plan your week",
   },
+  calendar: {
+    title: "Calendar",
+    prev: "Previous month",
+    next: "Next month",
+    today: "Today",
+    summary: (good: number, planned: number) =>
+      planned === 0 ? "No tasks this month yet." : `${good} of ${planned} days on track`,
+    legendAll: "All done",
+    legendHalf: "Half or more",
+    legendMissed: "Less than half",
+    legendPlanned: "Planned",
+    dayDone: (done: number, planned: number) => `${done} of ${planned} done`,
+    nothing: "Nothing planned on this day.",
+    statusDone: "Done",
+    statusOpen: "Open",
+    statusDropped: "Dropped",
+  },
   questionnaire: {
     title: "Goal ideas",
     intro: "6 quick questions – then you get personal goal ideas. There are no wrong answers.",
@@ -330,6 +355,10 @@ export const en = {
   },
   settings: {
     title: "Settings",
+    you: "You",
+    name: "Your name",
+    namePlaceholder: "First name or nickname",
+    nameHint: "Optional – Laurive greets you with it on Today.",
     reminders: "Reminders",
     planningTime: "Daily planning",
     reviewTime: "Evening review",
@@ -452,6 +481,18 @@ export const en = {
     max: "Highest level",
     total: (n: number) => (n === 1 ? "1 task done in total" : `${n} tasks done in total`),
     howItWorks: "Laurive spots the kind of task by words in its title – like “gym”, “Bible” or “homework”. This happens only on your phone.",
+    levelUp: {
+      label: "Level up",
+      title: (trait: string, level: number) => `${trait} · Level ${level}`,
+      /** Was bei welcher Stufe neu dazukommt (Index = Stufe). */
+      unlocks: {
+        strength: ["", "Stronger arms and shoulders", "Chest muscles", "Even broader shoulders", "Biceps – full power"],
+        faith: ["", "A cross necklace", "A bigger cross", "His own Bible", "A halo of light"],
+        mind: ["", "A pen in his pocket", "Glasses", "A stack of books", "A graduation cap"],
+      },
+      newLook: (thing: string) => `New: ${thing}`,
+      close: "Nice!",
+    },
   },
 } as const;
 

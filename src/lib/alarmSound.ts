@@ -10,6 +10,16 @@ import { useSyncExternalStore } from "react";
 let ctx: AudioContext | null = null;
 const listeners = new Set<() => void>();
 const notify = () => listeners.forEach((listener) => listener());
+let alarmRinging = false;
+
+/**
+ * iPhone: "playback" = klingt auch bei Lautlos (für den Alarm),
+ * "ambient" = hält sich an den Lautlos-Schalter (für kleine Töne beim Abhaken).
+ */
+function setAudioSession(type: "playback" | "ambient") {
+  const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
+  if (session) session.type = type;
+}
 
 function getContext(): AudioContext | null {
   if (typeof window === "undefined") return null;
@@ -17,8 +27,7 @@ function getContext(): AudioContext | null {
     const AudioCtor =
       window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!AudioCtor) return null;
-    const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
-    if (session) session.type = "playback";
+    setAudioSession("playback");
     ctx = new AudioCtor();
     ctx.onstatechange = notify;
   }
@@ -141,6 +150,8 @@ function phrase(c: AudioContext, out: AudioNode, t0: number) {
 export function startAlarmSound(): () => void {
   const c = getContext();
   if (!c) return () => {};
+  setAudioSession("playback");
+  alarmRinging = true;
 
   // Alle Töne → Mischpult → Kompressor (macht es kräftig, ohne zu verzerren) → Lautstärke → Lautsprecher
   const bus = c.createGain();
@@ -170,6 +181,7 @@ export function startAlarmSound(): () => void {
   return () => {
     if (stopped) return;
     stopped = true;
+    alarmRinging = false;
     window.clearInterval(timer);
     const end = c.currentTime;
     volume.gain.cancelScheduledValues(end);
@@ -177,6 +189,56 @@ export function startAlarmSound(): () => void {
     volume.gain.linearRampToValueAtTime(0, end + 0.2);
     window.setTimeout(() => volume.disconnect(), 300);
   };
+}
+
+// ---------------------------------------------------------------------------
+// Kleine Töne: "Pling" beim Abhaken und eine kurze Fanfare beim Level-Up.
+// Halten sich am iPhone an den Lautlos-Schalter.
+// ---------------------------------------------------------------------------
+
+/** Spielt kleine Töne über einen eigenen Ausgang mit etwas Hall. */
+function playSmall(compose: (c: AudioContext, out: AudioNode, t0: number) => void, level: number) {
+  const c = getContext();
+  if (!c) return;
+  if (!alarmRinging) setAudioSession("ambient");
+  if (c.state !== "running") void c.resume().catch(() => {});
+  const out = c.createGain();
+  out.gain.value = level;
+  const reverb = makeReverb(c);
+  const wet = c.createGain();
+  wet.gain.value = 0.18;
+  out.connect(c.destination);
+  out.connect(reverb).connect(wet).connect(c.destination);
+  compose(c, out, c.currentTime + 0.02);
+  window.setTimeout(() => {
+    out.disconnect();
+    wet.disconnect();
+  }, 3500);
+}
+
+/** Kurzes, helles "Pling" (zwei Glöckchen) – beim Abhaken. */
+export function playTick() {
+  playSmall((c, out, t0) => {
+    bell(c, out, A5 * 1.5, t0, 0.5, 0.5); // E6
+    bell(c, out, D6 * 1.5, t0 + 0.07, 0.42, 0.8); // A6
+  }, 0.35);
+}
+
+/** Kleine Fanfare aufwärts – beim Level-Up. */
+export function playLevelUp() {
+  playSmall((c, out, t0) => {
+    bell(c, out, D5, t0, 0.4);
+    bell(c, out, FS5, t0 + 0.11, 0.4);
+    bell(c, out, A5, t0 + 0.22, 0.42);
+    bell(c, out, D6, t0 + 0.33, 0.5, 2.2);
+    pad(c, out, [D4, A4, FS5], t0 + 0.3, 2, 0.08);
+    bell(c, out, FS6, t0 + 0.6, 0.38, 2.2);
+  }, 0.5);
+}
+
+/** Ganz kurzes Antippen-Gefühl (nur Android – das iPhone erlaubt Web-Apps kein Vibrieren). */
+export function tapVibration() {
+  if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") navigator.vibrate(18);
 }
 
 /** Vibrieren im Alarm-Takt (nur Android – das iPhone erlaubt Web-Apps kein Vibrieren). */

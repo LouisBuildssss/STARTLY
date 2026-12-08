@@ -50,7 +50,7 @@ export const privacy: Record<"en" | "de", PrivacyText> = {
           {
             title: "3.1 Your account",
             list: [
-              "Data: username, password, recovery codes, time zone, the times you choose for planning and review, your reminder settings, and the time at which you confirmed your age when signing up.",
+              "Data: username, password, recovery codes, time zone, the times you choose for planning and review, your reminder settings, the time at which you confirmed your age when signing up, and – only if you enter it – the name Laurive greets you with.",
               "Your password and recovery codes are stored only as a hash – converted in a way that nobody, including us, can read them back. We can only check whether an entry is correct.",
               "Purpose: so that you can log in and your data belongs only to you.",
               "Legal basis: Art. 6(1)(b) GDPR (providing the app you want to use).",
@@ -176,7 +176,7 @@ export const privacy: Record<"en" | "de", PrivacyText> = {
         parts: [
           {
             text: [
-              "For an account we need a username and a password. Without them you can't use the app. Everything else (goals, questionnaire, notifications) is optional. There is no automated decision-making within the meaning of Art. 22 GDPR.",
+              "For an account we need a username and a password. Without them you can't use the app. Everything else (your name, goals, questionnaire, notifications) is optional. There is no automated decision-making within the meaning of Art. 22 GDPR.",
             ],
           },
         ],
@@ -233,7 +233,7 @@ export const privacy: Record<"en" | "de", PrivacyText> = {
           {
             title: "3.1 Dein Konto",
             list: [
-              "Daten: Benutzername, Passwort, Wiederherstellungscodes, Zeitzone, deine gewählten Uhrzeiten für Planung und Rückblick, deine Einstellungen für Erinnerungen und der Zeitpunkt, zu dem du bei der Registrierung dein Alter bestätigt hast.",
+              "Daten: Benutzername, Passwort, Wiederherstellungscodes, Zeitzone, deine gewählten Uhrzeiten für Planung und Rückblick, deine Einstellungen für Erinnerungen, der Zeitpunkt, zu dem du bei der Registrierung dein Alter bestätigt hast, und – nur wenn du ihn einträgst – der Name, mit dem Laurive dich begrüßt.",
               "Passwort und Wiederherstellungscodes werden nur als Hash gespeichert – also so umgewandelt, dass niemand, auch wir nicht, sie wieder auslesen kann. Man kann nur prüfen, ob eine Eingabe stimmt.",
               "Zweck: Damit du dich anmelden kannst und deine Daten nur dir gehören.",
               "Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO (Bereitstellung der App, die du nutzen möchtest).",
@@ -359,7 +359,7 @@ export const privacy: Record<"en" | "de", PrivacyText> = {
         parts: [
           {
             text: [
-              "Für ein Konto brauchen wir einen Benutzernamen und ein Passwort. Ohne sie kannst du die App nicht nutzen. Alles andere (Ziele, Fragebogen, Mitteilungen) ist freiwillig. Es gibt keine automatisierten Entscheidungen im Sinne von Art. 22 DSGVO.",
+              "Für ein Konto brauchen wir einen Benutzernamen und ein Passwort. Ohne sie kannst du die App nicht nutzen. Alles andere (dein Name, Ziele, Fragebogen, Mitteilungen) ist freiwillig. Es gibt keine automatisierten Entscheidungen im Sinne von Art. 22 DSGVO.",
             ],
           },
         ],

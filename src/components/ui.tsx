@@ -3,7 +3,8 @@
 // damit alle Bildschirme gleich aussehen. Farben kommen aus globals.css.
 
 import Link from "next/link";
-import { useEffect, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from "react";
+import { useEffect, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from "react";
+import { playTick, tapVibration } from "@/lib/alarmSound";
 
 type Variant = "primary" | "secondary" | "ghost" | "danger";
 type Size = "sm" | "md" | "lg" | "icon";
@@ -222,21 +223,37 @@ export function Toast({ message, onDone }: { message: string | null; onDone: () 
   );
 }
 
+/**
+ * Runder Haken zum Abhaken. Beim Abhaken: Haken zeichnet sich selbst, ein Coral-Ring
+ * pulsiert nach außen, dazu ein kurzes "Pling" und (Android) ein kurzes Vibrieren.
+ */
 export function Checkbox({ checked, onChange, label }: { checked: boolean; onChange: () => void; label: string }) {
+  const [pop, setPop] = useState(0); // zählt hoch bei jedem Abhaken → Bewegung startet neu
+  function click() {
+    if (!checked) {
+      setPop((p) => p + 1);
+      playTick();
+      tapVibration();
+    }
+    onChange();
+  }
   return (
     <button
       type="button"
       role="checkbox"
       aria-checked={checked}
       aria-label={label}
-      onClick={onChange}
-      className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-[1.5px] transition-colors ${
+      onClick={click}
+      className={`relative flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-[1.5px] transition-colors ${
         checked ? "border-primary bg-primary text-on-primary" : "border-ink-faint hover:border-ink"
-      }`}
+      } ${checked && pop > 0 ? "check-pop" : ""}`}
     >
+      {checked && pop > 0 && (
+        <span key={pop} className="check-ring pointer-events-none absolute -inset-[1.5px] rounded-full border-2 border-accent" aria-hidden="true" />
+      )}
       {checked ? (
         <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d="M5 12.5l4.5 4.5L19 7.5" />
+          <path key={pop} d="M5 12.5l4.5 4.5L19 7.5" pathLength={1} className={pop > 0 ? "check-draw" : undefined} />
         </svg>
       ) : null}
     </button>

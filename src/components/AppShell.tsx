@@ -22,6 +22,9 @@ type Session = {
   /** Alarm an/aus (Standard: an). Steht in den Konto-Daten (user_metadata.alarm_enabled). */
   alarmEnabled: boolean;
   setAlarmEnabled: (on: boolean) => void;
+  /** Freiwilliger Name für die Begrüßung ("" = keiner). Steht in user_metadata.display_name. */
+  displayName: string;
+  setDisplayName: (name: string) => void;
 };
 
 const SessionContext = createContext<Session | null>(null);
@@ -38,7 +41,7 @@ const ONBOARDING_PAGES = ["/setup", "/ideas"];
 type State =
   | { status: "loading" }
   | { status: "error" }
-  | { status: "ready"; userId: string; profile: Profile; alarmEnabled: boolean };
+  | { status: "ready"; userId: string; profile: Profile; alarmEnabled: boolean; displayName: string };
 
 export function AppShell({ children }: { children: ReactNode }) {
   const router = useRouter();
@@ -74,6 +77,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         userId: session.user.id,
         profile: profile as Profile,
         alarmEnabled: session.user.user_metadata?.alarm_enabled !== false,
+        displayName: typeof session.user.user_metadata?.display_name === "string" ? session.user.user_metadata.display_name : "",
       });
     })();
 
@@ -107,6 +111,10 @@ export function AppShell({ children }: { children: ReactNode }) {
     (alarmEnabled: boolean) => setState((s) => (s.status === "ready" ? { ...s, alarmEnabled } : s)),
     [],
   );
+  const setDisplayName = useCallback(
+    (displayName: string) => setState((s) => (s.status === "ready" ? { ...s, displayName } : s)),
+    [],
+  );
 
   if (state.status === "error") {
     return (
@@ -121,7 +129,15 @@ export function AppShell({ children }: { children: ReactNode }) {
   const showNav = NAV_PAGES.includes(pathname);
   return (
     <SessionContext
-      value={{ userId: state.userId, profile: state.profile, setProfile, alarmEnabled: state.alarmEnabled, setAlarmEnabled }}
+      value={{
+        userId: state.userId,
+        profile: state.profile,
+        setProfile,
+        alarmEnabled: state.alarmEnabled,
+        setAlarmEnabled,
+        displayName: state.displayName,
+        setDisplayName,
+      }}
     >
       <main className={`mx-auto w-full max-w-md flex-1 px-5 pt-[calc(1.75rem+env(safe-area-inset-top))] ${showNav ? "pb-28" : "pb-10"}`}>
         {children}

@@ -8,7 +8,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useSession } from "@/components/AppShell";
 import { LaurelWreath } from "@/components/LaurelWreath";
 import { ErrorText } from "@/components/ui";
-import { startAlarmSound, startAlarmVibration, unlockAlarmSound, useAlarmSoundReady } from "@/lib/alarmSound";
+import { playTick, startAlarmSound, startAlarmVibration, unlockAlarmSound, useAlarmSoundReady } from "@/lib/alarmSound";
 import { fetchTasksForDay, moveTaskToNextDay, updateTask } from "@/lib/data";
 import { isAlarming } from "@/lib/dayStatus";
 import { formatTime, todayKey } from "@/lib/time";
@@ -158,7 +158,10 @@ export function AlarmOverlay() {
           <button
             type="button"
             disabled={busy}
-            onClick={() => act(() => updateTask(task.id, { status: "done" }))}
+            onClick={() => {
+              playTick();
+              act(() => updateTask(task.id, { status: "done" }));
+            }}
             className="flex h-16 w-full items-center justify-center rounded-full bg-accent text-[17px] font-semibold text-on-accent transition-opacity disabled:opacity-60"
           >
             {t.alarm.done}

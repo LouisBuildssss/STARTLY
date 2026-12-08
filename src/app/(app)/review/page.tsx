@@ -5,6 +5,8 @@
 import { useCallback, useState } from "react";
 import { useSession } from "@/components/AppShell";
 import { BuddyAvatar } from "@/components/BuddyAvatar";
+import { detectLevelUp, LevelUpOverlay, type LevelUpEvent } from "@/components/LevelUp";
+import { MonthCalendar } from "@/components/MonthCalendar";
 import { Button, ButtonLink, Card, Display, ErrorText, Icon, Spinner } from "@/components/ui";
 import { LEVEL_STEPS, missingForNext, TRAITS, type BuddyStats } from "@/lib/buddyStats";
 import { computeStreak, dayCounts, fetchBuddyStats, fetchDayStats, fetchTasksForDay, moveTaskToNextDay, updateTask, type DayStat } from "@/lib/data";
@@ -15,12 +17,13 @@ import { usePageData } from "@/lib/useOnForeground";
 import { t } from "@/messages/en";
 
 export default function ReviewPage() {
-  const { profile } = useSession();
+  const { profile, userId } = useSession();
   const tz = profile.timezone;
   const [tasks, setTasks] = useState<Task[] | null>(null);
   const [stats, setStats] = useState<DayStat[]>([]);
   const [streak, setStreak] = useState(0);
   const [buddy, setBuddy] = useState<BuddyStats | null>(null);
+  const [levelUp, setLevelUp] = useState<LevelUpEvent | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -34,12 +37,16 @@ export default function ReviewPage() {
       setStats(history.slice(-7));
       setStreak(computeStreak(history));
       setBuddy(buddyStats);
+      if (buddyStats) {
+        const up = detectLevelUp(userId, buddyStats);
+        if (up) setLevelUp(up);
+      }
       setBadge(today.filter((x) => x.status === "open").length);
       setError(null);
     } catch {
       setError(t.common.offline);
     }
-  }, [tz]);
+  }, [tz, userId]);
 
   usePageData(load);
 
@@ -86,6 +93,8 @@ export default function ReviewPage() {
             </Card>
           </div>
           <p className="px-1 text-[12px] leading-relaxed text-ink-faint">{t.review.streakHint}</p>
+
+          <MonthCalendar tz={tz} refreshKey={stats} />
 
           {tasks.length === 0 ? (
             <Card>
@@ -160,6 +169,7 @@ export default function ReviewPage() {
           )}
         </>
       )}
+      {levelUp && <LevelUpOverlay event={levelUp} onClose={() => setLevelUp(null)} />}
     </div>
   );
 }

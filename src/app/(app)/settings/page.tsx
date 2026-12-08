@@ -31,7 +31,7 @@ function timeZones(current: string): string[] {
 
 export default function SettingsPage() {
   const router = useRouter();
-  const { userId, profile, setProfile, alarmEnabled, setAlarmEnabled } = useSession();
+  const { userId, profile, setProfile, alarmEnabled, setAlarmEnabled, displayName, setDisplayName } = useSession();
   const [alarmBusy, setAlarmBusy] = useState(false);
   const [previewing, setPreviewing] = useState(false);
   const stopPreview = useRef<(() => void) | null>(null);
@@ -73,6 +73,20 @@ export default function SettingsPage() {
       setPreviewing(false);
     }
     setAlarmEnabled(on);
+    setToast(t.common.saved);
+  }
+
+  // Name für die Begrüßung – freiwillig, steht in den Konto-Daten.
+  async function saveName(value: string) {
+    const name = value.trim().replace(/\s+/g, " ").slice(0, 30);
+    if (name === displayName) return;
+    setError(null);
+    const { error: saveError } = await createClient().auth.updateUser({ data: { display_name: name } });
+    if (saveError) {
+      setError(t.common.error);
+      return;
+    }
+    setDisplayName(name);
     setToast(t.common.saved);
   }
 
@@ -158,6 +172,21 @@ export default function SettingsPage() {
     <div className="space-y-6">
       <Display className="text-[52px]">{t.settings.title}</Display>
       <ErrorText>{error}</ErrorText>
+
+      <div id="name">
+        <SectionTitle>{t.settings.you}</SectionTitle>
+        <Card>
+          <Field
+            label={t.settings.name}
+            placeholder={t.settings.namePlaceholder}
+            hint={t.settings.nameHint}
+            defaultValue={displayName}
+            maxLength={30}
+            autoComplete="given-name"
+            onBlur={(e) => saveName(e.target.value)}
+          />
+        </Card>
+      </div>
 
       <div>
         <SectionTitle>{t.settings.reminders}</SectionTitle>

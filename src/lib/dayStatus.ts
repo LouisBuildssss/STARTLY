@@ -1,18 +1,15 @@
-// Wie geht es dem Laurive-Gesicht gerade? Das hängt nur von den heutigen Aufgaben ab:
-// alles erledigt = stolz, eine Aufgabe ist fällig = besorgt, liegt sie länger als der
-// Alarm-Abstand herum = traurig (der Kranz verliert Blätter), ab dem Dreifachen = sauer.
+// Wie steht es um den heutigen Tag? Daraus macht "Today" einen kurzen Satz
+// (z. B. "All on track." oder "Math is 14 min late.") und entscheidet, ob der Alarm klingelt.
 
-import type { Mood } from "@/components/LauriveFace";
 import type { Task } from "@/lib/types";
 
-export type FaceState = {
-  mood: Mood;
+export type DayStatus = {
+  kind: "empty" | "allDone" | "onTrack" | "due" | "late" | "veryLate";
   /** Die Aufgabe, um die es gerade geht (fällig/verspätet oder als Nächstes dran). */
   task: Task | null;
   /** Minuten seit der geplanten Uhrzeit (nur bei fälligen Aufgaben). */
   minutesLate: number;
   doneCount: number;
-  empty: boolean;
 };
 
 function isSnoozed(task: Task, now: number) {
@@ -24,40 +21,40 @@ function lateSince(task: Task) {
   return Math.max(Date.parse(task.scheduled_at), Date.parse(task.created_at));
 }
 
-/** Klingelt für diese Aufgabe gerade der Vollbild-Alarm? */
-export function isAlarming(task: Task, now: number, intervalMs: number): boolean {
+/** Klingelt für diese Aufgabe gerade der Vollbild-Alarm? (ab der Uhrzeit, bis sie erledigt ist) */
+export function isAlarming(task: Task, now: number): boolean {
   const start = Date.parse(task.scheduled_at);
   const created = Date.parse(task.created_at);
   return (
     task.status === "open" &&
-    now >= start + intervalMs &&
+    now >= start &&
     now - start < 12 * 60 * 60_000 &&
     // Aufgaben, die erst nach ihrer Uhrzeit eingetragen wurden, lösen keinen Alarm aus.
-    start >= created - 5 * 60_000 &&
+    start >= created - 60_000 &&
     !isSnoozed(task, now)
   );
 }
 
-export function faceState(tasks: Task[], now: number, intervalMs: number): FaceState {
+export function dayStatus(tasks: Task[], now: number, intervalMs: number): DayStatus {
   const open = tasks.filter((x) => x.status === "open").sort((a, b) => a.scheduled_at.localeCompare(b.scheduled_at));
   const doneCount = tasks.filter((x) => x.status === "done").length;
-  const base = { doneCount, empty: tasks.length === 0, minutesLate: 0 };
+  const base = { doneCount, minutesLate: 0 };
 
-  if (tasks.length === 0) return { ...base, mood: "calm", task: null };
-  if (open.length === 0) return { ...base, mood: "proud", task: null };
+  if (tasks.length === 0) return { ...base, kind: "empty", task: null };
+  if (open.length === 0) return { ...base, kind: "allDone", task: null };
 
-  // Die am längsten liegen gebliebene, fällige Aufgabe bestimmt die Stimmung.
-  // Geschlummerte Aufgaben sind noch nicht erledigt – das Gesicht bleibt dann besorgt.
+  // Die am längsten liegen gebliebene, fällige Aufgabe zählt.
+  // Geschlummerte Aufgaben sind noch nicht erledigt – dann bleibt es bei "fällig".
   const due = open.filter((x) => Date.parse(x.scheduled_at) <= now);
   if (due.length > 0) {
     const task = due.find((x) => !isSnoozed(x, now)) ?? due[0];
     const waited = now - lateSince(task);
     const minutesLate = Math.max(0, Math.floor((now - Date.parse(task.scheduled_at)) / 60_000));
-    let mood: Mood = "worried";
-    if (!isSnoozed(task, now) && waited >= 3 * intervalMs) mood = "angry";
-    else if (!isSnoozed(task, now) && waited >= intervalMs) mood = "sad";
-    return { ...base, mood, task, minutesLate };
+    let kind: DayStatus["kind"] = "due";
+    if (!isSnoozed(task, now) && waited >= 3 * intervalMs) kind = "veryLate";
+    else if (!isSnoozed(task, now) && waited >= intervalMs) kind = "late";
+    return { ...base, kind, task, minutesLate };
   }
 
-  return { ...base, mood: doneCount > 0 ? "happy" : "calm", task: open[0] };
+  return { ...base, kind: "onTrack", task: open[0] };
 }

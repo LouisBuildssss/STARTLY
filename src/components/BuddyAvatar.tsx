@@ -1,0 +1,228 @@
+// Der Buddy: eine schlichte, edle Figur (Brustbild), die mit den erledigten Aufgaben wächst.
+// - Kraft (Sport): breitere Schultern, kräftigerer Hals und Arme, Brustmuskeln
+// - Glaube (Bibel, Gebet): Kreuz-Kette, dann eine Bibel, ganz oben ein Lichtschein
+// - Wissen (Lesen, Schule): Stift in der Brusttasche, Brille, Bücherstapel, Doktorhut
+// Farbe kommt von außen (currentColor); Haut/Papier in der Kartenfarbe.
+
+import type { Trait } from "@/lib/buddyStats";
+
+const CX = 100;
+const SKIN = "var(--color-card)";
+
+type Levels = Record<Trait, number>;
+
+export function BuddyAvatar({ levels, className = "h-20 w-[73px]", compact = false, title }: { levels: Levels; className?: string; compact?: boolean; title?: string }) {
+  const s = levels.strength;
+  const f = levels.faith;
+  const m = levels.mind;
+
+  // Körper-Maße – wachsen mit der Kraft-Stufe
+  const nw = 9 + s * 1.6; // halbe Halsbreite
+  const sw = 52 + s * 7; // halbe Schulterbreite (Außenkante Arm)
+  const aw = 15 + s * 3.5; // Armbreite
+  const bulge = s * 2.2; // wie weit der Oberarm nach außen wölbt
+  const trapY = 116 - s * 1.5; // Schulterhöhe (Nackenmuskeln heben sie an)
+  const hemY = 168; // Ärmelsaum
+  const bottom = 232;
+
+  const main = compact ? 3.2 : 2;
+  const thin = compact ? 2 : 1.3;
+
+  // Hemd: Nacken → Schulter → Ärmel → Saum → Achsel → Seite → unten (links), dann gespiegelt
+  const side = (k: 1 | -1) => {
+    const x = (dx: number) => (CX + k * dx).toFixed(1);
+    return {
+      neck: `${x(nw + 2)} 104`,
+      traps: `C${x(nw + 10)} 108 ${x(sw - 26)} ${trapY - 1} ${x(sw - 14)} ${trapY}`,
+      delt: `C${x(sw - 4)} ${trapY + 1} ${x(sw + bulge * 0.4)} 126 ${x(sw + bulge * 0.4)} 140`,
+      sleeve: `L${x(sw + bulge * 0.3)} ${hemY}`,
+      hem: `L${x(sw - aw - 1)} ${hemY}`,
+      pit: `L${x(sw - aw - 1)} 150`,
+      flank: `L${x(sw - aw - 5 - s * 1.5)} ${bottom}`,
+    };
+  };
+  const L = side(-1);
+  const R = side(1);
+  const shirt = [
+    `M${L.neck}`,
+    L.traps,
+    L.delt,
+    L.sleeve,
+    L.hem,
+    L.pit,
+    L.flank,
+    // rechts von unten nach oben
+    `L${(CX + sw - aw - 5 - s * 1.5).toFixed(1)} ${bottom}`,
+    `L${(CX + sw - aw - 1).toFixed(1)} 150`,
+    `L${(CX + sw - aw - 1).toFixed(1)} ${hemY}`,
+    `L${(CX + sw + bulge * 0.3).toFixed(1)} ${hemY}`,
+    `L${(CX + sw + bulge * 0.4).toFixed(1)} 140`,
+    `C${(CX + sw + bulge * 0.4).toFixed(1)} 126 ${(CX + sw - 4).toFixed(1)} ${trapY + 1} ${(CX + sw - 14).toFixed(1)} ${trapY}`,
+    `C${(CX + sw - 26).toFixed(1)} ${trapY - 1} ${(CX + nw + 10).toFixed(1)} 108 ${R.neck}`,
+    // Ausschnitt zurück nach links
+    `Q${CX} 122 ${L.neck}`,
+    "Z",
+  ].join(" ");
+
+  // Arme unterhalb des Ärmels (mit Bizeps-Wölbung)
+  const arm = (k: 1 | -1) => {
+    const x = (dx: number) => (CX + k * dx).toFixed(1);
+    return [
+      `M${x(sw - aw - 0.5)} ${hemY - 4}`,
+      `L${x(sw + bulge * 0.3 - 0.5)} ${hemY - 4}`,
+      `C${x(sw + bulge)} ${hemY + 18} ${x(sw + bulge * 0.6)} ${hemY + 40} ${x(sw - 3)} ${bottom}`,
+      `L${x(sw - aw + 1)} ${bottom}`,
+      `C${x(sw - aw - bulge * 0.4)} ${hemY + 36} ${x(sw - aw - bulge * 0.3)} ${hemY + 14} ${x(sw - aw - 0.5)} ${hemY - 4}`,
+      "Z",
+    ].join(" ");
+  };
+
+  const pendantY = 123;
+  const cross = f >= 2 ? 7.5 : 5;
+
+  return (
+    <svg
+      viewBox="0 0 200 220"
+      className={className}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={main}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      role={title ? "img" : undefined}
+      aria-label={title}
+      aria-hidden={title ? undefined : true}
+    >
+      {/* Glaube 4: Lichtschein hinter dem Kopf */}
+      {f >= 4 && (
+        <g>
+          <circle cx={CX} cy={62} r={44} fill="currentColor" fillOpacity={0.06} strokeOpacity={0.3} strokeWidth={thin} />
+          {Array.from({ length: 16 }, (_, i) => {
+            const a = (i / 16) * Math.PI * 2;
+            return (
+              <line
+                key={i}
+                x1={CX + Math.cos(a) * 49}
+                y1={62 + Math.sin(a) * 49}
+                x2={CX + Math.cos(a) * 55}
+                y2={62 + Math.sin(a) * 55}
+                strokeOpacity={0.3}
+                strokeWidth={thin}
+              />
+            );
+          })}
+        </g>
+      )}
+
+      {/* Arme, Hals */}
+      <path d={arm(-1)} fill={SKIN} />
+      <path d={arm(1)} fill={SKIN} />
+      {s >= 4 && !compact && (
+        <g strokeWidth={thin} strokeOpacity={0.55}>
+          <path d={`M${CX - sw + aw * 0.35} ${hemY + 8} Q${CX - sw + aw * 0.7} ${hemY + 20} ${CX - sw + aw * 0.5} ${hemY + 34}`} />
+          <path d={`M${CX + sw - aw * 0.35} ${hemY + 8} Q${CX + sw - aw * 0.7} ${hemY + 20} ${CX + sw - aw * 0.5} ${hemY + 34}`} />
+        </g>
+      )}
+      <path d={`M${CX - nw} 84 L${CX - nw - 1} 114 L${CX + nw + 1} 114 L${CX + nw} 84 Z`} fill={SKIN} />
+
+      {/* Hemd (erst deckend, damit Hals und Arme nicht durchscheinen, dann leicht getönt) */}
+      <path d={shirt} fill={SKIN} stroke="none" />
+      <path d={shirt} fill="currentColor" fillOpacity={0.12} />
+      {!compact && <path d={`M${CX - nw - 5} 106.5 Q${CX} 127 ${CX + nw + 5} 106.5`} strokeWidth={thin} strokeOpacity={0.45} />}
+
+      {/* Kraft: Brustmuskeln */}
+      {s >= 2 && (
+        <g strokeWidth={thin} strokeOpacity={0.5}>
+          <path d={`M${CX - 3} ${146 + s} Q${CX - sw * 0.42} ${156 + s} ${CX - sw + aw + 7} ${145}`} />
+          <path d={`M${CX + 3} ${146 + s} Q${CX + sw * 0.42} ${156 + s} ${CX + sw - aw - 7} ${145}`} />
+          {s >= 3 && <path d={`M${CX} 130 L${CX} ${146 + s}`} />}
+        </g>
+      )}
+
+      {/* Wissen 1: Brusttasche mit Stift */}
+      {m >= 1 && (
+        <g>
+          <path d={`M${CX + 13} 140 L${CX + 13} 153 L${CX + 28} 153 L${CX + 28} 140`} strokeWidth={thin} />
+          <line x1={CX + 23} y1={133} x2={CX + 23} y2={147} strokeWidth={main + 0.8} />
+        </g>
+      )}
+
+      {/* Glaube 1–2: Kette mit Kreuz */}
+      {f >= 1 && (
+        <g>
+          <path d={`M${CX - nw + 1} 106 Q${CX} 140 ${CX + nw - 1} 106`} strokeWidth={compact ? 1.6 : 1} strokeOpacity={0.8} />
+          <line x1={CX} y1={pendantY} x2={CX} y2={pendantY + cross * 1.6} strokeWidth={main} />
+          <line x1={CX - cross / 2} y1={pendantY + cross * 0.5} x2={CX + cross / 2} y2={pendantY + cross * 0.5} strokeWidth={main} />
+        </g>
+      )}
+
+      {/* Kopf: Ohren, Gesicht, Haare */}
+      <ellipse cx={CX - 23} cy={67} rx={3.6} ry={6} fill={SKIN} />
+      <ellipse cx={CX + 23} cy={67} rx={3.6} ry={6} fill={SKIN} />
+      <ellipse cx={CX} cy={64} rx={23} ry={27} fill={SKIN} />
+      <path
+        d={`M${CX - 23.5} 63 C${CX - 25} 44 ${CX - 14} 34 ${CX} 34 C${CX + 14} 34 ${CX + 25} 44 ${CX + 23.5} 63 C${CX + 21} 52 ${CX + 16} 46 ${CX + 6} 45 C${CX - 4} 44 ${CX - 10} 49 ${CX - 14} 47 C${CX - 18} 49 ${CX - 22} 54 ${CX - 23.5} 63 Z`}
+        fill="currentColor"
+        fillOpacity={0.9}
+      />
+      <g stroke="none" fill="currentColor">
+        <circle cx={CX - 9} cy={66} r={compact ? 2.4 : 1.9} />
+        <circle cx={CX + 9} cy={66} r={compact ? 2.4 : 1.9} />
+      </g>
+      {!compact && (
+        <g strokeWidth={thin + 0.2}>
+          <path d={`M${CX - 13} 59.5 Q${CX - 9} 57.6 ${CX - 5} 59.5`} />
+          <path d={`M${CX + 5} 59.5 Q${CX + 9} 57.6 ${CX + 13} 59.5`} />
+          <path d={`M${CX + 0.5} 69 Q${CX - 2.5} 75 ${CX + 1} 76`} strokeWidth={thin} />
+        </g>
+      )}
+      <path d={`M${CX - 5} 82 Q${CX} 84.5 ${CX + 5} 82`} strokeWidth={compact ? main : thin + 0.3} />
+
+      {/* Wissen 2: Brille */}
+      {m >= 2 && (
+        <g strokeWidth={compact ? 2 : 1.5}>
+          <circle cx={CX - 9} cy={66} r={6.5} />
+          <circle cx={CX + 9} cy={66} r={6.5} />
+          <path d={`M${CX - 2.5} 65.5 Q${CX} 64 ${CX + 2.5} 65.5`} />
+          <path d={`M${CX - 15.5} 65 L${CX - 22} 63`} />
+          <path d={`M${CX + 15.5} 65 L${CX + 22} 63`} />
+        </g>
+      )}
+
+      {/* Wissen 4: Doktorhut */}
+      {m >= 4 && (
+        <g>
+          <path d={`M${CX - 17} 40 L${CX - 17} 49 Q${CX} 55 ${CX + 17} 49 L${CX + 17} 40 Z`} fill="currentColor" fillOpacity={0.85} />
+          <path d={`M${CX} 25 L${CX + 33} 35 L${CX} 45 L${CX - 33} 35 Z`} fill="currentColor" />
+          <path d={`M${CX + 24} 37.5 L${CX + 26} 55`} strokeWidth={thin} />
+          <rect x={CX + 24} y={54} width={4} height={6} rx={1} fill="currentColor" stroke="none" />
+        </g>
+      )}
+
+      {/* Glaube 3: Bibel vorne links */}
+      {f >= 3 && (
+        <g transform="translate(20 180) rotate(-6)">
+          <rect x={2.5} y={2.5} width={46} height={34} rx={3} fill={SKIN} strokeWidth={thin} />
+          <rect x={0} y={0} width={46} height={34} rx={3} fill="currentColor" />
+          <g stroke={SKIN} strokeWidth={compact ? 3 : 2.2}>
+            <line x1={23} y1={7} x2={23} y2={27} />
+            <line x1={16.5} y1={13} x2={29.5} y2={13} />
+          </g>
+        </g>
+      )}
+
+      {/* Wissen 3–4: Bücherstapel vorne rechts */}
+      {m >= 3 && (
+        <g transform="translate(130 186)">
+          {m >= 4 && <rect x={2} y={-12} width={44} height={12} rx={2} fill="currentColor" fillOpacity={0.45} strokeWidth={thin} />}
+          <rect x={6} y={0} width={42} height={12} rx={2} fill="currentColor" fillOpacity={0.7} strokeWidth={thin} />
+          <rect x={0} y={12} width={50} height={13} rx={2} fill="currentColor" fillOpacity={0.95} strokeWidth={thin} />
+          <g stroke={SKIN} strokeWidth={thin}>
+            <line x1={6} y1={18.5} x2={40} y2={18.5} />
+            <line x1={12} y1={6} x2={42} y2={6} />
+          </g>
+        </g>
+      )}
+    </svg>
+  );
+}

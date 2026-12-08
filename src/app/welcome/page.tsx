@@ -8,7 +8,7 @@
 import { useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { InstallGuide } from "@/components/InstallGuide";
-import { LaurelWreath } from "@/components/LauriveFace";
+import { LaurelWreath } from "@/components/LaurelWreath";
 import { PublicPage } from "@/components/PublicPage";
 import { Button, ButtonLink } from "@/components/ui";
 import { isMobile, isStandalone } from "@/lib/platform";

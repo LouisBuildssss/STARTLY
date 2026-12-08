@@ -6,11 +6,11 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useSession } from "@/components/AppShell";
-import { LauriveFace } from "@/components/LauriveFace";
+import { LaurelWreath } from "@/components/LaurelWreath";
 import { ErrorText } from "@/components/ui";
 import { startAlarmSound, startAlarmVibration, unlockAlarmSound, useAlarmSoundReady } from "@/lib/alarmSound";
 import { fetchTasksForDay, moveTaskToNextDay, updateTask } from "@/lib/data";
-import { isAlarming } from "@/lib/mood";
+import { isAlarming } from "@/lib/dayStatus";
 import { formatTime, todayKey } from "@/lib/time";
 import type { Task } from "@/lib/types";
 import { usePageData } from "@/lib/useOnForeground";
@@ -70,9 +70,8 @@ export function AlarmOverlay() {
     return () => window.removeEventListener("pointerdown", unlock);
   }, []);
 
-  const intervalMs = profile.nag_interval_minutes * 60_000;
   const alarming = tasks
-    .filter((task) => isAlarming(task, now, intervalMs))
+    .filter((task) => isAlarming(task, now))
     .sort((a, b) => a.scheduled_at.localeCompare(b.scheduled_at));
   // Alarm in den Einstellungen ausgeschaltet → kein Vollbild, kein Ton.
   const current = alarmEnabled ? (alarming[0] ?? null) : null;
@@ -128,8 +127,7 @@ export function AlarmOverlay() {
         <div className="flex flex-1 flex-col items-center justify-center gap-8 text-center">
           <div className="relative flex h-44 w-44 items-center justify-center">
             <span className="absolute inset-2 animate-ping rounded-full border-2 border-on-primary/30" />
-            {/* Je länger die Aufgabe liegt, desto saurer das Gesicht. */}
-            <LauriveFace mood={minutesLate >= 3 * profile.nag_interval_minutes ? "angry" : "sad"} className="relative h-40 w-40" />
+            <LaurelWreath className="relative h-40 w-40" />
           </div>
           <div className="space-y-3">
             <h2 id="alarm-title" className="font-display text-[46px] leading-[1.02] [overflow-wrap:anywhere]">

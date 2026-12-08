@@ -4,9 +4,9 @@ import { cleanupRateLimits, createAdminClient } from "@/lib/supabase/admin";
 import { t } from "@/messages/en";
 
 // Der "Wecker" auf dem Server: Supabase ruft diese Adresse jede Minute auf.
-// 1. Aufgaben: Zur Uhrzeit kommt eine normale Erinnerung. Ist die Aufgabe nach dem
-//    eingestellten Abstand (Standard 10 Min) noch offen, kommt ein ALARM, der mehrmals
-//    hintereinander klingelt – und danach wieder nach jedem Abstand, bis zum Maximum.
+// 1. Aufgaben: Zur Uhrzeit klingelt es 5-mal hintereinander. Ist die Aufgabe nach dem
+//    eingestellten Abstand (Standard 5 Min) noch offen, kommt ein ALARM, der wieder
+//    mehrmals klingelt – und danach nach jedem Abstand, bis zum Maximum.
 //    Wer den Alarm in den Einstellungen ausgeschaltet hat, bekommt stattdessen leise Erinnerungen.
 // 2. Planungs-, Wochen-, Monats- und Rückblick-Mitteilungen nach Ortszeit
 // Geschützt mit einem geheimen Passwort (CRON_SECRET), damit nicht jeder sie auslösen kann.
@@ -40,16 +40,20 @@ function authorized(request: Request): boolean {
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-/** Erste Erinnerung (normal), danach Alarm – oder leises Nachhaken, wenn der Alarm aus ist. */
+/**
+ * Alarm an (Standard): schon zur Uhrzeit klingelt es mehrmals hintereinander, danach
+ * nach jedem Abstand wieder als ALARM. Alarm aus: je eine leise Erinnerung.
+ */
 function reminderPayload(r: DueReminder, minutesLate: number, interval: number, alarmOn: boolean): PushPayload {
   const actions = [
     { action: "done", title: t.push.actionDone },
     { action: "snooze", title: t.push.actionSnooze },
   ];
-  if (r.reminder_number <= 1) {
+  if (!alarmOn) {
+    const first = r.reminder_number <= 1;
     return {
-      title: t.push.first(r.title),
-      body: alarmOn ? t.push.firstBody(interval) : t.push.firstBodyGentle,
+      title: first ? t.push.first(r.title) : t.push.again(r.title),
+      body: first ? t.push.firstBodyGentle : t.push.againBody(minutesLate),
       url: `/today?task=${r.task_id}`,
       tag: `task-${r.task_id}`,
       badge: r.open_today,
@@ -57,15 +61,16 @@ function reminderPayload(r: DueReminder, minutesLate: number, interval: number, 
       actions,
     };
   }
-  if (!alarmOn) {
+  if (r.reminder_number <= 1) {
     return {
-      title: t.push.again(r.title),
-      body: t.push.againBody(minutesLate),
-      url: `/today?task=${r.task_id}`,
-      tag: `task-${r.task_id}`,
+      title: t.push.first(r.title),
+      body: t.push.firstBody(interval),
+      url: `/today?alarm=${r.task_id}`,
+      tag: `alarm-${r.task_id}`,
       badge: r.open_today,
       taskId: r.task_id,
       actions,
+      alarm: true,
     };
   }
   const isLast = r.reminder_number >= r.nag_max;

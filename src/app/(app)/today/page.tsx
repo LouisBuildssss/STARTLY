@@ -8,11 +8,12 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { TASKS_CHANGED } from "@/components/AlarmOverlay";
 import { useSession } from "@/components/AppShell";
-import { LauriveFace } from "@/components/LauriveFace";
+import { BuddyAvatar } from "@/components/BuddyAvatar";
 import { TaskSheet } from "@/components/TaskSheet";
 import { Button, ButtonLink, Checkbox, Display, ErrorText, Icon, Sheet, Spinner, Toast, icons, inputBase } from "@/components/ui";
+import { fetchBuddyStats, type BuddyStats } from "@/lib/buddyStats";
 import { addTasks, fetchCurrentGoals, fetchTask, fetchTasksForDay, updateTask, type CurrentGoals } from "@/lib/data";
-import { faceState, type FaceState } from "@/lib/mood";
+import { dayStatus, type DayStatus } from "@/lib/dayStatus";
 import { setBadge } from "@/lib/platform";
 import { formatDayLong, formatTime, nextQuarterHour, timeValue, todayKey } from "@/lib/time";
 import type { Task } from "@/lib/types";
@@ -42,14 +43,16 @@ function Today() {
   const [toast, setToast] = useState<string | null>(null);
   const [day, setDay] = useState(() => todayKey(tz));
   const [now, setNow] = useState(() => Date.now());
+  const [buddy, setBuddy] = useState<BuddyStats | null>(null);
 
   const load = useCallback(async () => {
     const key = todayKey(tz);
     setDay(key);
     try {
-      const [list, current] = await Promise.all([fetchTasksForDay(key, tz), fetchCurrentGoals(tz)]);
+      const [list, current, stats] = await Promise.all([fetchTasksForDay(key, tz), fetchCurrentGoals(tz), fetchBuddyStats().catch(() => null)]);
       setTasks(list);
       setGoals(current);
+      setBuddy(stats);
       setNow(Date.now());
       setError(null);
       setBadge(list.filter((x) => x.status === "open").length);
@@ -67,7 +70,7 @@ function Today() {
     return () => window.removeEventListener(TASKS_CHANGED, onChanged);
   }, [load]);
 
-  // Uhr jede halbe Minute weiterdrehen, damit das Gesicht mit der Zeit reagiert.
+  // Uhr jede halbe Minute weiterdrehen, damit die Statuskarte mit der Zeit mitgeht.
   useEffect(() => {
     const tick = window.setInterval(() => setNow(Date.now()), 30_000);
     return () => window.clearInterval(tick);
@@ -130,7 +133,9 @@ function Today() {
         <Display className="text-[52px]">{t.nav.today}</Display>
       </header>
 
-      {tasks !== null && <FaceCard state={faceState(tasks, now, profile.nag_interval_minutes * 60_000)} tz={tz} onDone={toggle} />}
+      {tasks !== null && (
+        <StatusCard status={dayStatus(tasks, now, profile.nag_interval_minutes * 60_000)} buddy={buddy} tz={tz} onDone={toggle} />
+      )}
 
       <Link href="/goals" className="group block rounded-3xl border border-line bg-card px-5 py-4 transition-colors hover:border-ink-faint">
         {goals.week.length === 0 && !goals.month ? (
@@ -214,41 +219,44 @@ function Today() {
   );
 }
 
-/** Das Laurive-Gesicht mit einem kurzen Satz, wie es um den Tag steht. */
-function FaceCard({ state, tz, onDone }: { state: FaceState; tz: string; onDone: (task: Task) => void }) {
-  const { mood, task, minutesLate, doneCount, empty } = state;
-  const f = t.face;
+/** Der Buddy mit einem kurzen Satz, wie es um den Tag steht. */
+function StatusCard({ status, buddy, tz, onDone }: { status: DayStatus; buddy: BuddyStats | null; tz: string; onDone: (task: Task) => void }) {
+  const { kind, task, minutesLate, doneCount } = status;
+  const s = t.status;
   let title: string;
   let line: string;
-  if (empty) {
-    title = f.emptyTitle;
-    line = f.emptyLine;
-  } else if (mood === "proud" || !task) {
-    title = f.proudTitle;
-    line = f.proudLine;
-  } else if (mood === "worried") {
-    title = f.worriedTitle;
-    line = minutesLate >= 1 ? f.late(task.title, minutesLate) : f.dueNow(task.title);
-  } else if (mood === "sad" || mood === "angry") {
-    title = mood === "sad" ? f.sadTitle : f.angryTitle;
-    line = f.late(task.title, minutesLate);
+  if (kind === "empty") {
+    title = s.emptyTitle;
+    line = s.emptyLine;
+  } else if (kind === "allDone" || !task) {
+    title = s.allDoneTitle;
+    line = s.allDoneLine;
+  } else if (kind === "due") {
+    title = s.dueTitle;
+    line = minutesLate >= 1 ? s.late(task.title, minutesLate) : s.dueNow(task.title);
+  } else if (kind === "late" || kind === "veryLate") {
+    title = kind === "late" ? s.lateTitle : s.veryLateTitle;
+    line = s.late(task.title, minutesLate);
   } else {
-    title = mood === "happy" ? f.happyTitle : f.calmTitle;
-    const next = f.next(task.title, formatTime(task.scheduled_at, tz));
-    line = doneCount > 0 ? `${f.doneCount(doneCount)} · ${next}` : next;
+    title = doneCount > 0 ? s.progressTitle : s.onTrackTitle;
+    const next = s.next(task.title, formatTime(task.scheduled_at, tz));
+    line = doneCount > 0 ? `${s.doneCount(doneCount)} · ${next}` : next;
   }
-  const urgent = task && (mood === "worried" || mood === "sad" || mood === "angry");
+  const urgent = task && (kind === "due" || kind === "late" || kind === "veryLate");
+  const levels = buddy?.levels ?? { strength: 0, faith: 0, mind: 0 };
 
   return (
-    <section aria-live="polite" className="flex items-center gap-4 rounded-3xl border border-line bg-card px-4 py-4">
-      <LauriveFace mood={mood} className="h-16 w-16 shrink-0 text-primary" />
+    <section aria-live="polite" className="flex items-center gap-3 rounded-3xl border border-line bg-card py-3 pl-2 pr-4">
+      <Link href="/review" aria-label={t.status.openBuddy} className="shrink-0 rounded-2xl text-primary">
+        <BuddyAvatar compact levels={levels} className="h-[76px] w-[69px]" />
+      </Link>
       <div className="min-w-0 flex-1">
         <p className="font-display text-[22px] leading-tight">{title}</p>
         <p className="mt-0.5 text-[13px] text-ink-soft [overflow-wrap:anywhere]">{line}</p>
       </div>
       {urgent && (
         <Button size="sm" className="shrink-0" onClick={() => onDone(task)}>
-          {f.done}
+          {s.done}
         </Button>
       )}
     </section>

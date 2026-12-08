@@ -4,7 +4,9 @@
 
 import { useCallback, useState } from "react";
 import { useSession } from "@/components/AppShell";
+import { BuddyAvatar } from "@/components/BuddyAvatar";
 import { Button, ButtonLink, Card, Display, ErrorText, Icon, Spinner } from "@/components/ui";
+import { fetchBuddyStats, LEVEL_STEPS, missingForNext, TRAITS, type BuddyStats } from "@/lib/buddyStats";
 import { computeStreak, dayCounts, fetchDayStats, fetchTasksForDay, moveTaskToNextDay, updateTask, type DayStat } from "@/lib/data";
 import { setBadge } from "@/lib/platform";
 import { formatTime, lastDays, nowIn, todayKey, weekdayShort } from "@/lib/time";
@@ -18,17 +20,20 @@ export default function ReviewPage() {
   const [tasks, setTasks] = useState<Task[] | null>(null);
   const [stats, setStats] = useState<DayStat[]>([]);
   const [streak, setStreak] = useState(0);
+  const [buddy, setBuddy] = useState<BuddyStats | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     try {
-      const [today, history] = await Promise.all([
+      const [today, history, buddyStats] = await Promise.all([
         fetchTasksForDay(todayKey(tz), tz),
         fetchDayStats(lastDays(60, tz), tz),
+        fetchBuddyStats().catch(() => null),
       ]);
       setTasks(today);
       setStats(history.slice(-7));
       setStreak(computeStreak(history));
+      setBuddy(buddyStats);
       setBadge(today.filter((x) => x.status === "open").length);
       setError(null);
     } catch {
@@ -62,6 +67,8 @@ export default function ReviewPage() {
         <Spinner />
       ) : (
         <>
+          {buddy && <BuddyCard stats={buddy} />}
+
           <div className="grid grid-cols-2 gap-3">
             <Card>
               <p className="text-[13px] font-medium text-ink-faint">{t.review.streakTitle}</p>
@@ -154,5 +161,63 @@ export default function ReviewPage() {
         </>
       )}
     </div>
+  );
+}
+
+/** Der Buddy groß, darunter die drei Bereiche mit Stufe und Fortschritt. */
+function BuddyCard({ stats }: { stats: BuddyStats }) {
+  const b = t.buddy;
+  const { levels } = stats;
+  return (
+    <Card>
+      <div className="flex flex-col items-center text-center">
+        <BuddyAvatar
+          levels={levels}
+          title={b.label(levels.strength, levels.faith, levels.mind)}
+          className="h-56 w-[204px] text-primary"
+        />
+        <h2 className="mt-3 font-display text-[30px] leading-none">{b.title}</h2>
+        <p className="mt-1.5 text-[14px] text-ink-soft">{b.intro}</p>
+      </div>
+
+      <ul className="mt-6 space-y-5">
+        {TRAITS.map((trait) => {
+          const count = stats.counts[trait];
+          const level = levels[trait];
+          const missing = missingForNext(count);
+          const from = LEVEL_STEPS[level];
+          const to = missing === null ? from : LEVEL_STEPS[level + 1];
+          const progress = missing === null ? 1 : (count - from) / (to - from);
+          return (
+            <li key={trait}>
+              <div className="flex items-baseline justify-between gap-3">
+                <p className="text-[15px] font-medium">
+                  {b.traits[trait].name}
+                  <span className="ml-2 text-[13px] font-normal text-ink-faint">{b.level(level)}</span>
+                </p>
+                <p className="text-[13px] tabular-nums text-ink-soft">{b.count(count)}</p>
+              </div>
+              <div
+                className="mt-2 h-2 overflow-hidden rounded-full bg-subtle"
+                role="progressbar"
+                aria-label={b.traits[trait].name}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={Math.round(progress * 100)}
+              >
+                <div className="h-full rounded-full bg-primary" style={{ width: `${Math.max(progress * 100, 2)}%` }} />
+              </div>
+              <p className="mt-1.5 text-[12px] text-ink-faint">
+                {missing === null ? b.max : b.next(missing)} · {b.traits[trait].hint}
+              </p>
+            </li>
+          );
+        })}
+      </ul>
+
+      <p className="mt-6 border-t border-line-soft pt-4 text-[12px] leading-relaxed text-ink-faint">
+        {b.total(stats.total)} · {b.howItWorks}
+      </p>
+    </Card>
   );
 }

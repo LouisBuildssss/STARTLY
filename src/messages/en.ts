@@ -335,14 +335,14 @@ export const en = {
     reviewTime: "Evening review",
     timezone: "Time zone",
     alarm: "Alarm",
-    alarmSwitchHint: "Rings when a task is still open – full screen with the Laurive sound.",
+    alarmSwitchHint: "Rings when a task starts – full screen with the Laurive sound while the app is open.",
     hearAlarm: "Play alarm sound",
     stopAlarm: "Stop sound",
-    nagInterval: "Alarm after",
+    nagInterval: "Ring again after",
     nagIntervalGentle: "Remind again after",
     nagMax: "Reminders per task",
     alarmHint: (m: number) =>
-      `You get a notification when a task starts. Still open after ${m} min? An alarm goes off – and again every ${m} min.`,
+      `When a task starts, the alarm rings 5 times in a row. Still open? It rings again every ${m} min.`,
     gentleHint: (m: number) =>
       `You get a notification when a task starts – and a quiet reminder every ${m} min while it's still open.`,
     closedNote: "Laurive closed? The alarm comes as several notifications in a row, with your phone's notification sound.",
@@ -385,7 +385,7 @@ export const en = {
     // 1. Erinnerung, wenn die Aufgabe startet. Ist sie danach noch offen: ALARM
     // (klingelt mehrmals hintereinander) – und wieder nach jedem eingestellten Abstand.
     first: (x: string) => `Time to start: ${x}`,
-    firstBody: (minutes: number) => `Tick it off when you're done – or the alarm goes off in ${minutes} min.`,
+    firstBody: (minutes: number) => `Tick it off when you're done – otherwise it rings again in ${minutes} min.`,
     alarmTitle: (x: string) => `ALARM: ${x}`,
     alarmBody: (minutes: number) => `${minutes} min late. Open Laurive and stop the alarm.`,
     lastAlarmBody: (minutes: number) => `${minutes} min late. Last alarm for this task – do it now.`,
@@ -418,22 +418,40 @@ export const en = {
     soundOn: "Tap to turn on the alarm sound",
     more: (n: number) => (n === 1 ? "+1 more task waiting" : `+${n} more tasks waiting`),
   },
-  // Das Laurive-Gesicht auf "Today": Überschrift + kurze Zeile je nach Stimmung
-  face: {
+  // Statuskarte auf "Today": Überschrift + kurze Zeile, wie es um den Tag steht
+  status: {
     emptyTitle: "A fresh day.",
     emptyLine: "Add your first task above.",
-    proudTitle: "You've earned your laurels.",
-    proudLine: "Everything is done for today.",
-    calmTitle: "All on track.",
-    happyTitle: "Good progress.",
+    allDoneTitle: "You've earned your laurels.",
+    allDoneLine: "Everything is done for today.",
+    onTrackTitle: "All on track.",
+    progressTitle: "Good progress.",
     next: (title: string, time: string) => `Next: ${title} at ${time}`,
     doneCount: (n: number) => `${n} done`,
-    worriedTitle: "It's time.",
+    dueTitle: "It's time.",
     dueNow: (title: string) => `${title} is due now.`,
-    sadTitle: "Your laurels are wilting.",
-    angryTitle: "Seriously. Do it now.",
+    lateTitle: "Your laurels are wilting.",
+    veryLateTitle: "Seriously. Do it now.",
     late: (title: string, minutes: number) => `${title} is ${minutes} min late.`,
     done: "Done",
+    openBuddy: "Open your Buddy",
+  },
+  // Der Buddy: wächst mit den erledigten Aufgaben
+  buddy: {
+    title: "Your Buddy",
+    intro: "Your Buddy grows with what you get done.",
+    label: (strength: number, faith: number, mind: number) => `Your Buddy: strength ${strength}, faith ${faith}, mind ${mind}`,
+    traits: {
+      strength: { name: "Strength", hint: "Sport, gym, running …" },
+      faith: { name: "Faith", hint: "Bible, prayer, church …" },
+      mind: { name: "Mind", hint: "Reading, school, learning …" },
+    },
+    level: (n: number) => `Level ${n}`,
+    count: (n: number) => (n === 1 ? "1 task" : `${n} tasks`),
+    next: (n: number) => `${n} more to level up`,
+    max: "Highest level",
+    total: (n: number) => (n === 1 ? "1 task done in total" : `${n} tasks done in total`),
+    howItWorks: "Laurive spots the kind of task by words in its title – like “gym”, “Bible” or “homework”. This happens only on your phone.",
   },
 } as const;
 

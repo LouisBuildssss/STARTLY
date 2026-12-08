@@ -44,7 +44,7 @@ export function BottomNav() {
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={`flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-medium tracking-wide transition-colors ${
-                  active ? "text-ink" : "text-ink-faint hover:text-ink-soft"
+                  active ? "text-accent-ink" : "text-ink-faint hover:text-ink-soft"
                 }`}
               >
                 <svg viewBox="0 0 24 24" className="h-[22px] w-[22px]" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

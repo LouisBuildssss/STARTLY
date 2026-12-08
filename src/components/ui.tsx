@@ -9,7 +9,7 @@ type Variant = "primary" | "secondary" | "ghost" | "danger";
 type Size = "sm" | "md" | "lg" | "icon";
 
 const variants: Record<Variant, string> = {
-  primary: "bg-primary text-on-primary hover:bg-primary-hover disabled:opacity-40",
+  primary: "bg-accent text-on-accent hover:bg-accent-hover disabled:opacity-40",
   secondary: "bg-subtle text-ink hover:bg-line disabled:opacity-50",
   ghost: "text-ink-soft hover:text-ink hover:bg-subtle disabled:opacity-50",
   danger: "bg-danger text-card hover:opacity-90 disabled:opacity-40",
@@ -253,7 +253,7 @@ export function Switch({ checked, onChange, label, disabled }: { checked: boolea
       aria-label={label}
       disabled={disabled}
       onClick={() => onChange(!checked)}
-      className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors disabled:opacity-50 ${checked ? "bg-primary" : "bg-line"}`}
+      className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors disabled:opacity-50 ${checked ? "bg-accent" : "bg-line"}`}
     >
       <span
         className={`inline-block h-6 w-6 rounded-full bg-card shadow-sm transition-transform ${checked ? "translate-x-[22px]" : "translate-x-0.5"}`}

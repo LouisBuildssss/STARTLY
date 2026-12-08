@@ -1,9 +1,11 @@
 @import "tailwindcss";
 
 /*
-  Design-Bausteine von Laurive: "Mist Gray" + "Midnight Blue".
+  Design-Bausteine von Laurive: "Mist Gray" + "Midnight Blue" + Coral als Akzent.
   Alle Bildschirme benutzen nur diese Namen (z. B. bg-canvas, text-ink),
   nie direkte Farben. So ändert man das Aussehen der ganzen App an einer Stelle.
+  Coral nur sparsam (ca. 10 %): Hauptknöpfe, aktiver Tab, Schalter, Wichtiges, Buddy.
+  Text auf Coral ist Midnight Blue (weiß wäre zu schwach lesbar).
 */
 @theme {
   --font-sans: var(--font-inter);
@@ -19,7 +21,11 @@
   --color-ink-faint: #949db0; /* sehr leiser Text, erledigte Aufgaben */
   --color-primary: #14213d; /* Hauptknopf */
   --color-primary-hover: #22325a;
-  --color-on-primary: #f6f7f9; /* Text auf dem Hauptknopf */
+  --color-on-primary: #f6f7f9; /* Text auf midnight-blauen Flächen */
+  --color-accent: #f2785f; /* Coral: Hauptknöpfe, Schalter, Buddy */
+  --color-accent-hover: #ee6a4f;
+  --color-on-accent: #14213d; /* Text auf Coral */
+  --color-accent-ink: #b4432d; /* Coral als Schrift/Symbol auf hellem Grund (gut lesbar) */
   --color-tint: #dfe5ef; /* leicht blau getönte Fläche für Hinweise */
   --color-warn: #f1e8d8; /* Warnhinweis-Fläche */
   --color-warn-ink: #6b4e16;
@@ -41,6 +47,10 @@
     --color-primary: #e8ebef;
     --color-primary-hover: #ffffff;
     --color-on-primary: #14213d;
+    --color-accent: #ff8a70;
+    --color-accent-hover: #ff9c86;
+    --color-on-accent: #14213d;
+    --color-accent-ink: #ff9a82;
     --color-tint: #1a2642;
     --color-warn: #2f2715;
     --color-warn-ink: #e8d3a6;

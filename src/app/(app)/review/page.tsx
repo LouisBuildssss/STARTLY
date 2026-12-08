@@ -205,7 +205,7 @@ function BuddyCard({ stats }: { stats: BuddyStats }) {
                 aria-valuemax={100}
                 aria-valuenow={Math.round(progress * 100)}
               >
-                <div className="h-full rounded-full bg-primary" style={{ width: `${Math.max(progress * 100, 2)}%` }} />
+                <div className="h-full rounded-full bg-accent" style={{ width: `${Math.max(progress * 100, 2)}%` }} />
               </div>
               <p className="mt-1.5 text-[12px] text-ink-faint">
                 {missing === null ? b.max : b.next(missing)} · {b.traits[trait].hint}

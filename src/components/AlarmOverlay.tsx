@@ -159,7 +159,7 @@ export function AlarmOverlay() {
             type="button"
             disabled={busy}
             onClick={() => act(() => updateTask(task.id, { status: "done" }))}
-            className="flex h-16 w-full items-center justify-center rounded-full bg-card text-[17px] font-semibold text-ink transition-opacity disabled:opacity-60"
+            className="flex h-16 w-full items-center justify-center rounded-full bg-accent text-[17px] font-semibold text-on-accent transition-opacity disabled:opacity-60"
           >
             {t.alarm.done}
           </button>

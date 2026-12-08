@@ -169,11 +169,11 @@ function Today() {
         <Spinner />
       ) : tasks.length === 0 ? null : (
         <div className="space-y-6">
-          {open.length > 0 && <TaskList tasks={open} tz={tz} onToggle={toggle} onEdit={setEditing} />}
+          {open.length > 0 && <TaskList tasks={open} tz={tz} now={now} onToggle={toggle} onEdit={setEditing} />}
           {done.length > 0 && (
             <div>
               <h2 className="mb-2.5 px-1 text-[13px] font-medium text-ink-faint">{t.today.doneSection}</h2>
-              <TaskList tasks={done} tz={tz} onToggle={toggle} onEdit={setEditing} />
+              <TaskList tasks={done} tz={tz} now={now} onToggle={toggle} onEdit={setEditing} />
             </div>
           )}
         </div>
@@ -332,11 +332,13 @@ function QuickAdd({
 function TaskList({
   tasks,
   tz,
+  now,
   onToggle,
   onEdit,
 }: {
   tasks: Task[];
   tz: string;
+  now: number;
   onToggle: (task: Task) => void;
   onEdit: (task: Task) => void;
 }) {
@@ -344,11 +346,14 @@ function TaskList({
     <ul className="divide-y divide-line-soft overflow-hidden rounded-3xl border border-line bg-card">
       {tasks.map((task) => {
         const isDone = task.status === "done";
+        // Offen und Uhrzeit schon vorbei → Uhrzeit in Coral, damit man es sofort sieht.
+        const isLate = !isDone && new Date(task.scheduled_at).getTime() <= now;
+        const timeColor = isDone ? "text-ink-faint" : isLate ? "font-semibold text-accent-ink" : "font-medium text-ink";
         return (
           <li key={task.id} className="flex items-center gap-4 px-5 py-4">
             <Checkbox checked={isDone} onChange={() => onToggle(task)} label={isDone ? t.today.markOpen : t.today.markDone} />
             <button className="flex min-w-0 flex-1 items-baseline gap-4 text-left" onClick={() => onEdit(task)}>
-              <span className={`w-14 shrink-0 text-[13px] tabular-nums ${isDone ? "text-ink-faint" : "font-medium text-ink"}`}>
+              <span className={`w-14 shrink-0 text-[13px] tabular-nums ${timeColor}`}>
                 {formatTime(task.scheduled_at, tz)}
               </span>
               <span className={`truncate text-[15px] ${isDone ? "text-ink-faint line-through" : ""}`}>{task.title}</span>

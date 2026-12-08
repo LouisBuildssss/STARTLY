@@ -220,7 +220,7 @@ export default function SettingsPage() {
         <Card className="space-y-3">
           {push === "on" && (
             <p className="flex items-center gap-2.5 text-[15px]">
-              <span className="h-2 w-2 rounded-full bg-primary" aria-hidden="true" />
+              <span className="h-2 w-2 rounded-full bg-accent" aria-hidden="true" />
               {t.notify.on}
             </p>
           )}

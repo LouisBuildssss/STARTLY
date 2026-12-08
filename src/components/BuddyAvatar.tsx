@@ -8,6 +8,7 @@ import type { Trait } from "@/lib/buddyStats";
 
 const CX = 100;
 const SKIN = "var(--color-card)";
+const SHIRT = "var(--color-accent)";
 
 type Levels = Record<Trait, number>;
 
@@ -125,9 +126,9 @@ export function BuddyAvatar({ levels, className = "h-20 w-[73px]", compact = fal
       )}
       <path d={`M${CX - nw} 84 L${CX - nw - 1} 114 L${CX + nw + 1} 114 L${CX + nw} 84 Z`} fill={SKIN} />
 
-      {/* Hemd (erst deckend, damit Hals und Arme nicht durchscheinen, dann leicht getönt) */}
+      {/* Hemd in Coral (erst deckend, damit Hals und Arme nicht durchscheinen) */}
       <path d={shirt} fill={SKIN} stroke="none" />
-      <path d={shirt} fill="currentColor" fillOpacity={0.12} />
+      <path d={shirt} fill={SHIRT} fillOpacity={0.7} />
       {!compact && <path d={`M${CX - nw - 5} 106.5 Q${CX} 127 ${CX + nw + 5} 106.5`} strokeWidth={thin} strokeOpacity={0.45} />}
 
       {/* Kraft: Brustmuskeln */}

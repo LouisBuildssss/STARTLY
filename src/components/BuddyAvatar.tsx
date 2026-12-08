@@ -1,18 +1,44 @@
-// Der Buddy: eine schlichte, edle Figur (Brustbild), die mit den erledigten Aufgaben wächst.
+// Der Buddy: eine schlichte, edle Figur (Brustbild) im Coral-Poloshirt, die mit den
+// erledigten Aufgaben wächst.
 // - Kraft (Sport): breitere Schultern, kräftigerer Hals und Arme, Brustmuskeln
 // - Glaube (Bibel, Gebet): Kreuz-Kette, dann eine Bibel, ganz oben ein Lichtschein
 // - Wissen (Lesen, Schule): Stift in der Brusttasche, Brille, Bücherstapel, Doktorhut
+// Er atmet und blinzelt; wenn "cheer" hochzählt, springt er kurz und es sprühen Funken
+// (Bewegungen stehen in globals.css und sind aus, wenn das Handy "Bewegung reduzieren" will).
 // Farbe kommt von außen (currentColor); Haut/Papier in der Kartenfarbe.
 
+import type { CSSProperties } from "react";
 import type { Trait } from "@/lib/buddyStats";
 
 const CX = 100;
 const SKIN = "var(--color-card)";
 const SHIRT = "var(--color-accent)";
 
+// Lorbeer-Logo auf der linken Brust: Mitte und Blätter des linken Zweigs [dx, dy, Winkel]
+const EX = CX - 27;
+const EY = 136;
+const LEAVES: [number, number, number][] = [
+  [4.6, 6.2, -165],
+  [8.2, 1.6, -120],
+  [7.9, -3.8, -80],
+];
+
 type Levels = Record<Trait, number>;
 
-export function BuddyAvatar({ levels, className = "h-20 w-[73px]", compact = false, title }: { levels: Levels; className?: string; compact?: boolean; title?: string }) {
+export function BuddyAvatar({
+  levels,
+  className = "h-20 w-[73px]",
+  compact = false,
+  title,
+  cheer = 0,
+}: {
+  levels: Levels;
+  className?: string;
+  compact?: boolean;
+  title?: string;
+  /** Jedes Hochzählen lässt den Buddy einmal jubeln (0 = nie). */
+  cheer?: number;
+}) {
   const s = levels.strength;
   const f = levels.faith;
   const m = levels.mind;
@@ -78,6 +104,33 @@ export function BuddyAvatar({ levels, className = "h-20 w-[73px]", compact = fal
     ].join(" ");
   };
 
+  // Polo-Kragen: zwei Spitzen, die den offenen Ausschnitt (V) einrahmen
+  const collar = (k: 1 | -1) => {
+    const x = (dx: number) => (CX + k * dx).toFixed(1);
+    return [
+      `M${x(nw + 0.5)} 98.5`,
+      `Q${x(nw + 9)} 99 ${x(nw + 17)} 107`,
+      `L${x(7)} 128`,
+      `L${x(0.8)} 113`,
+      "Z",
+    ].join(" ");
+  };
+
+  // Funken beim Jubeln: kurze Coral-Striche, die vom Kopf nach außen fliegen
+  const sparks = Array.from({ length: 10 }, (_, i) => {
+    const a = (-90 + (i - 4.5) * 24) * (Math.PI / 180);
+    const r1 = 44;
+    const r2 = 52;
+    const fly = 12;
+    return {
+      x1: CX + Math.cos(a) * r1,
+      y1: 62 + Math.sin(a) * r1,
+      x2: CX + Math.cos(a) * r2,
+      y2: 62 + Math.sin(a) * r2,
+      style: { "--dx": `${(Math.cos(a) * fly).toFixed(1)}px`, "--dy": `${(Math.sin(a) * fly).toFixed(1)}px`, animationDelay: `${(i % 3) * 40}ms` } as CSSProperties,
+    };
+  });
+
   const pendantY = 123;
   const cross = f >= 2 ? 7.5 : 5;
 
@@ -94,6 +147,9 @@ export function BuddyAvatar({ levels, className = "h-20 w-[73px]", compact = fal
       aria-label={title}
       aria-hidden={title ? undefined : true}
     >
+      {/* key: bei jedem Jubeln neu einhängen, damit die Sprung-Bewegung von vorn startet */}
+      <g key={cheer} className={cheer ? "buddy-cheer" : undefined}>
+      <g className="buddy-breathe">
       {/* Glaube 4: Lichtschein hinter dem Kopf */}
       {f >= 4 && (
         <g>
@@ -126,17 +182,52 @@ export function BuddyAvatar({ levels, className = "h-20 w-[73px]", compact = fal
       )}
       <path d={`M${CX - nw} 84 L${CX - nw - 1} 114 L${CX + nw + 1} 114 L${CX + nw} 84 Z`} fill={SKIN} />
 
-      {/* Hemd in Coral (erst deckend, damit Hals und Arme nicht durchscheinen) */}
+      {/* Poloshirt in Coral (erst deckend, damit Hals und Arme nicht durchscheinen) */}
       <path d={shirt} fill={SKIN} stroke="none" />
       <path d={shirt} fill={SHIRT} fillOpacity={0.7} />
-      {!compact && <path d={`M${CX - nw - 5} 106.5 Q${CX} 127 ${CX + nw + 5} 106.5`} strokeWidth={thin} strokeOpacity={0.45} />}
 
-      {/* Kraft: Brustmuskeln */}
+      {/* Polo-Details: Rippbündchen an den Ärmeln, Knopfleiste, kleines Lorbeer-Logo */}
+      {!compact && (
+        <g strokeWidth={thin} strokeOpacity={0.45}>
+          <path d={`M${CX - sw - bulge * 0.3 + 0.6} ${hemY - 6} L${CX - sw + aw + 1} ${hemY - 6}`} />
+          <path d={`M${CX + sw + bulge * 0.3 - 0.6} ${hemY - 6} L${CX + sw - aw - 1} ${hemY - 6}`} />
+        </g>
+      )}
+      {!compact && (
+        <g>
+          <path d={`M${CX - 4.5} 116 L${CX - 4.5} 146 L${CX + 4.5} 146 L${CX + 4.5} 116`} strokeWidth={thin} strokeOpacity={0.55} />
+          <g stroke="none" fill="currentColor" fillOpacity={0.75}>
+            <circle cx={CX} cy={131} r={1.7} />
+            <circle cx={CX} cy={140} r={1.7} />
+          </g>
+          {/* Lorbeer-Logo: zwei kleine Zweige mit je drei Blättern (wie gestickt) */}
+          <g opacity={0.8}>
+            {([-1, 1] as const).map((k) => (
+              <g key={k}>
+                <path d={`M${EX + k * 1.2} ${EY + 7.5} Q${EX + k * 9} ${EY + 5.5} ${EX + k * 6.8} ${EY - 5.5}`} strokeWidth={1.1} />
+                {LEAVES.map(([dx, dy, deg], i) => (
+                  <ellipse
+                    key={i}
+                    cx={EX + k * dx}
+                    cy={EY + dy}
+                    rx={2.9}
+                    ry={1.25}
+                    transform={`rotate(${k === -1 ? deg : 180 - deg} ${EX + k * dx} ${EY + dy})`}
+                    fill="currentColor"
+                    stroke="none"
+                  />
+                ))}
+              </g>
+            ))}
+          </g>
+        </g>
+      )}
+
+      {/* Kraft: Brustmuskeln (je stärker, desto deutlicher) */}
       {s >= 2 && (
-        <g strokeWidth={thin} strokeOpacity={0.5}>
-          <path d={`M${CX - 3} ${146 + s} Q${CX - sw * 0.42} ${156 + s} ${CX - sw + aw + 7} ${145}`} />
-          <path d={`M${CX + 3} ${146 + s} Q${CX + sw * 0.42} ${156 + s} ${CX + sw - aw - 7} ${145}`} />
-          {s >= 3 && <path d={`M${CX} 130 L${CX} ${146 + s}`} />}
+        <g strokeWidth={thin} strokeOpacity={s >= 3 ? 0.7 : 0.5}>
+          <path d={`M${CX - 6} ${146 + s} Q${CX - sw * 0.42} ${156 + s} ${CX - sw + aw + 7} ${145}`} />
+          <path d={`M${CX + 6} ${146 + s} Q${CX + sw * 0.42} ${156 + s} ${CX + sw - aw - 7} ${145}`} />
         </g>
       )}
 
@@ -148,10 +239,22 @@ export function BuddyAvatar({ levels, className = "h-20 w-[73px]", compact = fal
         </g>
       )}
 
-      {/* Glaube 1–2: Kette mit Kreuz */}
+      {/* Polo-Kragen (über Knopfleiste und Hemd) */}
+      {([-1, 1] as const).map((k) => (
+        <g key={k}>
+          <path d={collar(k)} fill={SKIN} stroke="none" />
+          <path d={collar(k)} fill={SHIRT} fillOpacity={0.85} strokeWidth={compact ? main : thin + 0.3} />
+        </g>
+      ))}
+
+      {/* Glaube 1–2: Kette mit Kreuz (Kreuz mit hellem Rand, damit es sich von der Knopfleiste abhebt) */}
       {f >= 1 && (
         <g>
-          <path d={`M${CX - nw + 1} 106 Q${CX} 140 ${CX + nw - 1} 106`} strokeWidth={compact ? 1.6 : 1} strokeOpacity={0.8} />
+          <path d={`M${CX - nw * 0.45} 107 Q${CX} 139 ${CX + nw * 0.45} 107`} strokeWidth={compact ? 1.6 : 1} strokeOpacity={0.8} />
+          <g stroke={SKIN} strokeWidth={main + 2.5}>
+            <line x1={CX} y1={pendantY} x2={CX} y2={pendantY + cross * 1.6} />
+            <line x1={CX - cross / 2} y1={pendantY + cross * 0.5} x2={CX + cross / 2} y2={pendantY + cross * 0.5} />
+          </g>
           <line x1={CX} y1={pendantY} x2={CX} y2={pendantY + cross * 1.6} strokeWidth={main} />
           <line x1={CX - cross / 2} y1={pendantY + cross * 0.5} x2={CX + cross / 2} y2={pendantY + cross * 0.5} strokeWidth={main} />
         </g>
@@ -166,7 +269,7 @@ export function BuddyAvatar({ levels, className = "h-20 w-[73px]", compact = fal
         fill="currentColor"
         fillOpacity={0.9}
       />
-      <g stroke="none" fill="currentColor">
+      <g stroke="none" fill="currentColor" className="buddy-blink">
         <circle cx={CX - 9} cy={66} r={compact ? 2.4 : 1.9} />
         <circle cx={CX + 9} cy={66} r={compact ? 2.4 : 1.9} />
       </g>
@@ -222,6 +325,17 @@ export function BuddyAvatar({ levels, className = "h-20 w-[73px]", compact = fal
             <line x1={6} y1={18.5} x2={40} y2={18.5} />
             <line x1={12} y1={6} x2={42} y2={6} />
           </g>
+        </g>
+      )}
+      </g>
+      </g>
+
+      {/* Jubel-Funken (unsichtbar, solange nicht gejubelt wird) */}
+      {cheer > 0 && (
+        <g key={`sparks-${cheer}`} stroke={SHIRT} strokeWidth={compact ? 4 : 2.6}>
+          {sparks.map((p, i) => (
+            <line key={i} x1={p.x1} y1={p.y1} x2={p.x2} y2={p.y2} className="buddy-spark" style={p.style} />
+          ))}
         </g>
       )}
     </svg>

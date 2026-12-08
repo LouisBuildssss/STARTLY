@@ -74,6 +74,83 @@ button:not(:disabled),
   cursor: pointer;
 }
 
+/*
+  Buddy-Bewegungen: atmet ruhig, blinzelt ab und zu, springt beim Jubeln kurz hoch
+  und Funken fliegen. Alles aus, wenn am Handy "Bewegung reduzieren" an ist.
+*/
+.buddy-spark {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .buddy-breathe {
+    transform-box: view-box;
+    transform-origin: 50% 100%;
+    animation: buddy-breathe 4.8s ease-in-out infinite;
+  }
+  .buddy-blink {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: buddy-blink 5.5s infinite;
+  }
+  .buddy-cheer {
+    animation: buddy-cheer 0.9s cubic-bezier(0.3, 0.7, 0.4, 1);
+  }
+  .buddy-spark {
+    animation: buddy-spark 0.9s ease-out forwards;
+  }
+}
+@keyframes buddy-breathe {
+  0%,
+  100% {
+    transform: scale(1, 1);
+  }
+  50% {
+    transform: scale(1.008, 1.016);
+  }
+}
+@keyframes buddy-blink {
+  0%,
+  92%,
+  100% {
+    transform: scaleY(1);
+  }
+  94% {
+    transform: scaleY(0.1);
+  }
+}
+@keyframes buddy-cheer {
+  0% {
+    transform: translateY(0);
+  }
+  30% {
+    transform: translateY(-14px);
+  }
+  55% {
+    transform: translateY(0);
+  }
+  72% {
+    transform: translateY(-5px);
+  }
+  100% {
+    transform: translateY(0);
+  }
+}
+@keyframes buddy-spark {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.4);
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--dx), var(--dy)) scale(1);
+  }
+}
+
 /* Native Eingabefelder (Uhrzeit, Auswahl) an die Farben anpassen. */
 input,
 select,

@@ -44,6 +44,7 @@ function Today() {
   const [day, setDay] = useState(() => todayKey(tz));
   const [now, setNow] = useState(() => Date.now());
   const [buddy, setBuddy] = useState<BuddyStats | null>(null);
+  const [cheer, setCheer] = useState(0); // zählt hoch, wenn etwas erledigt wird → Buddy jubelt
 
   const load = useCallback(async () => {
     const key = todayKey(tz);
@@ -91,6 +92,7 @@ function Today() {
 
   async function toggle(task: Task) {
     const status = task.status === "done" ? "open" : "done";
+    if (status === "done") setCheer((c) => c + 1);
     setTasks((list) => list?.map((x) => (x.id === task.id ? { ...x, status } : x)) ?? null);
     try {
       await updateTask(task.id, { status });
@@ -105,6 +107,7 @@ function Today() {
     if (!focus || focus === "missing") return;
     try {
       if (action === "done") {
+        setCheer((c) => c + 1);
         await updateTask(focus.id, { status: "done" });
       } else {
         const res = await fetch("/api/tasks/action", {
@@ -134,7 +137,7 @@ function Today() {
       </header>
 
       {tasks !== null && (
-        <StatusCard status={dayStatus(tasks, now, profile.nag_interval_minutes * 60_000)} buddy={buddy} tz={tz} onDone={toggle} />
+        <StatusCard status={dayStatus(tasks, now, profile.nag_interval_minutes * 60_000)} buddy={buddy} cheer={cheer} tz={tz} onDone={toggle} />
       )}
 
       <Link href="/goals" className="group block rounded-3xl border border-line bg-card px-5 py-4 transition-colors hover:border-ink-faint">
@@ -220,7 +223,19 @@ function Today() {
 }
 
 /** Der Buddy mit einem kurzen Satz, wie es um den Tag steht. */
-function StatusCard({ status, buddy, tz, onDone }: { status: DayStatus; buddy: BuddyStats | null; tz: string; onDone: (task: Task) => void }) {
+function StatusCard({
+  status,
+  buddy,
+  cheer,
+  tz,
+  onDone,
+}: {
+  status: DayStatus;
+  buddy: BuddyStats | null;
+  cheer: number;
+  tz: string;
+  onDone: (task: Task) => void;
+}) {
   const { kind, task, minutesLate, doneCount } = status;
   const s = t.status;
   let title: string;
@@ -248,7 +263,7 @@ function StatusCard({ status, buddy, tz, onDone }: { status: DayStatus; buddy: B
   return (
     <section aria-live="polite" className="flex items-center gap-3 rounded-3xl border border-line bg-card py-3 pl-2 pr-4">
       <Link href="/review" aria-label={t.status.openBuddy} className="shrink-0 rounded-2xl text-primary">
-        <BuddyAvatar compact levels={levels} className="h-[76px] w-[69px]" />
+        <BuddyAvatar compact levels={levels} cheer={cheer} className="h-[76px] w-[69px]" />
       </Link>
       <div className="min-w-0 flex-1">
         <p className="font-display text-[22px] leading-tight">{title}</p>

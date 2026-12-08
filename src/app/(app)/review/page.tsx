@@ -168,14 +168,18 @@ export default function ReviewPage() {
 function BuddyCard({ stats }: { stats: BuddyStats }) {
   const b = t.buddy;
   const { levels } = stats;
+  const [cheer, setCheer] = useState(0); // antippen → Buddy jubelt
   return (
     <Card>
       <div className="flex flex-col items-center text-center">
-        <BuddyAvatar
-          levels={levels}
-          title={b.label(levels.strength, levels.faith, levels.mind)}
-          className="h-56 w-[204px] text-primary"
-        />
+        <button type="button" onClick={() => setCheer((c) => c + 1)} className="rounded-3xl text-primary">
+          <BuddyAvatar
+            levels={levels}
+            cheer={cheer}
+            title={b.label(levels.strength, levels.faith, levels.mind)}
+            className="h-56 w-[204px]"
+          />
+        </button>
         <h2 className="mt-3 font-display text-[30px] leading-none">{b.title}</h2>
         <p className="mt-1.5 text-[14px] text-ink-soft">{b.intro}</p>
       </div>

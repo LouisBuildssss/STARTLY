@@ -2,26 +2,29 @@
 // Laurive an Wörtern im Titel (deutsch + englisch), z. B. "Gym" → Kraft, "Bibel" → Glaube,
 // "Hausaufgaben" → Wissen. Das passiert nur hier auf dem Gerät – es wird nichts
 // zusätzlich gespeichert (wichtig, weil Glaube eine besonders geschützte Angabe ist).
-
-import { createClient } from "@/lib/supabase/client";
+// Absichtlich ohne Imports, damit man die Erkennung direkt mit Node testen kann
+// (Laden aus der Datenbank: fetchBuddyStats in data.ts).
 
 export type Trait = "strength" | "faith" | "mind";
 export const TRAITS: Trait[] = ["strength", "faith", "mind"];
 
 // Reihenfolge = Vorrang: "Bibel lesen" zählt als Glaube, nicht als Lesen.
+// Ganz hinten "schwache" Sport-Wörter: "Training" allein ist Sport,
+// "Vokabeltraining" aber Wissen (weil "Vokabel" vorher schon passt).
 const PATTERNS: [Trait, RegExp][] = [
   [
     "faith",
-    /bibel|bible|\bbet(e|en)\b|gebet|\bpray|kirche|church|gottesdienst|andacht|devotion|jesus|\bgott\b|\bgod\b|worship|lobpreis|psalm|predigt|sermon|konfi|stille zeit|quiet time|jugendkreis|gemeinde/i,
+    /bibel|bible|testament|\bbet(e|en)\b|gebet|\bpray|kirche|church|gottesdienst|andacht|devotion|jesus|\bgott\b|\bgod\b|worship|lobpreis|psalm|predigt|sermon|konfi\b|konfirm|firmung|stille zeit|quiet time|jugendkreis|hauskreis|bibelkreis|jungschar|gemeinde|rosenkranz/i,
   ],
   [
     "strength",
-    /sport|\bgym|fitness|training|trainier|workout|\brun\b|running|\blauf|joggen|jogging|liegest|push-?ups?|sit-?ups?|klimmz|pull-?ups?|squat|kniebeuge|plank|fu(ß|ss)ball|football|soccer|basketball|tennis|handball|volleyball|hockey|schwimm|\bswim|radfahren|rad fahren|cycling|\bbike|yoga|stretch|dehnen|kraft|hantel|boxen|boxing|kampfsport|karate|judo|\btanz|\bdance|wandern|\bhike|cardio|bauchmuskel|muskel/i,
+    /(?<!tran|pas)sport|\bgym(?!nas)|fitness|workout|work out|ausdauer|cardio|\bhiit\b|crossfit|\bruns?\b|running|\blauf|\bjogg|sprint|marathon|triathlon|leichtathletik|athletics|seil ?spring|spring ?seil|jump ?rop|skipping|hampelm|jumping ?jacks?|burpee|liegest|push-?ups?|sit-?ups?|crunches|klimmz|pull-?ups?|squat|kniebeuge|ausfallschritt|lunges?\b|plank|\bdips\b|bankdr|bench ?press|deadlift|kreuzheben|\bcurls?\b|hantel|dumbbell|kettlebell|gewichte|weights|\blift(ing)?\b|\bkraft|muskel|\babs\b|fu(ß|ss)ball|football|soccer|\bkicken|basketball|tennis|badminton|ping ?pong|handball|volleyball|hockey|baseball|rugby|\bgolf|schwimm|\bswim|radfahren|rad fahren|fahrrad|cycling|\bbike|\bbiking|rudern|rowing|klettern|bouldern|climb|skate|\bski\b|skifahr|skiing|snowboard|surfen|\bsurf\b|\breiten\b|riding|turnen|gymnastik|trampolin|yoga|pilates|stretch|dehnen|\bboxen|boxing|kickbox|kampfsport|martial arts|karate|judo|taekwondo|\bringen\b|wrestling|fechten|fencing|\btanz|\bdanc|wandern|\bhik(e|ing)|spazier|\bwalk/i,
   ],
   [
     "mind",
-    /lesen|\bread|\bbuch|\bb(ü|u)cher|\bbook|schule|school|hausaufgab|hausi\b|homework|lernen|\blearn|study|studier|mathe|\bmath|vokabel|vocab|englisch|english|deutsch|franz(ö|o)sisch|french|spanisch|spanish|latein|latin|physik|physics|chemie|chemistry|\bbio\b|biologie|biology|geschichte|history|erdkunde|geograph|informatik|programmier|coding|\btest|klausur|\bexam|referat|pr(ä|a)sentation|presentation|essay|aufsatz|\bkurs|course|sprache|language|duolingo|podcast|nachhilfe|tutor|(?:^|\s)(?:ü|u)ben\b|(ü|u)bung/i,
+    /lesen|\bread|\bbuch\b|\bb(ü|u)cher|\bbooks?\b|zeitung|newspaper|schule|school|hausaufgab|hausi\b|homework|\blern|\blearn|study|studier|\buni\b|vorlesung|lecture|seminar|mathe|\bmath|vokabel|vocab|karteikart|flashcard|\banki\b|englisch|english|deutsch|franz(ö|o)sisch|french|spanisch|spanish|latein|latin|italienisch|italian|physik|physics|chemie|chemistry|\bbio\b|biologie|biology|geschichte|history|erdkunde|geograph|politik|wirtschaft|informatik|programmier|coding|\bcode\b|\btest|klausur|\bexam|abitur|\babi\b|referat|pr(ä|a)sentation|presentation|essay|aufsatz|hausarbeit|facharbeit|\bkurs|course|sprache|language|duolingo|podcast|nachhilfe|tutor|klavier|piano|gitarre|guitar|geige|violin|instrument|schach|chess|(?:^|\s)(?:ü|u)ben\b|(ü|u)bung/i,
   ],
+  ["strength", /training|trainier/i],
 ];
 
 /** Welche Art Aufgabe? (null = keine erkannt – zählt trotzdem bei "insgesamt") */
@@ -65,16 +68,4 @@ export function computeBuddyStats(titles: string[]): BuddyStats {
     levels: { strength: levelFor(counts.strength), faith: levelFor(counts.faith), mind: levelFor(counts.mind) },
     total: titles.length,
   };
-}
-
-/** Titel aller erledigten Aufgaben (die neuesten 1000 – das reicht für alle Stufen). */
-export async function fetchBuddyStats(): Promise<BuddyStats> {
-  const { data, error } = await createClient()
-    .from("tasks")
-    .select("title")
-    .eq("status", "done")
-    .order("done_at", { ascending: false })
-    .limit(1000);
-  if (error) throw error;
-  return computeBuddyStats((data ?? []).map((row) => row.title as string));
 }

@@ -378,6 +378,8 @@ export const en = {
     reminders: "Reminders",
     planningTime: "Daily planning",
     reviewTime: "Evening review",
+    planningHint: "A reminder to plan your day (on Sundays your week).",
+    reviewHint: "Laurive asks how your day went. You tick off, move to tomorrow or drop what's still open.",
     timezone: "Time zone",
     alarm: "Alarm",
     alarmSwitchHint: "Rings when a task starts – full screen with the Laurive sound while the app is open.",

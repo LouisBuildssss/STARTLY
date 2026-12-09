@@ -205,6 +205,15 @@ export default function SettingsPage() {
               onBlur={(e) => e.target.value && e.target.value !== profile.review_time.slice(0, 5) && save({ review_time: e.target.value })}
             />
           </div>
+          {/* Was die beiden Uhrzeiten bedeuten (Louis wusste es nicht – andere dann auch nicht) */}
+          <div className="-mt-1 space-y-1 text-[13px] leading-relaxed text-ink-faint">
+            <p>
+              <span className="font-medium text-ink-soft">{t.settings.planningTime}:</span> {t.settings.planningHint}
+            </p>
+            <p>
+              <span className="font-medium text-ink-soft">{t.settings.reviewTime}:</span> {t.settings.reviewHint}
+            </p>
+          </div>
           <SelectField
             label={t.settings.timezone}
             value={profile.timezone}

@@ -104,8 +104,22 @@ export function SetupScreen({ aiEnabled }: { aiEnabled: boolean }) {
               <Display>{t.setup.timesTitle}</Display>
               <p className="text-[15px] leading-relaxed text-ink-soft">{t.setup.timesText}</p>
             </div>
-            <Field label={t.setup.planningTime} type="time" value={planning} onChange={(e) => setPlanning(e.target.value)} required />
-            <Field label={t.setup.reviewTime} type="time" value={review} onChange={(e) => setReview(e.target.value)} required />
+            <Field
+              label={t.setup.planningTime}
+              hint={t.settings.planningHint}
+              type="time"
+              value={planning}
+              onChange={(e) => setPlanning(e.target.value)}
+              required
+            />
+            <Field
+              label={t.setup.reviewTime}
+              hint={t.settings.reviewHint}
+              type="time"
+              value={review}
+              onChange={(e) => setReview(e.target.value)}
+              required
+            />
             <p className="text-[13px] text-ink-faint">{t.setup.timezone(profile.timezone)}</p>
             <ErrorText>{error}</ErrorText>
           </div>

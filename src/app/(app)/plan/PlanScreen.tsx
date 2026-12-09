@@ -6,7 +6,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "@/components/AppShell";
-import { Button, ErrorText, Icon, Notice, PageHeader, icons, inputBase } from "@/components/ui";
+import { AutoTextarea, Button, ErrorText, Icon, Notice, PageHeader, icons, inputBase } from "@/components/ui";
 import { addTasks, fetchCurrentGoals } from "@/lib/data";
 import { splitSpokenTasks } from "@/lib/spokenTask";
 import { nextQuarterHour, nowIn, shiftDateKey, timeValue, todayKey } from "@/lib/time";
@@ -187,14 +187,16 @@ export function PlanScreen({ aiEnabled }: { aiEnabled: boolean }) {
         <ul className="space-y-2">
           {drafts.map((d) => (
             <li key={d.key} className="rounded-3xl border border-line bg-card p-3">
-              <div className="flex gap-2">
-                <input
+              <div className="flex items-start gap-2">
+                <AutoTextarea
                   aria-label={t.plan.rowTitle}
                   value={d.title}
-                  onChange={(e) => updateDraft(d.key, { title: e.target.value })}
+                  onValue={(v) => updateDraft(d.key, { title: v })}
+                  onEnter={() => (document.activeElement as HTMLElement | null)?.blur()}
+                  enterKeyHint="done"
                   placeholder={t.plan.rowTitle}
                   maxLength={200}
-                  className={`${inputBase} h-11 min-w-0 flex-1 bg-canvas px-4`}
+                  className={`${inputBase} min-w-0 flex-1 bg-canvas px-4`}
                 />
                 <input
                   aria-label={t.today.timeLabel}

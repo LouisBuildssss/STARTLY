@@ -177,7 +177,7 @@ export function MonthCalendar({ tz, refreshKey }: { tz: string; refreshKey?: unk
                 <TaskStatusIcon status={task.status} />
                 <span className="w-14 shrink-0 text-[13px] tabular-nums text-ink-faint">{formatTime(task.scheduled_at, tz)}</span>
                 <span
-                  className={`min-w-0 flex-1 truncate text-[15px] ${task.status === "open" ? "" : "text-ink-faint"} ${
+                  className={`min-w-0 flex-1 text-[15px] [overflow-wrap:anywhere] ${task.status === "open" ? "" : "text-ink-faint"} ${
                     task.status === "dropped" ? "line-through" : ""
                   }`}
                 >

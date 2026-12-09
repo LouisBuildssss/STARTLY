@@ -3,7 +3,17 @@
 // damit alle Bildschirme gleich aussehen. Farben kommen aus globals.css.
 
 import Link from "next/link";
-import { useEffect, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ButtonHTMLAttributes,
+  type InputHTMLAttributes,
+  type ReactNode,
+  type RefObject,
+  type TextareaHTMLAttributes,
+} from "react";
 import { playTick, tapVibration } from "@/lib/alarmSound";
 
 type Variant = "primary" | "secondary" | "ghost" | "danger";
@@ -80,6 +90,65 @@ export function Field({
         <span className="mt-1.5 block text-[13px] text-ink-faint">{hint}</span>
       ) : null}
     </label>
+  );
+}
+
+/**
+ * Textfeld, das mit dem Text nach unten wächst – damit man lange Aufgaben ganz sieht.
+ * Enter macht keine neue Zeile, sondern ruft onEnter auf (z. B. Speichern).
+ * Grundgröße wie ein normales Feld (h-11): eine Zeile mit py-[10px] + leading-[22px] + Rand.
+ */
+export function AutoTextarea({
+  value,
+  onValue,
+  onEnter,
+  textareaRef,
+  className = "",
+  ...props
+}: Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, "value" | "onChange"> & {
+  value: string;
+  onValue: (value: string) => void;
+  onEnter?: () => void;
+  textareaRef?: RefObject<HTMLTextAreaElement | null>;
+}) {
+  const own = useRef<HTMLTextAreaElement>(null);
+  const ref = textareaRef ?? own;
+
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const fit = () => {
+      el.style.height = "auto";
+      // leer: eine Zeile (sonst würde ein umbrechender Platzhalter das Feld vergrößern)
+      if (el.value) el.style.height = `${el.scrollHeight + el.offsetHeight - el.clientHeight}px`;
+    };
+    fit();
+    // Wird das Feld breiter/schmaler (z. B. andere Anordnung), Höhe neu anpassen
+    let width = el.offsetWidth;
+    const ro = new ResizeObserver(() => {
+      if (el.offsetWidth === width) return;
+      width = el.offsetWidth;
+      fit();
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [value, ref]);
+
+  return (
+    <textarea
+      ref={ref}
+      rows={1}
+      value={value}
+      onChange={(e) => onValue(e.target.value.replace(/\s*\n\s*/g, " "))}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+          e.preventDefault();
+          onEnter?.();
+        }
+      }}
+      className={`block resize-none overflow-hidden py-[10px] leading-[22px] ${value ? "" : "whitespace-nowrap"} ${className}`}
+      {...props}
+    />
   );
 }
 

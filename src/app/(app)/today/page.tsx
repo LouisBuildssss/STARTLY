@@ -11,7 +11,7 @@ import { useSession } from "@/components/AppShell";
 import { BuddyAvatar } from "@/components/BuddyAvatar";
 import { detectLevelUp, LevelUpOverlay, type LevelUpEvent } from "@/components/LevelUp";
 import { TaskSheet } from "@/components/TaskSheet";
-import { Button, ButtonLink, Checkbox, Display, ErrorText, Icon, Sheet, Spinner, Toast, icons, inputBase } from "@/components/ui";
+import { AutoTextarea, Button, ButtonLink, Checkbox, Display, ErrorText, Icon, Sheet, Spinner, Toast, icons, inputBase } from "@/components/ui";
 import { playTick, tapVibration } from "@/lib/alarmSound";
 import type { BuddyStats } from "@/lib/buddyStats";
 import { addTasks, fetchBuddyStats, fetchCurrentGoals, fetchTask, fetchTasksForDay, updateTask, type CurrentGoals } from "@/lib/data";
@@ -392,8 +392,16 @@ function QuickAdd({
   const [time, setTime] = useState(() => nextQuarterHour(tz));
   const [tomorrow, setTomorrow] = useState(false);
   const [busy, setBusy] = useState(false);
-  const inputRef = useRef<HTMLInputElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+  const formRef = useRef<HTMLFormElement>(null);
   const isPast = !tomorrow && title.trim() !== "" && time < timeValue(new Date(), tz);
+
+  // Tippt man ins Feld (oder steht schon Text drin), bekommt der Text die volle Breite und
+  // Uhrzeit + "+" rutschen in eine zweite Zeile – so sieht man auch lange Aufgaben ganz.
+  // Zusammenklappen erst kurz nach dem Verlassen, damit ein Tipp auf Uhrzeit/Mikrofon
+  // nicht ins Leere geht, weil sich die Anordnung gerade ändert.
+  const [focused, setFocused] = useState(false);
+  const blurTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   /** Satz zerlegen; nur übernehmen, wenn eine Uhrzeit/"morgen" drin war (oder es gesprochen wurde). */
   function applySpoken(text: string, always: boolean) {
@@ -408,11 +416,7 @@ function QuickAdd({
   }
 
   const speech = useSpeech({
-    onPartial: (text) => {
-      setTitle(text);
-      // ans Ende scrollen, damit man die neuesten Wörter sieht
-      requestAnimationFrame(() => inputRef.current && (inputRef.current.scrollLeft = inputRef.current.scrollWidth));
-    },
+    onPartial: (text) => setTitle(text),
     onFinal: (text) => applySpoken(text, true),
   });
 
@@ -450,63 +454,89 @@ function QuickAdd({
           ? t.voice.keyboard
           : null;
 
+  const expanded = focused || title !== "" || tomorrow || speech.listening;
+
+  const timeAndAdd = (
+    <>
+      <input
+        type="time"
+        value={time}
+        onChange={(e) => setTime(e.target.value)}
+        aria-label={t.today.timeLabel}
+        className={`${inputBase} h-11 w-[100px] shrink-0 bg-canvas px-2.5 tabular-nums`}
+      />
+      <Button
+        type="submit"
+        variant={title.trim() ? "primary" : "secondary"}
+        disabled={busy || !title.trim()}
+        aria-label={t.today.quickAdd}
+        size="icon"
+      >
+        <Icon d="M12 5v14M5 12h14" />
+      </Button>
+    </>
+  );
+
   return (
-    <form onSubmit={submit} className="rounded-3xl border border-line bg-card p-3">
-      <div className="flex gap-2">
+    <form
+      ref={formRef}
+      onSubmit={submit}
+      onFocus={() => {
+        clearTimeout(blurTimer.current);
+        setFocused(true);
+      }}
+      onBlur={() => {
+        blurTimer.current = setTimeout(() => setFocused(false), 250);
+      }}
+      className="rounded-3xl border border-line bg-card p-3"
+    >
+      <div className={expanded ? "" : "flex gap-2"}>
         <div className="relative min-w-0 flex-1">
-          <input
-            ref={inputRef}
+          <AutoTextarea
+            textareaRef={inputRef}
             value={title}
-            onChange={(e) => {
-              setTitle(e.target.value);
+            onValue={(v) => {
+              setTitle(v);
               speech.clearProblem();
             }}
+            onEnter={() => formRef.current?.requestSubmit()}
             onBlur={() => title.trim() && !speech.listening && applySpoken(title, false)}
             placeholder={speech.listening ? t.voice.listening : t.today.quickAddPlaceholder}
             aria-label={t.today.titleLabel}
             maxLength={200}
-            className={`${inputBase} h-11 w-full bg-canvas pl-4 pr-11`}
+            enterKeyHint="done"
+            className={`${inputBase} w-full bg-canvas pl-4 pr-11`}
           />
           <button
             type="button"
             onClick={toggleMic}
             aria-label={speech.listening ? t.voice.stop : t.voice.start}
             aria-pressed={speech.listening}
-            className={`absolute right-1 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full transition-colors ${
+            className={`absolute right-1 top-1 flex h-9 w-9 items-center justify-center rounded-full transition-colors ${
               speech.listening ? "mic-live bg-accent text-on-accent" : "text-ink-soft hover:bg-subtle hover:text-ink"
             }`}
           >
             <Icon d={icons.mic} className="h-[18px] w-[18px]" />
           </button>
         </div>
-        <input
-          type="time"
-          value={time}
-          onChange={(e) => setTime(e.target.value)}
-          aria-label={t.today.timeLabel}
-          className={`${inputBase} h-11 w-[100px] shrink-0 bg-canvas px-2.5 tabular-nums`}
-        />
-        <Button
-          type="submit"
-          variant={title.trim() ? "primary" : "secondary"}
-          disabled={busy || !title.trim()}
-          aria-label={t.today.quickAdd}
-          size="icon"
-        >
-          <Icon d="M12 5v14M5 12h14" />
-        </Button>
+        {!expanded && timeAndAdd}
       </div>
-      {tomorrow && (
-        <div className="mt-2 flex px-1">
-          <button
-            type="button"
-            onClick={() => setTomorrow(false)}
-            aria-label={t.voice.backToToday}
-            className="flex h-7 items-center gap-1.5 rounded-full bg-tint px-3 text-[12px] font-medium text-ink"
-          >
-            {t.voice.tomorrow}
-            <Icon d="M6 6l12 12M18 6L6 18" className="h-3 w-3" />
-          </button>
+      {expanded && (
+        <div className="mt-2 flex items-center gap-2">
+          <div className="min-w-0 flex-1 pl-1">
+            {tomorrow && (
+              <button
+                type="button"
+                onClick={() => setTomorrow(false)}
+                aria-label={t.voice.backToToday}
+                className="flex h-7 items-center gap-1.5 rounded-full bg-tint px-3 text-[12px] font-medium text-ink"
+              >
+                {t.voice.tomorrow}
+                <Icon d="M6 6l12 12M18 6L6 18" className="h-3 w-3" />
+              </button>
+            )}
+          </div>
+          {timeAndAdd}
         </div>
       )}
       {isPast && <p className="mt-2 px-1 text-[12px] text-warn-ink">{t.plan.pastTime}</p>}
@@ -540,13 +570,13 @@ function TaskList({
         const isLate = !isDone && new Date(task.scheduled_at).getTime() <= now;
         const timeColor = isDone ? "text-ink-faint" : isLate ? "font-semibold text-accent-ink" : "font-medium text-ink";
         return (
-          <li key={task.id} className="flex items-center gap-4 px-5 py-4">
+          <li key={task.id} className="flex items-start gap-4 px-5 py-4">
             <Checkbox checked={isDone} onChange={() => onToggle(task)} label={isDone ? t.today.markOpen : t.today.markDone} />
             <button className="flex min-w-0 flex-1 items-baseline gap-4 text-left" onClick={() => onEdit(task)}>
               <span className={`w-14 shrink-0 text-[13px] tabular-nums ${timeColor}`}>
                 {formatTime(task.scheduled_at, tz)}
               </span>
-              <span className={`truncate text-[15px] ${isDone ? "text-ink-faint line-through" : ""}`}>{task.title}</span>
+              <span className={`min-w-0 text-[15px] [overflow-wrap:anywhere] ${isDone ? "text-ink-faint line-through" : ""}`}>{task.title}</span>
             </button>
           </li>
         );

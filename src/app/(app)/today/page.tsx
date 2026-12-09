@@ -171,7 +171,7 @@ function Today() {
         style={{ background: `linear-gradient(to bottom, var(--color-sky-${part}) 0%, var(--color-canvas) 100%)` }}
       />
       <header className="space-y-2">
-        <p className="text-[13px] font-medium text-ink-soft">{formatDayLong(day)}</p>
+        <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-accent-ink">{formatDayLong(day)}</p>
         <Display className={`text-[46px] [overflow-wrap:anywhere] ${greet ? "greet-in" : ""}`}>
           {t.greeting.line(t.greeting[part], displayName)}
         </Display>
@@ -200,13 +200,13 @@ function Today() {
           <dl className="space-y-1.5 text-[14px]">
             {goals.month && (
               <div className="flex items-baseline gap-3">
-                <dt className="w-[92px] shrink-0 text-[11px] font-medium uppercase tracking-[0.14em] text-ink-faint">{t.today.monthGoal}</dt>
+                <dt className="w-[92px] shrink-0 text-[11px] font-medium uppercase tracking-[0.14em] text-accent-ink">{t.today.monthGoal}</dt>
                 <dd className={`min-w-0 truncate font-display text-[18px] leading-tight ${goals.month.status === "done" ? "text-ink-faint line-through" : ""}`}>{goals.month.title}</dd>
               </div>
             )}
             {goals.week.length > 0 && (
               <div className="flex items-baseline gap-3">
-                <dt className="w-[92px] shrink-0 text-[11px] font-medium uppercase tracking-[0.14em] text-ink-faint">{t.today.weekGoal}</dt>
+                <dt className="w-[92px] shrink-0 text-[11px] font-medium uppercase tracking-[0.14em] text-accent-ink">{t.today.weekGoal}</dt>
                 <dd className="min-w-0 truncate font-display text-[18px] leading-tight">{(activeWeek.length > 0 ? activeWeek : goals.week).map((g) => g.title).join(" · ")}</dd>
               </div>
             )}
@@ -306,10 +306,10 @@ function StatusCard({
   const urgent = task && (kind === "due" || kind === "late" || kind === "veryLate");
 
   return (
-    <section aria-live="polite" className="flex items-center gap-3 rounded-3xl border border-line bg-card px-5 py-4">
+    <section aria-live="polite" className="flex items-center gap-3 rounded-3xl bg-stage px-5 py-4 text-on-stage">
       <div className="min-w-0 flex-1">
-        <p className="font-display text-[22px] leading-tight">{title}</p>
-        <p className="mt-0.5 text-[13px] text-ink-soft [overflow-wrap:anywhere]">{line}</p>
+        <p className="font-display text-[22px] leading-tight text-accent">{title}</p>
+        <p className="mt-0.5 text-[13px] text-on-stage/75 [overflow-wrap:anywhere]">{line}</p>
       </div>
       {urgent && (
         <Button
@@ -521,12 +521,12 @@ function TaskTable({
   onToggle: (task: Task) => void;
   onEdit: (task: Task) => void;
 }) {
-  const head = "py-3 text-[11px] font-medium uppercase tracking-[0.14em] text-ink-faint";
+  const head = "py-3 text-[11px] font-medium uppercase tracking-[0.14em] text-accent-ink";
   return (
     <div className="overflow-hidden rounded-3xl border border-line bg-card">
       <table className="w-full table-fixed border-collapse">
         <thead>
-          <tr className="border-b border-line">
+          <tr className="border-b border-accent-line">
             <th scope="col" className={`${head} w-[76px] pl-5 text-left`}>
               {t.today.colTime}
             </th>
@@ -541,9 +541,9 @@ function TaskTable({
         <tbody>
           {tasks.map((task) => {
             const isDone = task.status === "done";
-            // Offen und Uhrzeit schon vorbei → Uhrzeit in Coral, damit man es sofort sieht.
+            // Offen und Uhrzeit schon vorbei → Uhrzeit in Rot, damit man es sofort sieht.
             const isLate = !isDone && new Date(task.scheduled_at).getTime() <= now;
-            const timeColor = isDone ? "text-ink-faint" : isLate ? "text-accent-ink" : "text-ink";
+            const timeColor = isDone ? "text-ink-faint" : isLate ? "text-late" : "text-ink";
             return (
               <tr key={task.id} onClick={() => onEdit(task)} className="cursor-pointer border-t border-line-soft align-top first:border-t-0 hover:bg-subtle/60">
                 <td className={`py-3.5 pl-5 font-display text-[19px] leading-6 tabular-nums ${timeColor}`}>{formatTime(task.scheduled_at, tz)}</td>

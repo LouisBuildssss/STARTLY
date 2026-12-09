@@ -296,7 +296,7 @@ export function Toast({ message, onDone }: { message: string | null; onDone: () 
 }
 
 /**
- * Runder Haken zum Abhaken. Beim Abhaken: Haken zeichnet sich selbst, ein Coral-Ring
+ * Runder Haken zum Abhaken. Beim Abhaken: Haken zeichnet sich selbst, ein goldener Ring
  * pulsiert nach außen, dazu ein kurzes "Pling" und (Android) ein kurzes Vibrieren.
  */
 export function Checkbox({ checked, onChange, label }: { checked: boolean; onChange: () => void; label: string }) {
@@ -317,7 +317,7 @@ export function Checkbox({ checked, onChange, label }: { checked: boolean; onCha
       aria-label={label}
       onClick={click}
       className={`relative flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-[1.5px] transition-colors ${
-        checked ? "border-primary bg-primary text-on-primary" : "border-ink-faint hover:border-ink"
+        checked ? "border-accent bg-accent text-on-accent" : "border-ink-faint hover:border-ink"
       } ${checked && pop > 0 ? "check-pop" : ""}`}
     >
       {checked && pop > 0 && (

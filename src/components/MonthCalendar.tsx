@@ -1,7 +1,7 @@
 "use client";
 // Kalender-Übersicht: ein ganzer Monat auf einen Blick. Jeder Tag zeigt, wie er lief:
 // ausgefüllt = alles erledigt, Ring = mindestens die Hälfte, grau = weniger.
-// Kommende Tage mit Aufgaben haben einen Punkt, heute einen Coral-Ring.
+// Kommende Tage mit Aufgaben haben einen Punkt, heute einen goldenen Ring.
 // Tag antippen → Aufgaben dieses Tages.
 
 import { useEffect, useState } from "react";

@@ -1,11 +1,12 @@
 @import "tailwindcss";
 
 /*
-  Design-Bausteine von Laurive: "Mist Gray" + "Midnight Blue" + Coral als Akzent.
+  Design-Bausteine von Laurive: "Mist Gray" + "Midnight Blue" + Champagner-Gold als Akzent.
   Alle Bildschirme benutzen nur diese Namen (z. B. bg-canvas, text-ink),
   nie direkte Farben. So ändert man das Aussehen der ganzen App an einer Stelle.
-  Coral nur sparsam (ca. 10 %): Hauptknöpfe, aktiver Tab, Schalter, Wichtiges, Buddy.
-  Text auf Coral ist Midnight Blue (weiß wäre zu schwach lesbar).
+  Gold (seit 09.12.2026 statt Coral – wie der Lorbeer-Siegerkranz): Hauptknöpfe, aktiver Tab,
+  Schalter, Häkchen, Tabellenkopf. Text auf Gold ist Midnight Blue. Gold als Schrift auf hellem
+  Grund immer accent-ink (das helle Gold wäre dort zu schwach lesbar).
 */
 @theme {
   --font-sans: var(--font-inter);
@@ -22,10 +23,14 @@
   --color-primary: #14213d; /* Hauptknopf */
   --color-primary-hover: #22325a;
   --color-on-primary: #f6f7f9; /* Text auf midnight-blauen Flächen */
-  --color-accent: #f2785f; /* Coral: Hauptknöpfe, Schalter, Buddy */
-  --color-accent-hover: #ee6a4f;
-  --color-on-accent: #14213d; /* Text auf Coral */
-  --color-accent-ink: #b4432d; /* Coral als Schrift/Symbol auf hellem Grund (gut lesbar) */
+  --color-accent: #c9a45c; /* Champagner-Gold: Hauptknöpfe, Schalter, Häkchen */
+  --color-accent-hover: #bb944a;
+  --color-on-accent: #14213d; /* Text auf Gold */
+  --color-accent-ink: #7d5f24; /* Gold als Schrift/Symbol auf hellem Grund (gut lesbar) */
+  --color-accent-line: #dcc898; /* feine goldene Linie (Tabellenkopf) */
+  --color-stage: #14213d; /* dunkle Bühne (Statuskarte) – bleibt auch im dunklen Modus dunkel */
+  --color-on-stage: #e8ebef;
+  --color-late: #a8321f; /* verspätete Uhrzeit */
   --color-tint: #dfe5ef; /* leicht blau getönte Fläche für Hinweise */
   --color-warn: #f1e8d8; /* Warnhinweis-Fläche */
   --color-warn-ink: #6b4e16;
@@ -39,7 +44,7 @@
   hier werden nur im style-Attribut benutzt. Namen = Teil des Tages in today/page.tsx.
 */
 :root {
-  --color-sky-morning: #f6d6c9; /* Morgenrot */
+  --color-sky-morning: #efe2cb; /* Morgen (Champagner) */
   --color-sky-afternoon: #d5e1f0; /* Tag */
   --color-sky-evening: #e6d2dc; /* Abend */
   --color-sky-night: #ccd4e3; /* Nacht */
@@ -59,11 +64,15 @@
     --color-primary: #e8ebef;
     --color-primary-hover: #ffffff;
     --color-on-primary: #14213d;
-    --color-accent: #ff8a70;
-    --color-accent-hover: #ff9c86;
+    --color-accent: #d8b76f;
+    --color-accent-hover: #e4c482;
     --color-on-accent: #14213d;
-    --color-accent-ink: #ff9a82;
-    --color-sky-morning: #3a2431;
+    --color-accent-ink: #e2c486;
+    --color-accent-line: #4d4128;
+    --color-stage: #1b2847;
+    --color-on-stage: #e8ebef;
+    --color-late: #f0a090;
+    --color-sky-morning: #2e2a22;
     --color-sky-afternoon: #182a4c;
     --color-sky-evening: #2c2142;
     --color-sky-night: #101b36;
@@ -90,7 +99,7 @@ button:not(:disabled),
   cursor: pointer;
 }
 
-/* Abhaken: Haken zeichnet sich, Kreis federt, Coral-Ring pulsiert nach außen. */
+/* Abhaken: Haken zeichnet sich, Kreis federt, goldener Ring pulsiert nach außen. */
 .check-ring {
   opacity: 0;
 }
@@ -161,7 +170,7 @@ button:not(:disabled),
   }
 }
 
-/* Mikrofon hört zu: Coral-Ring pulsiert nach außen. */
+/* Mikrofon hört zu: goldener Ring pulsiert nach außen. */
 @media (prefers-reduced-motion: no-preference) {
   .mic-live {
     animation: mic-live 1.4s ease-out infinite;

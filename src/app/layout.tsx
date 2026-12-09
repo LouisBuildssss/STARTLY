@@ -4,7 +4,7 @@ import { InstallPromptListener } from "@/components/InstallPromptListener";
 import { t } from "@/messages/en";
 import "./globals.css";
 
-// Zwei Schriften: Inter für den normalen Text, Instrument Serif für große Überschriften.
+// Zwei Schriften: Inter für kleine Beschriftungen, Instrument Serif für Überschriften und Aufgaben.
 const inter = Inter({
   variable: "--font-inter",
   subsets: ["latin"],
@@ -13,6 +13,7 @@ const inter = Inter({
 const instrument = Instrument_Serif({
   variable: "--font-instrument",
   weight: "400",
+  style: ["normal", "italic"],
   subsets: ["latin"],
 });
 

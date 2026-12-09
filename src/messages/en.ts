@@ -189,7 +189,9 @@ export const en = {
     planHint: "Several tasks at once, or plan tomorrow",
     quickAddPlaceholder: "Add a task…",
     quickAdd: "Add task",
-    doneSection: "Done",
+    colTime: "Time",
+    colTask: "Task",
+    colDone: "Done",
     allDone: "Everything's done. Nice work.",
     markDone: "Mark as done",
     markOpen: "Mark as not done",
@@ -481,36 +483,6 @@ export const en = {
     veryLateTitle: "Seriously. Do it now.",
     late: (title: string, minutes: number) => `${title} is ${minutes} min late.`,
     done: "Done",
-    openBuddy: "Open your Buddy",
-  },
-  // Der Buddy: wächst mit den erledigten Aufgaben
-  buddy: {
-    title: "Your Buddy",
-    intro: "Your Buddy grows with what you get done.",
-    label: (strength: number, faith: number, mind: number) => `Your Buddy: strength ${strength}, faith ${faith}, mind ${mind}`,
-    traits: {
-      strength: { name: "Strength", hint: "Sport, gym, running …" },
-      faith: { name: "Faith", hint: "Bible, prayer, church …" },
-      mind: { name: "Mind", hint: "Reading, school, learning …" },
-    },
-    level: (n: number) => `Level ${n}`,
-    count: (n: number) => (n === 1 ? "1 task" : `${n} tasks`),
-    next: (n: number) => `${n} more to level up`,
-    max: "Highest level",
-    total: (n: number) => (n === 1 ? "1 task done in total" : `${n} tasks done in total`),
-    howItWorks: "Laurive spots the kind of task by words in its title – like “gym”, “Bible” or “homework”. This happens only on your phone.",
-    levelUp: {
-      label: "Level up",
-      title: (trait: string, level: number) => `${trait} · Level ${level}`,
-      /** Was bei welcher Stufe neu dazukommt (Index = Stufe). */
-      unlocks: {
-        strength: ["", "Stronger arms and shoulders", "Chest muscles", "Even broader shoulders", "Biceps – full power"],
-        faith: ["", "A cross necklace", "A bigger cross", "His own Bible", "A halo of light"],
-        mind: ["", "A pen in his pocket", "Glasses", "A stack of books", "A graduation cap"],
-      },
-      newLook: (thing: string) => `New: ${thing}`,
-      close: "Nice!",
-    },
   },
 } as const;
 

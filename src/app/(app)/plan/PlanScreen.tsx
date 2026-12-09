@@ -6,7 +6,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "@/components/AppShell";
-import { AutoTextarea, Button, ErrorText, Icon, Notice, PageHeader, icons, inputBase } from "@/components/ui";
+import { AutoTextarea, Button, ErrorText, Icon, Notice, PageHeader, icons, inputBase, taskInputBase } from "@/components/ui";
 import { addTasks, fetchCurrentGoals } from "@/lib/data";
 import { splitSpokenTasks } from "@/lib/spokenTask";
 import { nextQuarterHour, nowIn, shiftDateKey, timeValue, todayKey } from "@/lib/time";
@@ -196,7 +196,7 @@ export function PlanScreen({ aiEnabled }: { aiEnabled: boolean }) {
                   enterKeyHint="done"
                   placeholder={t.plan.rowTitle}
                   maxLength={200}
-                  className={`${inputBase} min-w-0 flex-1 bg-canvas px-4`}
+                  className={`${taskInputBase} min-w-0 flex-1 bg-canvas px-4`}
                 />
                 <input
                   aria-label={t.today.timeLabel}

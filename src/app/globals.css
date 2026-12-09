@@ -90,83 +90,6 @@ button:not(:disabled),
   cursor: pointer;
 }
 
-/*
-  Buddy-Bewegungen: atmet ruhig, blinzelt ab und zu, springt beim Jubeln kurz hoch
-  und Funken fliegen. Alles aus, wenn am Handy "Bewegung reduzieren" an ist.
-*/
-.buddy-spark {
-  opacity: 0;
-  transform-box: fill-box;
-  transform-origin: center;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .buddy-breathe {
-    transform-box: view-box;
-    transform-origin: 50% 100%;
-    animation: buddy-breathe 4.8s ease-in-out infinite;
-  }
-  .buddy-blink {
-    transform-box: fill-box;
-    transform-origin: center;
-    animation: buddy-blink 5.5s infinite;
-  }
-  .buddy-cheer {
-    animation: buddy-cheer 0.9s cubic-bezier(0.3, 0.7, 0.4, 1);
-  }
-  .buddy-spark {
-    animation: buddy-spark 0.9s ease-out forwards;
-  }
-}
-@keyframes buddy-breathe {
-  0%,
-  100% {
-    transform: scale(1, 1);
-  }
-  50% {
-    transform: scale(1.008, 1.016);
-  }
-}
-@keyframes buddy-blink {
-  0%,
-  92%,
-  100% {
-    transform: scaleY(1);
-  }
-  94% {
-    transform: scaleY(0.1);
-  }
-}
-@keyframes buddy-cheer {
-  0% {
-    transform: translateY(0);
-  }
-  30% {
-    transform: translateY(-14px);
-  }
-  55% {
-    transform: translateY(0);
-  }
-  72% {
-    transform: translateY(-5px);
-  }
-  100% {
-    transform: translateY(0);
-  }
-}
-@keyframes buddy-spark {
-  0% {
-    opacity: 0;
-    transform: translate(0, 0) scale(0.4);
-  }
-  25% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-    transform: translate(var(--dx), var(--dy)) scale(1);
-  }
-}
-
 /* Abhaken: Haken zeichnet sich, Kreis federt, Coral-Ring pulsiert nach außen. */
 .check-ring {
   opacity: 0;
@@ -210,107 +133,16 @@ button:not(:disabled),
   }
 }
 
-/*
-  Level-Up: Lichtstrahlen drehen sich, Coral-Schein leuchtet auf, der alte Buddy
-  verblasst, der neue erscheint. Ohne Bewegung: gleich das Endbild.
-*/
-.levelup-glow {
-  background: radial-gradient(circle, color-mix(in srgb, var(--color-accent) 42%, transparent) 0%, transparent 68%);
-}
-.levelup-rays {
-  background: repeating-conic-gradient(color-mix(in srgb, var(--color-accent) 26%, transparent) 0deg 5deg, transparent 5deg 15deg);
-  -webkit-mask-image: radial-gradient(circle, #000 25%, transparent 70%);
-  mask-image: radial-gradient(circle, #000 25%, transparent 70%);
-}
-.levelup-old {
-  opacity: 0;
-}
+/* Begrüßung: Text schwebt herein, Himmel blendet ein. */
 @media (prefers-reduced-motion: no-preference) {
-  .levelup-in {
-    animation: levelup-in 0.35s ease-out both;
+  .greet-in {
+    animation: greet-up 0.7s ease-out both;
   }
-  .levelup-rays {
-    animation:
-      levelup-fade 0.8s ease-out 0.7s both,
-      levelup-spin 24s linear infinite;
-  }
-  .levelup-glow {
-    animation: levelup-glow 1.4s cubic-bezier(0.2, 0.8, 0.3, 1) 0.6s both;
-  }
-  .levelup-old {
-    animation: levelup-old 1.1s ease-in both;
-  }
-  .levelup-new {
-    animation: levelup-new 0.7s cubic-bezier(0.2, 0.9, 0.3, 1.2) 0.85s both;
-  }
-  .levelup-text {
-    animation: levelup-up 0.5s ease-out 1.15s both;
-  }
-  .levelup-button {
-    animation: levelup-up 0.5s ease-out 1.5s both;
+  .sky-in {
+    animation: sky-fade 1.2s ease-out both;
   }
 }
-@keyframes levelup-in {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-@keyframes levelup-fade {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-@keyframes levelup-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-@keyframes levelup-glow {
-  0% {
-    opacity: 0;
-    transform: scale(0.4);
-  }
-  45% {
-    opacity: 1;
-    transform: scale(1.15);
-  }
-  100% {
-    opacity: 0.85;
-    transform: scale(1);
-  }
-}
-@keyframes levelup-old {
-  0%,
-  55% {
-    opacity: 1;
-    transform: scale(1);
-    filter: blur(0);
-  }
-  100% {
-    opacity: 0;
-    transform: scale(1.06);
-    filter: blur(6px) brightness(1.6);
-  }
-}
-@keyframes levelup-new {
-  0% {
-    opacity: 0;
-    transform: scale(0.9);
-    filter: blur(4px) brightness(1.8);
-  }
-  100% {
-    opacity: 1;
-    transform: scale(1);
-    filter: blur(0) brightness(1);
-  }
-}
-@keyframes levelup-up {
+@keyframes greet-up {
   from {
     opacity: 0;
     transform: translateY(10px);
@@ -320,84 +152,12 @@ button:not(:disabled),
     transform: translateY(0);
   }
 }
-
-/* Begrüßung: Text schwebt herein, Himmel blendet ein, Buddy winkt (Arm hebt sich, winkt 2×, geht runter). */
-/* Ohne Bewegung (oder „Bewegung reduzieren“) bleibt der Arm einfach hängen. */
-.buddy-wave-arm,
-.buddy-wave-stub {
-  opacity: 0;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .greet-in {
-    animation: levelup-up 0.7s ease-out both;
-  }
-  .sky-in {
-    animation: levelup-fade 1.2s ease-out both;
-  }
-  /* Unterarm: hängt (--down), klappt nach außen hoch, winkt 2×, geht wieder runter */
-  .buddy-wave-arm {
-    transform-box: view-box;
-    animation: buddy-wave 3s ease-in-out 0.5s both;
-  }
-  /* hängender Arm und Oberarm-Stück tauschen am Anfang/Ende unauffällig */
-  .buddy-wave-stub {
-    animation: buddy-wave-show 3s linear 0.5s both;
-  }
-  .buddy-wave-rest {
-    animation: buddy-wave-hide 3s linear 0.5s both;
-  }
-}
-@keyframes buddy-wave {
-  0% {
-    opacity: 0;
-    transform: rotate(var(--down, 160deg));
-  }
-  3% {
-    opacity: 1;
-    transform: rotate(var(--down, 160deg));
-  }
-  22% {
-    transform: rotate(-6deg);
-  }
-  34% {
-    transform: rotate(14deg);
-  }
-  46% {
-    transform: rotate(-8deg);
-  }
-  58% {
-    transform: rotate(14deg);
-  }
-  70% {
-    transform: rotate(-4deg);
-  }
-  94% {
-    opacity: 1;
-    transform: rotate(var(--down, 160deg));
-  }
-  100% {
-    opacity: 0;
-    transform: rotate(var(--down, 160deg));
-  }
-}
-@keyframes buddy-wave-show {
-  0%,
-  100% {
+@keyframes sky-fade {
+  from {
     opacity: 0;
   }
-  3%,
-  94% {
+  to {
     opacity: 1;
-  }
-}
-@keyframes buddy-wave-hide {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  3%,
-  94% {
-    opacity: 0;
   }
 }
 

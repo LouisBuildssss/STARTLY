@@ -8,13 +8,10 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { TASKS_CHANGED } from "@/components/AlarmOverlay";
 import { useSession } from "@/components/AppShell";
-import { BuddyAvatar } from "@/components/BuddyAvatar";
-import { detectLevelUp, LevelUpOverlay, type LevelUpEvent } from "@/components/LevelUp";
 import { TaskSheet } from "@/components/TaskSheet";
-import { AutoTextarea, Button, ButtonLink, Checkbox, Display, ErrorText, Icon, Sheet, Spinner, Toast, icons, inputBase } from "@/components/ui";
+import { AutoTextarea, Button, ButtonLink, Checkbox, Display, ErrorText, Icon, Sheet, Spinner, Toast, icons, inputBase, taskInputBase } from "@/components/ui";
 import { playTick, tapVibration } from "@/lib/alarmSound";
-import type { BuddyStats } from "@/lib/buddyStats";
-import { addTasks, fetchBuddyStats, fetchCurrentGoals, fetchTask, fetchTasksForDay, updateTask, type CurrentGoals } from "@/lib/data";
+import { addTasks, fetchCurrentGoals, fetchTask, fetchTasksForDay, updateTask, type CurrentGoals } from "@/lib/data";
 import { dayStatus, type DayStatus } from "@/lib/dayStatus";
 import { setBadge } from "@/lib/platform";
 import { parseSpokenTask } from "@/lib/spokenTask";
@@ -45,7 +42,7 @@ const GREETING_KEY = "laurive:last-greeting";
 let greetingDecision: { at: number; fresh: boolean } | null = null;
 
 /**
- * Große Begrüßung (Text schwebt herein, Buddy winkt) höchstens alle 20 Minuten –
+ * Große Begrüßung (Text schwebt herein, Himmel blendet ein) höchstens alle 20 Minuten –
  * sonst nervt es beim Hin-und-her-Wechseln der Tabs. Die kurze Merk-Variable fängt
  * ab, dass React im Entwicklungsmodus alles doppelt aufruft.
  */
@@ -68,7 +65,7 @@ function freshGreeting(): boolean {
 }
 
 function Today() {
-  const { profile, userId, displayName } = useSession();
+  const { profile, displayName } = useSession();
   const tz = profile.timezone;
   const router = useRouter();
   const params = useSearchParams();
@@ -82,31 +79,22 @@ function Today() {
   const [toast, setToast] = useState<string | null>(null);
   const [day, setDay] = useState(() => todayKey(tz));
   const [now, setNow] = useState(() => Date.now());
-  const [buddy, setBuddy] = useState<BuddyStats | null>(null);
-  const [cheer, setCheer] = useState(0); // zählt hoch, wenn etwas erledigt wird → Buddy jubelt
-  const [settling, setSettling] = useState<string[]>([]); // gerade abgehakt, noch kurz in der offenen Liste
-  const [levelUp, setLevelUp] = useState<LevelUpEvent | null>(null);
   const [greet] = useState(freshGreeting);
 
   const load = useCallback(async () => {
     const key = todayKey(tz);
     setDay(key);
     try {
-      const [list, current, stats] = await Promise.all([fetchTasksForDay(key, tz), fetchCurrentGoals(tz), fetchBuddyStats().catch(() => null)]);
+      const [list, current] = await Promise.all([fetchTasksForDay(key, tz), fetchCurrentGoals(tz)]);
       setTasks(list);
       setGoals(current);
-      setBuddy(stats);
-      if (stats) {
-        const up = detectLevelUp(userId, stats);
-        if (up) setLevelUp(up);
-      }
       setNow(Date.now());
       setError(null);
       setBadge(list.filter((x) => x.status === "open").length);
     } catch {
       setError(t.common.offline);
     }
-  }, [tz, userId]);
+  }, [tz]);
 
   usePageData(load);
 
@@ -138,12 +126,6 @@ function Today() {
 
   async function toggle(task: Task) {
     const status = task.status === "done" ? "open" : "done";
-    if (status === "done") {
-      setCheer((c) => c + 1);
-      // Kurz an Ort und Stelle lassen, damit man das Abhaken sieht – dann rutscht sie zu "Done".
-      setSettling((s) => [...s, task.id]);
-      window.setTimeout(() => setSettling((s) => s.filter((id) => id !== task.id)), 900);
-    }
     setTasks((list) => list?.map((x) => (x.id === task.id ? { ...x, status } : x)) ?? null);
     try {
       await updateTask(task.id, { status });
@@ -160,7 +142,6 @@ function Today() {
       if (action === "done") {
         playTick();
         tapVibration();
-        setCheer((c) => c + 1);
         await updateTask(focus.id, { status: "done" });
       } else {
         const res = await fetch("/api/tasks/action", {
@@ -179,8 +160,6 @@ function Today() {
   }
 
   const part = partOfDay(nowIn(tz).getHours());
-  const open = tasks?.filter((x) => x.status === "open" || settling.includes(x.id)) ?? [];
-  const done = tasks?.filter((x) => x.status === "done" && !settling.includes(x.id)) ?? [];
   const activeWeek = goals.week.filter((g) => g.status === "active");
 
   return (
@@ -206,9 +185,6 @@ function Today() {
       {tasks !== null && (
         <StatusCard
           status={dayStatus(tasks, now, profile.nag_interval_minutes * 60_000)}
-          buddy={buddy}
-          cheer={cheer}
-          wave={greet}
           tz={tz}
           onDone={toggle}
         />
@@ -223,15 +199,15 @@ function Today() {
         ) : (
           <dl className="space-y-1.5 text-[14px]">
             {goals.month && (
-              <div className="flex gap-3">
-                <dt className="w-20 shrink-0 text-ink-faint">{t.today.monthGoal}</dt>
-                <dd className={`min-w-0 truncate ${goals.month.status === "done" ? "text-ink-faint line-through" : ""}`}>{goals.month.title}</dd>
+              <div className="flex items-baseline gap-3">
+                <dt className="w-[92px] shrink-0 text-[11px] font-medium uppercase tracking-[0.14em] text-ink-faint">{t.today.monthGoal}</dt>
+                <dd className={`min-w-0 truncate font-display text-[18px] leading-tight ${goals.month.status === "done" ? "text-ink-faint line-through" : ""}`}>{goals.month.title}</dd>
               </div>
             )}
             {goals.week.length > 0 && (
-              <div className="flex gap-3">
-                <dt className="w-20 shrink-0 text-ink-faint">{t.today.weekGoal}</dt>
-                <dd className="min-w-0 truncate">{(activeWeek.length > 0 ? activeWeek : goals.week).map((g) => g.title).join(" · ")}</dd>
+              <div className="flex items-baseline gap-3">
+                <dt className="w-[92px] shrink-0 text-[11px] font-medium uppercase tracking-[0.14em] text-ink-faint">{t.today.weekGoal}</dt>
+                <dd className="min-w-0 truncate font-display text-[18px] leading-tight">{(activeWeek.length > 0 ? activeWeek : goals.week).map((g) => g.title).join(" · ")}</dd>
               </div>
             )}
           </dl>
@@ -253,15 +229,7 @@ function Today() {
       {tasks === null ? (
         <Spinner />
       ) : tasks.length === 0 ? null : (
-        <div className="space-y-6">
-          {open.length > 0 && <TaskList tasks={open} tz={tz} now={now} onToggle={toggle} onEdit={setEditing} />}
-          {done.length > 0 && (
-            <div>
-              <h2 className="mb-2.5 px-1 text-[13px] font-medium text-ink-faint">{t.today.doneSection}</h2>
-              <TaskList tasks={done} tz={tz} now={now} onToggle={toggle} onEdit={setEditing} />
-            </div>
-          )}
-        </div>
+        <TaskTable tasks={tasks} tz={tz} now={now} onToggle={toggle} onEdit={setEditing} />
       )}
 
       <div className="space-y-2 pt-2 text-center">
@@ -300,24 +268,17 @@ function Today() {
       )}
 
       <Toast message={toast} onDone={() => setToast(null)} />
-      {levelUp && <LevelUpOverlay event={levelUp} onClose={() => setLevelUp(null)} />}
     </div>
   );
 }
 
-/** Der Buddy mit einem kurzen Satz, wie es um den Tag steht. */
+/** Ein kurzer Satz, wie es um den Tag steht. */
 function StatusCard({
   status,
-  buddy,
-  cheer,
-  wave,
   tz,
   onDone,
 }: {
   status: DayStatus;
-  buddy: BuddyStats | null;
-  cheer: number;
-  wave: boolean;
   tz: string;
   onDone: (task: Task) => void;
 }) {
@@ -343,13 +304,9 @@ function StatusCard({
     line = doneCount > 0 ? `${s.doneCount(doneCount)} · ${next}` : next;
   }
   const urgent = task && (kind === "due" || kind === "late" || kind === "veryLate");
-  const levels = buddy?.levels ?? { strength: 0, faith: 0, mind: 0 };
 
   return (
-    <section aria-live="polite" className="flex items-center gap-3 rounded-3xl border border-line bg-card py-3 pl-2 pr-4">
-      <Link href="/review" aria-label={t.status.openBuddy} className="shrink-0 rounded-2xl text-primary">
-        <BuddyAvatar compact levels={levels} cheer={cheer} wave={wave} className="h-[76px] w-[69px]" />
-      </Link>
+    <section aria-live="polite" className="flex items-center gap-3 rounded-3xl border border-line bg-card px-5 py-4">
       <div className="min-w-0 flex-1">
         <p className="font-display text-[22px] leading-tight">{title}</p>
         <p className="mt-0.5 text-[13px] text-ink-soft [overflow-wrap:anywhere]">{line}</p>
@@ -396,8 +353,8 @@ function QuickAdd({
   const formRef = useRef<HTMLFormElement>(null);
   const isPast = !tomorrow && title.trim() !== "" && time < timeValue(new Date(), tz);
 
-  // Tippt man ins Feld (oder steht schon Text drin), bekommt der Text die volle Breite und
-  // Uhrzeit + "+" rutschen in eine zweite Zeile – so sieht man auch lange Aufgaben ganz.
+  // Ruhig: zuerst nur das Feld. Tippt man hinein (oder steht schon Text drin), erscheinen
+  // darunter Uhrzeit + "+" – der Text hat die volle Breite, man sieht lange Aufgaben ganz.
   // Zusammenklappen erst kurz nach dem Verlassen, damit ein Tipp auf Uhrzeit/Mikrofon
   // nicht ins Leere geht, weil sich die Anordnung gerade ändert.
   const [focused, setFocused] = useState(false);
@@ -490,36 +447,33 @@ function QuickAdd({
       }}
       className="rounded-3xl border border-line bg-card p-3"
     >
-      <div className={expanded ? "" : "flex gap-2"}>
-        <div className="relative min-w-0 flex-1">
-          <AutoTextarea
-            textareaRef={inputRef}
-            value={title}
-            onValue={(v) => {
-              setTitle(v);
-              speech.clearProblem();
-            }}
-            onEnter={() => formRef.current?.requestSubmit()}
-            onBlur={() => title.trim() && !speech.listening && applySpoken(title, false)}
-            placeholder={speech.listening ? t.voice.listening : t.today.quickAddPlaceholder}
-            aria-label={t.today.titleLabel}
-            maxLength={200}
-            enterKeyHint="done"
-            className={`${inputBase} w-full bg-canvas pl-4 pr-11`}
-          />
-          <button
-            type="button"
-            onClick={toggleMic}
-            aria-label={speech.listening ? t.voice.stop : t.voice.start}
-            aria-pressed={speech.listening}
-            className={`absolute right-1 top-1 flex h-9 w-9 items-center justify-center rounded-full transition-colors ${
-              speech.listening ? "mic-live bg-accent text-on-accent" : "text-ink-soft hover:bg-subtle hover:text-ink"
-            }`}
-          >
-            <Icon d={icons.mic} className="h-[18px] w-[18px]" />
-          </button>
-        </div>
-        {!expanded && timeAndAdd}
+      <div className="relative">
+        <AutoTextarea
+          textareaRef={inputRef}
+          value={title}
+          onValue={(v) => {
+            setTitle(v);
+            speech.clearProblem();
+          }}
+          onEnter={() => formRef.current?.requestSubmit()}
+          onBlur={() => title.trim() && !speech.listening && applySpoken(title, false)}
+          placeholder={speech.listening ? t.voice.listening : t.today.quickAddPlaceholder}
+          aria-label={t.today.titleLabel}
+          maxLength={200}
+          enterKeyHint="done"
+          className={`${taskInputBase} w-full bg-canvas pl-4 pr-11`}
+        />
+        <button
+          type="button"
+          onClick={toggleMic}
+          aria-label={speech.listening ? t.voice.stop : t.voice.start}
+          aria-pressed={speech.listening}
+          className={`absolute right-1 top-1 flex h-9 w-9 items-center justify-center rounded-full transition-colors ${
+            speech.listening ? "mic-live bg-accent text-on-accent" : "text-ink-soft hover:bg-subtle hover:text-ink"
+          }`}
+        >
+          <Icon d={icons.mic} className="h-[18px] w-[18px]" />
+        </button>
       </div>
       {expanded && (
         <div className="mt-2 flex items-center gap-2">
@@ -549,7 +503,12 @@ function QuickAdd({
   );
 }
 
-function TaskList({
+/**
+ * Die Aufgaben des Tages als Tabelle: Uhrzeit | Aufgabe | Erledigt.
+ * Alles nach Uhrzeit, Erledigtes bleibt an seinem Platz (durchgestrichen) –
+ * so sieht man den ganzen Tag auf einen Blick. Antippen der Zeile öffnet "Bearbeiten".
+ */
+function TaskTable({
   tasks,
   tz,
   now,
@@ -562,25 +521,50 @@ function TaskList({
   onToggle: (task: Task) => void;
   onEdit: (task: Task) => void;
 }) {
+  const head = "py-3 text-[11px] font-medium uppercase tracking-[0.14em] text-ink-faint";
   return (
-    <ul className="divide-y divide-line-soft overflow-hidden rounded-3xl border border-line bg-card">
-      {tasks.map((task) => {
-        const isDone = task.status === "done";
-        // Offen und Uhrzeit schon vorbei → Uhrzeit in Coral, damit man es sofort sieht.
-        const isLate = !isDone && new Date(task.scheduled_at).getTime() <= now;
-        const timeColor = isDone ? "text-ink-faint" : isLate ? "font-semibold text-accent-ink" : "font-medium text-ink";
-        return (
-          <li key={task.id} className="flex items-start gap-4 px-5 py-4">
-            <Checkbox checked={isDone} onChange={() => onToggle(task)} label={isDone ? t.today.markOpen : t.today.markDone} />
-            <button className="flex min-w-0 flex-1 items-baseline gap-4 text-left" onClick={() => onEdit(task)}>
-              <span className={`w-14 shrink-0 text-[13px] tabular-nums ${timeColor}`}>
-                {formatTime(task.scheduled_at, tz)}
-              </span>
-              <span className={`min-w-0 text-[15px] [overflow-wrap:anywhere] ${isDone ? "text-ink-faint line-through" : ""}`}>{task.title}</span>
-            </button>
-          </li>
-        );
-      })}
-    </ul>
+    <div className="overflow-hidden rounded-3xl border border-line bg-card">
+      <table className="w-full table-fixed border-collapse">
+        <thead>
+          <tr className="border-b border-line">
+            <th scope="col" className={`${head} w-[76px] pl-5 text-left`}>
+              {t.today.colTime}
+            </th>
+            <th scope="col" className={`${head} px-4 text-left`}>
+              {t.today.colTask}
+            </th>
+            <th scope="col" className={`${head} w-[68px] pr-5 text-right`}>
+              {t.today.colDone}
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {tasks.map((task) => {
+            const isDone = task.status === "done";
+            // Offen und Uhrzeit schon vorbei → Uhrzeit in Coral, damit man es sofort sieht.
+            const isLate = !isDone && new Date(task.scheduled_at).getTime() <= now;
+            const timeColor = isDone ? "text-ink-faint" : isLate ? "text-accent-ink" : "text-ink";
+            return (
+              <tr key={task.id} onClick={() => onEdit(task)} className="cursor-pointer border-t border-line-soft align-top first:border-t-0 hover:bg-subtle/60">
+                <td className={`py-3.5 pl-5 font-display text-[19px] leading-6 tabular-nums ${timeColor}`}>{formatTime(task.scheduled_at, tz)}</td>
+                <td className="border-l border-line-soft px-4 py-3.5">
+                  <button
+                    type="button"
+                    className={`block w-full text-left font-display text-[19px] leading-6 [overflow-wrap:anywhere] ${isDone ? "text-ink-faint line-through decoration-1" : ""}`}
+                  >
+                    {task.title}
+                  </button>
+                </td>
+                <td className="py-3.5 pr-5" onClick={(e) => e.stopPropagation()}>
+                  <div className="flex justify-end">
+                    <Checkbox checked={isDone} onChange={() => onToggle(task)} label={isDone ? t.today.markOpen : t.today.markDone} />
+                  </div>
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
   );
 }

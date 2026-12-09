@@ -67,8 +67,11 @@ export function ButtonLink({
 }
 
 /** Grundstil für Eingabefelder – ohne Größe, Abstand und Hintergrund (die setzt man je nach Ort dazu). */
-export const inputBase =
-  "rounded-2xl border border-line text-[15px] text-ink placeholder:text-ink-faint outline-none transition-colors focus:border-ink";
+const inputFrame = "rounded-2xl border border-line text-ink placeholder:text-ink-faint outline-none transition-colors focus:border-ink";
+export const inputBase = `${inputFrame} text-[15px]`;
+
+/** Eingabefeld für Aufgaben-Titel – gleiche edle Schrift wie in der Aufgaben-Tabelle. */
+export const taskInputBase = `${inputFrame} font-display text-[19px] placeholder:italic`;
 
 /** Normales, volle Breite einnehmendes Eingabefeld. */
 export const inputClass = `${inputBase} h-12 w-full bg-card px-4`;

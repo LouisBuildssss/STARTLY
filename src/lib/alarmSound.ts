@@ -232,18 +232,6 @@ export function playTick() {
   }, 0.35);
 }
 
-/** Kleine Fanfare aufwärts – beim Level-Up. */
-export function playLevelUp() {
-  playSmall((c, out, t0) => {
-    bell(c, out, D5, t0, 0.4);
-    bell(c, out, FS5, t0 + 0.11, 0.4);
-    bell(c, out, A5, t0 + 0.22, 0.42);
-    bell(c, out, D6, t0 + 0.33, 0.5, 2.2);
-    pad(c, out, [D4, A4, FS5], t0 + 0.3, 2, 0.08);
-    bell(c, out, FS6, t0 + 0.6, 0.38, 2.2);
-  }, 0.5);
-}
-
 /** Ganz kurzes Antippen-Gefühl (nur Android – das iPhone erlaubt Web-Apps kein Vibrieren). */
 export function tapVibration() {
   if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") navigator.vibrate(18);

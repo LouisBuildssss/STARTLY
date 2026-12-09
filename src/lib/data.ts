@@ -1,25 +1,10 @@
 // Lesen und Speichern von Aufgaben und Zielen (läuft im Browser).
 // Dank RLS bekommt man dabei automatisch nur die eigenen Daten.
-import { computeBuddyStats, type BuddyStats } from "@/lib/buddyStats";
 import { createClient } from "@/lib/supabase/client";
 import { dateKey, dayRangeUtc, periodStart, shiftDateKey, toUtcIso } from "@/lib/time";
 import type { DraftTask, Goal, GoalLevel, Task } from "@/lib/types";
 
 const db = () => createClient();
-
-// ---------- Buddy ----------
-
-/** Titel aller erledigten Aufgaben (die neuesten 1000 – das reicht für alle Stufen). */
-export async function fetchBuddyStats(): Promise<BuddyStats> {
-  const { data, error } = await db()
-    .from("tasks")
-    .select("title")
-    .eq("status", "done")
-    .order("done_at", { ascending: false })
-    .limit(1000);
-  if (error) throw error;
-  return computeBuddyStats((data ?? []).map((row) => row.title as string));
-}
 
 // ---------- Aufgaben ----------
 

@@ -2,7 +2,7 @@
 // Fenster zum Bearbeiten einer Aufgabe: Titel, Uhrzeit, Ziel, erledigt, löschen.
 
 import { useState } from "react";
-import { AutoTextarea, Button, ErrorText, Field, SelectField, Sheet, inputBase } from "@/components/ui";
+import { AutoTextarea, Button, ErrorText, Field, SelectField, Sheet, taskInputBase } from "@/components/ui";
 import { deleteTask, updateTask } from "@/lib/data";
 import { dateKey, timeValue, toUtcIso } from "@/lib/time";
 import type { Goal, Task } from "@/lib/types";
@@ -68,7 +68,7 @@ export function TaskSheet({
             onEnter={() => (document.activeElement as HTMLElement | null)?.blur()}
             enterKeyHint="done"
             maxLength={200}
-            className={`${inputBase} w-full bg-card px-4`}
+            className={`${taskInputBase} w-full bg-card px-4`}
           />
         </label>
         <Field label={t.today.timeLabel} type="time" value={time} onChange={(e) => setTime(e.target.value)} />

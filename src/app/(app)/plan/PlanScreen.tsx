@@ -8,9 +8,10 @@ import { useRouter } from "next/navigation";
 import { useSession } from "@/components/AppShell";
 import { Button, ErrorText, Icon, Notice, PageHeader, icons, inputBase } from "@/components/ui";
 import { addTasks, fetchCurrentGoals } from "@/lib/data";
+import { splitSpokenTasks } from "@/lib/spokenTask";
 import { nextQuarterHour, nowIn, shiftDateKey, timeValue, todayKey } from "@/lib/time";
 import type { DraftTask, Goal } from "@/lib/types";
-import { useSpeech } from "@/lib/useSpeech";
+import { speechLang, useSpeech } from "@/lib/useSpeech";
 import { t } from "@/messages/en";
 
 let keyCounter = 0;
@@ -44,7 +45,12 @@ export function PlanScreen({ aiEnabled }: { aiEnabled: boolean }) {
   }, [tz]);
 
   const appendText = useCallback((spoken: string) => setText((prev) => (prev ? `${prev} ${spoken}` : spoken)), []);
-  const speech = useSpeech(appendText);
+  const aiSpeech = useSpeech({ onFinal: appendText });
+
+  // Aufgaben einsprechen: "Mathe um 4 und Joggen um 6" → zwei Zeilen mit Uhrzeit
+  const [live, setLive] = useState("");
+  const [voiceNote, setVoiceNote] = useState<string | null>(null);
+  const taskSpeech = useSpeech({ onPartial: setLive, onFinal: addSpoken });
 
   const dayKey = forTomorrow ? shiftDateKey(todayKey(tz), 1) : todayKey(tz);
   const nowTime = timeValue(new Date(), tz);
@@ -54,16 +60,53 @@ export function PlanScreen({ aiEnabled }: { aiEnabled: boolean }) {
     setDrafts((list) => list.map((d) => (d.key === key ? { ...d, ...patch } : d)));
   }
 
+  /** Uhrzeit für eine neue Zeile: eine Stunde nach der letzten (oder die nächste Viertelstunde). */
+  function timeAfter(last: string | undefined, tomorrow: boolean) {
+    if (!last) return tomorrow ? "08:00" : nextQuarterHour(tz);
+    const [h, m] = last.split(":").map(Number);
+    const next = Math.min(h * 60 + m + 60, 23 * 60 + 45);
+    return `${String(Math.floor(next / 60)).padStart(2, "0")}:${String(next % 60).padStart(2, "0")}`;
+  }
+
   function addRow() {
-    const last = drafts[drafts.length - 1];
-    let time = forTomorrow ? "08:00" : nextQuarterHour(tz);
-    if (last?.time) {
-      const [h, m] = last.time.split(":").map(Number);
-      const next = Math.min(h * 60 + m + 60, 23 * 60 + 45);
-      time = `${String(Math.floor(next / 60)).padStart(2, "0")}:${String(next % 60).padStart(2, "0")}`;
-    }
+    const time = timeAfter(drafts[drafts.length - 1]?.time, forTomorrow);
     setDrafts((list) => [...list, { key: newKey(), title: "", time, goal_id: null }]);
   }
+
+  function addSpoken(spoken: string) {
+    setLive("");
+    const now = nowIn(tz);
+    const tasks = splitSpokenTasks(spoken, now.getHours() * 60 + now.getMinutes(), speechLang());
+    if (tasks.length === 0) return;
+    const tomorrow = forTomorrow || tasks.some((x) => x.tomorrow);
+    if (tomorrow) setForTomorrow(true);
+    setDrafts((list) => {
+      const kept = list.filter((d) => d.title.trim());
+      let last = kept[kept.length - 1]?.time;
+      const added = tasks.map((x) => {
+        const time = x.time ?? timeAfter(last, tomorrow);
+        last = time;
+        return { key: newKey(), title: x.title, time, goal_id: null };
+      });
+      return [...kept, ...added];
+    });
+    setVoiceNote(t.voice.planAdded(tasks.length));
+  }
+
+  function toggleTaskSpeech() {
+    setVoiceNote(null);
+    if (taskSpeech.listening) return taskSpeech.stop();
+    taskSpeech.start();
+  }
+
+  const voiceHint =
+    taskSpeech.problem === "denied"
+      ? t.voice.denied
+      : taskSpeech.problem === "silent"
+        ? t.voice.silent
+        : taskSpeech.problem === "unsupported"
+          ? t.voice.keyboard
+          : null;
 
   async function runAi() {
     if (!text.trim()) return;
@@ -189,9 +232,27 @@ export function PlanScreen({ aiEnabled }: { aiEnabled: boolean }) {
             </li>
           ))}
         </ul>
-        <Button variant="secondary" className="w-full" onClick={addRow}>
-          {t.plan.addRow}
-        </Button>
+        {taskSpeech.listening && (
+          <p className="rounded-3xl bg-tint px-4 py-3 text-[14px] leading-relaxed text-ink" aria-live="polite">
+            {live || t.voice.planHint}
+          </p>
+        )}
+        <div className="grid grid-cols-2 gap-2">
+          <Button
+            variant={taskSpeech.listening ? "primary" : "secondary"}
+            onClick={toggleTaskSpeech}
+            aria-pressed={taskSpeech.listening}
+            className={taskSpeech.listening ? "mic-live" : undefined}
+          >
+            <Icon d={icons.mic} className="h-[18px] w-[18px]" />
+            {taskSpeech.listening ? t.voice.listening : t.voice.planButton}
+          </Button>
+          <Button variant="secondary" onClick={addRow}>
+            {t.plan.addRow}
+          </Button>
+        </div>
+        {voiceHint && <p className="px-1 text-[12px] leading-relaxed text-ink-soft">{voiceHint}</p>}
+        {voiceNote && <Notice>{voiceNote}</Notice>}
       </section>
 
       {aiEnabled && (
@@ -209,12 +270,14 @@ export function PlanScreen({ aiEnabled }: { aiEnabled: boolean }) {
             className="w-full resize-none rounded-3xl border border-line bg-card p-4 text-[15px] leading-relaxed text-ink outline-none placeholder:text-ink-faint focus:border-ink"
           />
           <div className="flex gap-2">
-            {speech.supported && (
-              <Button variant="secondary" onClick={speech.toggle} aria-pressed={speech.listening}>
-                <Icon d={icons.mic} className="h-[18px] w-[18px]" />
-                {speech.listening ? t.plan.listening : t.plan.speak}
-              </Button>
-            )}
+            <Button
+              variant="secondary"
+              onClick={() => (aiSpeech.listening ? aiSpeech.stop() : aiSpeech.start() || document.getElementById("plan-text")?.focus())}
+              aria-pressed={aiSpeech.listening}
+            >
+              <Icon d={icons.mic} className="h-[18px] w-[18px]" />
+              {aiSpeech.listening ? t.plan.listening : t.plan.speak}
+            </Button>
             <Button variant="secondary" className="flex-1" disabled={!text.trim() || aiState === "working"} onClick={runAi}>
               <Icon d={icons.sparkle} className="h-[18px] w-[18px]" />
               {aiState === "working" ? t.plan.aiWorking : t.plan.aiButton}

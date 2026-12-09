@@ -3,7 +3,7 @@
 // Kommt man über eine Mitteilung (…/today?task=123), erscheint die Aufgabe
 // groß mit einem "Done ✓"-Knopf.
 
-import { Suspense, useCallback, useEffect, useState, type FormEvent } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { TASKS_CHANGED } from "@/components/AlarmOverlay";
@@ -17,9 +17,11 @@ import type { BuddyStats } from "@/lib/buddyStats";
 import { addTasks, fetchBuddyStats, fetchCurrentGoals, fetchTask, fetchTasksForDay, updateTask, type CurrentGoals } from "@/lib/data";
 import { dayStatus, type DayStatus } from "@/lib/dayStatus";
 import { setBadge } from "@/lib/platform";
-import { formatDayLong, formatTime, nextQuarterHour, nowIn, timeValue, todayKey } from "@/lib/time";
+import { parseSpokenTask } from "@/lib/spokenTask";
+import { formatDayLong, formatTime, nextQuarterHour, nowIn, shiftDateKey, timeValue, todayKey } from "@/lib/time";
 import type { Task } from "@/lib/types";
 import { usePageData } from "@/lib/useOnForeground";
+import { speechLang, useSpeech } from "@/lib/useSpeech";
 import { t } from "@/messages/en";
 
 export default function TodayPage() {
@@ -236,7 +238,15 @@ function Today() {
         )}
       </Link>
 
-      <QuickAdd tz={tz} day={day} onAdded={load} onError={() => setError(t.common.error)} />
+      <QuickAdd
+        tz={tz}
+        day={day}
+        onAdded={async (note) => {
+          await load();
+          if (note) setToast(note);
+        }}
+        onError={() => setError(t.common.error)}
+      />
 
       <ErrorText>{error}</ErrorText>
 
@@ -361,7 +371,12 @@ function StatusCard({
   );
 }
 
-/** Schnell eine Aufgabe für heute hinzufügen: Titel + Uhrzeit + "+". */
+/**
+ * Schnell eine Aufgabe hinzufügen: Titel + Uhrzeit + "+".
+ * Mit dem Mikrofon kann man sie auch einsprechen ("Mathe um 16 Uhr") – Uhrzeit und
+ * "morgen" werden erkannt und in die Felder übernommen, gespeichert wird erst mit "+".
+ * Dasselbe passiert, wenn man so einen Satz tippt oder mit der Tastatur diktiert.
+ */
 function QuickAdd({
   tz,
   day,
@@ -370,23 +385,54 @@ function QuickAdd({
 }: {
   tz: string;
   day: string;
-  onAdded: () => Promise<void>;
+  onAdded: (note?: string) => Promise<void>;
   onError: () => void;
 }) {
   const [title, setTitle] = useState("");
   const [time, setTime] = useState(() => nextQuarterHour(tz));
+  const [tomorrow, setTomorrow] = useState(false);
   const [busy, setBusy] = useState(false);
-  const isPast = title.trim() !== "" && time < timeValue(new Date(), tz);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const isPast = !tomorrow && title.trim() !== "" && time < timeValue(new Date(), tz);
+
+  /** Satz zerlegen; nur übernehmen, wenn eine Uhrzeit/"morgen" drin war (oder es gesprochen wurde). */
+  function applySpoken(text: string, always: boolean) {
+    const now = nowIn(tz);
+    const parsed = parseSpokenTask(text, now.getHours() * 60 + now.getMinutes(), speechLang());
+    if (!always && !parsed.time && !parsed.tomorrow) return { title: text, time, tomorrow };
+    const next = { title: parsed.title, time: parsed.time ?? time, tomorrow: tomorrow || parsed.tomorrow };
+    setTitle(next.title);
+    setTime(next.time);
+    setTomorrow(next.tomorrow);
+    return next;
+  }
+
+  const speech = useSpeech({
+    onPartial: (text) => {
+      setTitle(text);
+      // ans Ende scrollen, damit man die neuesten Wörter sieht
+      requestAnimationFrame(() => inputRef.current && (inputRef.current.scrollLeft = inputRef.current.scrollWidth));
+    },
+    onFinal: (text) => applySpoken(text, true),
+  });
+
+  function toggleMic() {
+    if (speech.listening) return speech.stop();
+    if (!speech.start()) inputRef.current?.focus(); // kein Support: Tastatur öffnen (dort ist ein Mikrofon)
+  }
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    if (!title.trim() || !time) return;
+    if (!title.trim()) return;
+    const v = applySpoken(title, false);
+    if (!v.title.trim() || !v.time) return;
     setBusy(true);
     try {
-      await addTasks([{ key: "quick", title, time, goal_id: null }], day, tz);
+      await addTasks([{ key: "quick", title: v.title, time: v.time, goal_id: null }], v.tomorrow ? shiftDateKey(day, 1) : day, tz);
       setTitle("");
       setTime(nextQuarterHour(tz));
-      await onAdded();
+      setTomorrow(false);
+      await onAdded(v.tomorrow ? t.voice.addedTomorrow : undefined);
     } catch {
       onError();
     } finally {
@@ -394,17 +440,45 @@ function QuickAdd({
     }
   }
 
+  const hint = speech.listening
+    ? t.voice.todayHint
+    : speech.problem === "denied"
+      ? t.voice.denied
+      : speech.problem === "silent"
+        ? t.voice.silent
+        : speech.problem === "unsupported"
+          ? t.voice.keyboard
+          : null;
+
   return (
     <form onSubmit={submit} className="rounded-3xl border border-line bg-card p-3">
       <div className="flex gap-2">
-        <input
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          placeholder={t.today.quickAddPlaceholder}
-          aria-label={t.today.titleLabel}
-          maxLength={200}
-          className={`${inputBase} h-11 min-w-0 flex-1 bg-canvas px-4`}
-        />
+        <div className="relative min-w-0 flex-1">
+          <input
+            ref={inputRef}
+            value={title}
+            onChange={(e) => {
+              setTitle(e.target.value);
+              speech.clearProblem();
+            }}
+            onBlur={() => title.trim() && !speech.listening && applySpoken(title, false)}
+            placeholder={speech.listening ? t.voice.listening : t.today.quickAddPlaceholder}
+            aria-label={t.today.titleLabel}
+            maxLength={200}
+            className={`${inputBase} h-11 w-full bg-canvas pl-4 pr-11`}
+          />
+          <button
+            type="button"
+            onClick={toggleMic}
+            aria-label={speech.listening ? t.voice.stop : t.voice.start}
+            aria-pressed={speech.listening}
+            className={`absolute right-1 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full transition-colors ${
+              speech.listening ? "mic-live bg-accent text-on-accent" : "text-ink-soft hover:bg-subtle hover:text-ink"
+            }`}
+          >
+            <Icon d={icons.mic} className="h-[18px] w-[18px]" />
+          </button>
+        </div>
         <input
           type="time"
           value={time}
@@ -422,7 +496,25 @@ function QuickAdd({
           <Icon d="M12 5v14M5 12h14" />
         </Button>
       </div>
+      {tomorrow && (
+        <div className="mt-2 flex px-1">
+          <button
+            type="button"
+            onClick={() => setTomorrow(false)}
+            aria-label={t.voice.backToToday}
+            className="flex h-7 items-center gap-1.5 rounded-full bg-tint px-3 text-[12px] font-medium text-ink"
+          >
+            {t.voice.tomorrow}
+            <Icon d="M6 6l12 12M18 6L6 18" className="h-3 w-3" />
+          </button>
+        </div>
+      )}
       {isPast && <p className="mt-2 px-1 text-[12px] text-warn-ink">{t.plan.pastTime}</p>}
+      {hint && (
+        <p className="mt-2 px-1 text-[12px] leading-relaxed text-ink-soft" aria-live="polite">
+          {hint}
+        </p>
+      )}
     </form>
   );
 }

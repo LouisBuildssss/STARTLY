@@ -16,9 +16,17 @@ let alarmRinging = false;
  * iPhone: "playback" = klingt auch bei Lautlos (für den Alarm),
  * "ambient" = hält sich an den Lautlos-Schalter (für kleine Töne beim Abhaken).
  */
-function setAudioSession(type: "playback" | "ambient") {
+function setAudioSession(type: "playback" | "ambient" | "auto") {
   const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
   if (session) session.type = type;
+}
+
+/**
+ * Vor der Spracheingabe: zurück auf "auto", sonst darf das iPhone im Modus "ambient"
+ * (nach dem Abhak-Ton) das Mikrofon evtl. nicht benutzen. Nicht, während der Alarm klingelt.
+ */
+export function prepareMicrophone() {
+  if (!alarmRinging) setAudioSession("auto");
 }
 
 function getContext(): AudioContext | null {

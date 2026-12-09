@@ -24,7 +24,7 @@ export const privacy: Record<"en" | "de", PrivacyText> = {
   en: {
     title: "Privacy policy",
     heading: "Privacy policy",
-    lastUpdated: "Last updated: 7 December 2026",
+    lastUpdated: "Last updated: 9 December 2026",
     otherLanguage: "Deutsche Version",
     controllerHeading: "1. Who is responsible?",
     controllerIntro: "The controller responsible for processing your data in this app is:",
@@ -100,6 +100,15 @@ export const privacy: Record<"en" | "de", PrivacyText> = {
               "Data: IP address, time, page requested, browser and operating system. This data is created automatically with every request and ends up in the logs of our service providers.",
               "Purpose: so that the app runs securely and without errors, and attacks can be detected.",
               "Legal basis: Art. 6(1)(f) GDPR (our legitimate interest in secure operation).",
+            ],
+          },
+          {
+            title: "3.8 Voice input (optional)",
+            list: [
+              "If you tap the microphone, the built-in speech recognition of your browser or phone turns your words into text. Depending on your device, this happens on the device itself or at the maker of your browser – Apple for Safari, Google for Chrome – under their privacy terms. This may involve a transfer to the USA.",
+              "Laurive never receives or stores an audio recording. We only get the finished text, which you can check before saving. It is stored like any other task (see 3.2).",
+              "The microphone is only used when you tap it yourself and allow it in your browser. You can withdraw this permission at any time in the settings of your phone or browser. The app works just the same without the microphone.",
+              "Legal basis: your consent, Art. 6(1)(a) GDPR.",
             ],
           },
         ],
@@ -207,7 +216,7 @@ export const privacy: Record<"en" | "de", PrivacyText> = {
   de: {
     title: "Datenschutzerklärung",
     heading: "Datenschutz­erklärung",
-    lastUpdated: "Stand: 7. Dezember 2026",
+    lastUpdated: "Stand: 9. Dezember 2026",
     otherLanguage: "English version",
     controllerHeading: "1. Wer ist verantwortlich?",
     controllerIntro: "Verantwortlich für die Verarbeitung deiner Daten in dieser App ist:",
@@ -283,6 +292,15 @@ export const privacy: Record<"en" | "de", PrivacyText> = {
               "Daten: IP-Adresse, Zeitpunkt, aufgerufene Seite, Browser und Betriebssystem. Diese Daten entstehen automatisch bei jedem Aufruf und landen in Protokollen unserer Dienstleister.",
               "Zweck: Damit die App sicher und fehlerfrei läuft und Angriffe erkannt werden können.",
               "Rechtsgrundlage: Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an einem sicheren Betrieb).",
+            ],
+          },
+          {
+            title: "3.8 Spracheingabe (freiwillig)",
+            list: [
+              "Wenn du auf das Mikrofon tippst, wandelt die eingebaute Spracherkennung deines Browsers bzw. Handys deine Worte in Text um. Je nach Gerät passiert das direkt auf dem Gerät oder beim Hersteller des Browsers – bei Safari bei Apple, bei Chrome bei Google – nach dessen Datenschutzbestimmungen. Dabei kann eine Übermittlung in die USA stattfinden.",
+              "Laurive bekommt keine Tonaufnahme und speichert keine. Wir erhalten nur den fertigen Text, den du vor dem Speichern prüfen kannst. Gespeichert wird er wie jede andere Aufgabe (siehe 3.2).",
+              "Das Mikrofon wird nur benutzt, wenn du es selbst antippst und es in deinem Browser erlaubst. Du kannst die Erlaubnis jederzeit in den Einstellungen deines Handys oder Browsers entziehen. Ohne Mikrofon funktioniert die App genauso.",
+              "Rechtsgrundlage: deine Einwilligung, Art. 6 Abs. 1 lit. a DSGVO.",
             ],
           },
         ],

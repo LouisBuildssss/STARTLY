@@ -401,6 +401,21 @@ button:not(:disabled),
   }
 }
 
+/* Mikrofon hört zu: Coral-Ring pulsiert nach außen. */
+@media (prefers-reduced-motion: no-preference) {
+  .mic-live {
+    animation: mic-live 1.4s ease-out infinite;
+  }
+}
+@keyframes mic-live {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-accent) 55%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 10px color-mix(in srgb, var(--color-accent) 0%, transparent);
+  }
+}
+
 /* Native Eingabefelder (Uhrzeit, Auswahl) an die Farben anpassen. */
 input,
 select,

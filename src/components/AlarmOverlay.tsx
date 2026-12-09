@@ -107,49 +107,58 @@ export function AlarmOverlay() {
 
   const task = current;
   const minutesLate = Math.max(0, Math.floor((now - Date.parse(task.scheduled_at)) / 60_000));
+  // Lange Aufgaben: kleinere Schrift und kleinerer Kranz, damit möglichst alles auf den Bildschirm passt.
+  const long = task.title.length > 90;
+  const titleSize = task.title.length <= 40 ? "text-[46px]" : long ? "text-[26px]" : "text-[34px]";
 
   return (
     <div
       role="alertdialog"
       aria-modal="true"
       aria-labelledby="alarm-title"
-      className="fixed inset-0 z-[60] flex flex-col bg-primary px-6 pb-[calc(2rem+env(safe-area-inset-bottom))] pt-[calc(2.5rem+env(safe-area-inset-top))] text-on-primary"
+      className="fixed inset-0 z-[60] flex flex-col bg-stage px-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] pt-[calc(2.5rem+env(safe-area-inset-top))] text-on-stage"
     >
-      <div className="mx-auto flex w-full max-w-md flex-1 flex-col">
+      {/*
+        Knöpfe stehen IMMER unten und sind immer erreichbar. Nur der Bereich mit Kranz und
+        Aufgabe darüber scrollt, falls der Text sehr lang ist (vorher schob er die Knöpfe weg).
+      */}
+      <div className="mx-auto flex min-h-0 w-full max-w-md flex-1 flex-col">
         <div className="flex items-center gap-3">
           <span className="relative flex h-3 w-3">
-            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-on-primary opacity-60" />
-            <span className="relative inline-flex h-3 w-3 rounded-full bg-on-primary" />
+            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-on-stage opacity-60" />
+            <span className="relative inline-flex h-3 w-3 rounded-full bg-on-stage" />
           </span>
           <span className="text-[13px] font-semibold uppercase tracking-[0.2em]">{t.alarm.label}</span>
         </div>
 
-        <div className="flex flex-1 flex-col items-center justify-center gap-8 text-center">
-          <div className="relative flex h-44 w-44 items-center justify-center">
-            <span className="absolute inset-2 animate-ping rounded-full border-2 border-on-primary/30" />
-            <LaurelWreath className="relative h-40 w-40" />
+        <div className="-mx-2 my-4 min-h-0 flex-1 overflow-y-auto overscroll-contain px-2">
+          <div className={`flex min-h-full flex-col items-center justify-center text-center ${long ? "gap-5" : "gap-8"}`}>
+            <div className={`relative flex shrink-0 items-center justify-center text-accent ${long ? "h-24 w-24" : "h-44 w-44"}`}>
+              <span className="absolute inset-2 animate-ping rounded-full border-2 border-on-stage/30" />
+              <LaurelWreath className={long ? "relative h-20 w-20" : "relative h-40 w-40"} />
+            </div>
+            <div className="space-y-3">
+              <h2 id="alarm-title" className={`font-display ${titleSize} leading-[1.05] [overflow-wrap:anywhere]`}>
+                {task.title}
+              </h2>
+              <p className="text-[15px] opacity-80">
+                {t.alarm.late(minutesLate)} · {t.alarm.planned(formatTime(task.scheduled_at, tz))}
+              </p>
+              {alarming.length > 1 && <p className="text-[13px] opacity-60">{t.alarm.more(alarming.length - 1)}</p>}
+            </div>
+            {!soundReady && (
+              <button
+                type="button"
+                onClick={() => unlockAlarmSound()}
+                className="rounded-full border border-on-stage/30 px-5 py-2.5 text-[14px] font-medium"
+              >
+                {t.alarm.soundOn}
+              </button>
+            )}
           </div>
-          <div className="space-y-3">
-            <h2 id="alarm-title" className="font-display text-[46px] leading-[1.02] [overflow-wrap:anywhere]">
-              {task.title}
-            </h2>
-            <p className="text-[15px] opacity-80">
-              {t.alarm.late(minutesLate)} · {t.alarm.planned(formatTime(task.scheduled_at, tz))}
-            </p>
-            {alarming.length > 1 && <p className="text-[13px] opacity-60">{t.alarm.more(alarming.length - 1)}</p>}
-          </div>
-          {!soundReady && (
-            <button
-              type="button"
-              onClick={() => unlockAlarmSound()}
-              className="rounded-full border border-on-primary/30 px-5 py-2.5 text-[14px] font-medium"
-            >
-              {t.alarm.soundOn}
-            </button>
-          )}
         </div>
 
-        <div className="space-y-2.5">
+        <div className="shrink-0 space-y-2.5">
           {error && (
             <div className="rounded-2xl bg-card px-4 py-2">
               <ErrorText>{error}</ErrorText>
@@ -179,7 +188,7 @@ export function AlarmOverlay() {
                 if (!res.ok) throw new Error("snooze failed");
               })
             }
-            className="flex h-14 w-full items-center justify-center rounded-full border border-on-primary/30 text-[15px] font-medium transition-opacity disabled:opacity-60"
+            className="flex h-14 w-full items-center justify-center rounded-full border border-on-stage/30 text-[15px] font-medium transition-opacity disabled:opacity-60"
           >
             {t.alarm.snooze}
           </button>

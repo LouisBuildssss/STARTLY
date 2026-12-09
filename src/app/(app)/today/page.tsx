@@ -249,7 +249,7 @@ function Today() {
             <p className="pb-4 text-ink-soft">{t.today.taskNotFound}</p>
           ) : (
             <div className="space-y-5">
-              <p className="font-display text-[34px] leading-[1.05]">{focus.title}</p>
+              <p className={`font-display leading-[1.05] [overflow-wrap:anywhere] ${focus.title.length > 90 ? "text-[24px]" : "text-[34px]"}`}>{focus.title}</p>
               {focus.status === "done" ? (
                 <p className="text-ink-soft">{t.today.allDone}</p>
               ) : (

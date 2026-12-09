@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useSession } from "@/components/AppShell";
+import { FeedbackSheet } from "@/components/FeedbackSheet";
 import { InstallGuide } from "@/components/InstallGuide";
 import { RecoveryCodes } from "@/components/RecoveryCodes";
 import { Button, Card, Display, ErrorText, Field, Notice, SectionTitle, SelectField, Sheet, Switch, Toast } from "@/components/ui";
@@ -40,7 +41,7 @@ export default function SettingsPage() {
   const [push, setPush] = useState<PushState | null>(null);
   const [pushBusy, setPushBusy] = useState(false);
   const [pushNote, setPushNote] = useState<string | null>(null);
-  const [sheet, setSheet] = useState<null | "install" | "password" | "codes" | "delete">(null);
+  const [sheet, setSheet] = useState<null | "install" | "password" | "codes" | "delete" | "feedback">(null);
   const zones = useMemo(() => timeZones(profile.timezone), [profile.timezone]);
 
   useEffect(() => {
@@ -307,6 +308,16 @@ export default function SettingsPage() {
       </div>
 
       <div>
+        <SectionTitle>{t.settings.feedback}</SectionTitle>
+        <Card className="space-y-3">
+          <p className="text-[14px] text-ink-soft">{t.feedback.settingsHint}</p>
+          <Button variant="secondary" className="w-full" onClick={() => setSheet("feedback")}>
+            {t.feedback.settingsButton}
+          </Button>
+        </Card>
+      </div>
+
+      <div>
         <SectionTitle>{t.settings.legal}</SectionTitle>
         <Card className="flex gap-6 text-[14px]">
           <Link href="/privacy" className="text-ink underline decoration-line underline-offset-4 hover:decoration-ink">
@@ -324,6 +335,15 @@ export default function SettingsPage() {
       {sheet === "password" && <PasswordSheet onClose={() => setSheet(null)} onDone={() => setToast(t.settings.passwordChanged)} />}
       {sheet === "codes" && <CodesSheet username={profile.username} onClose={() => setSheet(null)} />}
       {sheet === "delete" && <DeleteSheet username={profile.username} onClose={() => setSheet(null)} />}
+      {sheet === "feedback" && (
+        <FeedbackSheet
+          onClose={() => setSheet(null)}
+          onSent={() => {
+            setSheet(null);
+            setToast(t.feedback.thanks);
+          }}
+        />
+      )}
 
       <Toast message={toast} onDone={() => setToast(null)} />
     </div>

@@ -9,6 +9,7 @@ import { createContext, use, useCallback, useEffect, useState, type ReactNode } 
 import { usePathname, useRouter } from "next/navigation";
 import { AlarmOverlay } from "@/components/AlarmOverlay";
 import { BottomNav } from "@/components/BottomNav";
+import { FeedbackPrompt } from "@/components/FeedbackSheet";
 import { Button, Spinner } from "@/components/ui";
 import { registerServiceWorker, syncPushSubscription } from "@/lib/push/client";
 import { createClient } from "@/lib/supabase/client";
@@ -41,7 +42,16 @@ const ONBOARDING_PAGES = ["/setup", "/ideas"];
 type State =
   | { status: "loading" }
   | { status: "error" }
-  | { status: "ready"; userId: string; profile: Profile; alarmEnabled: boolean; displayName: string };
+  | {
+      status: "ready";
+      userId: string;
+      profile: Profile;
+      alarmEnabled: boolean;
+      displayName: string;
+      /** Wann die Umfrage von selbst aufgeploppt ist (null = noch nie). */
+      feedbackAskedAt: string | null;
+      createdAt: string;
+    };
 
 export function AppShell({ children }: { children: ReactNode }) {
   const router = useRouter();
@@ -78,6 +88,8 @@ export function AppShell({ children }: { children: ReactNode }) {
         profile: profile as Profile,
         alarmEnabled: session.user.user_metadata?.alarm_enabled !== false,
         displayName: typeof session.user.user_metadata?.display_name === "string" ? session.user.user_metadata.display_name : "",
+        feedbackAskedAt: typeof session.user.user_metadata?.feedback_asked_at === "string" ? session.user.user_metadata.feedback_asked_at : null,
+        createdAt: session.user.created_at,
       });
     })();
 
@@ -144,6 +156,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </main>
       {showNav ? <BottomNav /> : null}
       <AlarmOverlay />
+      <FeedbackPrompt userId={state.userId} askedAt={state.feedbackAskedAt} createdAt={state.createdAt} />
     </SessionContext>
   );
 }

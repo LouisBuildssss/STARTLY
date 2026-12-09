@@ -111,6 +111,14 @@ export const privacy: Record<"en" | "de", PrivacyText> = {
               "Legal basis: your consent, Art. 6(1)(a) GDPR.",
             ],
           },
+          {
+            title: "3.9 Feedback (optional)",
+            list: [
+              "Laurive asks you once whether you like the app. You can also send feedback at any time in Settings. Both are voluntary – you can simply tap “No thanks”.",
+              "Data: your star rating (1 to 5) and the text you write, plus the time. We store this without your username or account ID, so we cannot link it to you. Please do not write any personal details into the text.",
+              "Purpose: to improve the app. Legal basis: your consent, Art. 6(1)(a) GDPR. The app only remembers that you were asked (in your account), so that it does not ask again.",
+            ],
+          },
         ],
       },
       {
@@ -141,7 +149,8 @@ export const privacy: Record<"en" | "de", PrivacyText> = {
             list: [
               "Account and content: until you delete your account. When you delete it, all your data is removed from the database immediately. Backups at our service provider are overwritten automatically after a short time.",
               "Push subscriptions: until you turn off notifications, delete your account, or the device address becomes invalid.",
-              "Fingerprints for protection against misuse: one day at most.",              "Technical logs: only briefly, as provided by the respective service provider.",
+              "Fingerprints for protection against misuse: one day at most.",
+              "Feedback: until we have evaluated it, at the latest after 12 months.",              "Technical logs: only briefly, as provided by the respective service provider.",
             ],
           },
         ],
@@ -303,6 +312,14 @@ export const privacy: Record<"en" | "de", PrivacyText> = {
               "Rechtsgrundlage: deine Einwilligung, Art. 6 Abs. 1 lit. a DSGVO.",
             ],
           },
+          {
+            title: "3.9 Feedback (freiwillig)",
+            list: [
+              "Laurive fragt dich einmal, wie dir die App gefällt. Außerdem kannst du in den Einstellungen jederzeit Feedback schicken. Beides ist freiwillig – du kannst einfach auf „No thanks“ tippen.",
+              "Daten: deine Sterne-Bewertung (1 bis 5) und der Text, den du schreibst, dazu der Zeitpunkt. Wir speichern das ohne deinen Benutzernamen und ohne Konto-ID, können es dir also nicht zuordnen. Bitte schreib keine persönlichen Angaben in den Text.",
+              "Zweck: die App verbessern. Rechtsgrundlage: deine Einwilligung, Art. 6 Abs. 1 lit. a DSGVO. Die App merkt sich nur (in deinem Konto), dass sie dich gefragt hat, damit sie nicht noch einmal fragt.",
+            ],
+          },
         ],
       },
       {
@@ -333,7 +350,8 @@ export const privacy: Record<"en" | "de", PrivacyText> = {
             list: [
               "Konto und Inhalte: Bis du dein Konto löschst. Beim Löschen werden alle deine Daten sofort aus der Datenbank entfernt. Sicherungskopien beim Dienstleister werden nach kurzer Zeit automatisch überschrieben.",
               "Push-Abos: Bis du Mitteilungen ausschaltest, dein Konto löschst oder die Geräteadresse ungültig wird.",
-              "Fingerabdrücke zum Schutz vor Missbrauch: höchstens einen Tag.",              "Technische Protokolle: Nur kurz, so wie es der jeweilige Dienstleister vorsieht.",
+              "Fingerabdrücke zum Schutz vor Missbrauch: höchstens einen Tag.",
+              "Feedback: bis wir es ausgewertet haben, spätestens nach 12 Monaten.",              "Technische Protokolle: Nur kurz, so wie es der jeweilige Dienstleister vorsieht.",
             ],
           },
         ],

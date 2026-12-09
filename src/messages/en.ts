@@ -372,6 +372,7 @@ export const en = {
     answerSome: "Answer at least 3 questions.",
   },
   settings: {
+    feedback: "Feedback",
     title: "Settings",
     you: "You",
     name: "Your name",
@@ -483,6 +484,21 @@ export const en = {
     veryLateTitle: "Seriously. Do it now.",
     late: (title: string, minutes: number) => `${title} is ${minutes} min late.`,
     done: "Done",
+  },
+  // Umfrage: ploppt einmal auf Today auf, später jederzeit über Settings
+  feedback: {
+    title: "How do you like Laurive?",
+    intro: "Laurive is brand new. Your opinion helps make it better.",
+    ratingLabel: "Your rating",
+    star: (n: number) => (n === 1 ? "1 star" : `${n} stars`),
+    messageLabel: "What should we change or add?",
+    messagePlaceholder: "Ideas, wishes, things that bother you …",
+    anonymous: "Sent anonymously – without your username.",
+    send: "Send",
+    skip: "No thanks",
+    thanks: "Thank you! Your feedback helps a lot.",
+    settingsHint: "Tell us what you like and what we should improve.",
+    settingsButton: "Send feedback",
   },
 } as const;
 

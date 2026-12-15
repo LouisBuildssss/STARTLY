@@ -176,6 +176,7 @@ export default function BoardScreen() {
           </Button>
         </div>
       </header>
+      <p className="text-[14px] leading-snug text-ink-soft">{b.intro}</p>
 
       <ErrorText>{error}</ErrorText>
 

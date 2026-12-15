@@ -244,6 +244,7 @@ export const en = {
   },
   board: {
     title: "Board",
+    intro: "Your ideas for anything – e.g. a business idea.",
     pdf: "Save as PDF",
     pdfShort: "PDF",
     pdfFailed: "The PDF couldn't be created. Please try again.",

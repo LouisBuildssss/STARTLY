@@ -200,15 +200,15 @@ export function startAlarmSound(): () => void {
 }
 
 // ---------------------------------------------------------------------------
-// Kleine Töne: "Pling" beim Abhaken und eine kurze Fanfare beim Level-Up.
-// Halten sich am iPhone an den Lautlos-Schalter.
+// Kleine Töne: "Pling" beim Abhaken, leises Ticken beim Zählen, kurze Fanfare am Ziel.
+// Halten sich am iPhone an den Lautlos-Schalter (außer ein abgelaufener Timer, siehe playFinish).
 // ---------------------------------------------------------------------------
 
 /** Spielt kleine Töne über einen eigenen Ausgang mit etwas Hall. */
-function playSmall(compose: (c: AudioContext, out: AudioNode, t0: number) => void, level: number) {
+function playSmall(compose: (c: AudioContext, out: AudioNode, t0: number) => void, level: number, session: "ambient" | "playback" = "ambient") {
   const c = getContext();
   if (!c) return;
-  if (!alarmRinging) setAudioSession("ambient");
+  if (!alarmRinging) setAudioSession(session);
   if (c.state !== "running") void c.resume().catch(() => {});
   const out = c.createGain();
   out.gain.value = level;
@@ -230,6 +230,29 @@ export function playTick() {
     bell(c, out, A5 * 1.5, t0, 0.5, 0.5); // E6
     bell(c, out, D6 * 1.5, t0 + 0.07, 0.42, 0.8); // A6
   }, 0.35);
+}
+
+/** Leiser, kurzer Ton pro gezähltem Tipp – ohne Hall, damit er auch bei schnellem Tippen sofort kommt. */
+export function playCount() {
+  const c = getContext();
+  if (!c) return;
+  if (!alarmRinging) setAudioSession("ambient");
+  if (c.state !== "running") void c.resume().catch(() => {});
+  bell(c, c.destination, D5, c.currentTime + 0.005, 0.16, 0.22);
+}
+
+/** Ziel erreicht: kurze Fanfare. loud = klingt wie der Alarm auch bei Lautlos (abgelaufener Timer). */
+export function playFinish(loud: boolean) {
+  playSmall(
+    (c, out, t0) => {
+      bell(c, out, D5, t0, 0.4, 1);
+      bell(c, out, FS5, t0 + 0.13, 0.4, 1);
+      bell(c, out, A5, t0 + 0.26, 0.42, 1.2);
+      bell(c, out, D6, t0 + 0.39, 0.5, 2.2);
+    },
+    loud ? 0.9 : 0.45,
+    loud ? "playback" : "ambient",
+  );
 }
 
 /** Ganz kurzes Antippen-Gefühl (nur Android – das iPhone erlaubt Web-Apps kein Vibrieren). */

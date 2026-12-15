@@ -24,7 +24,7 @@ export const privacy: Record<"en" | "de", PrivacyText> = {
   en: {
     title: "Privacy policy",
     heading: "Privacy policy",
-    lastUpdated: "Last updated: 9 December 2026",
+    lastUpdated: "Last updated: 15 December 2026",
     otherLanguage: "Deutsche Version",
     controllerHeading: "1. Who is responsible?",
     controllerIntro: "The controller responsible for processing your data in this app is:",
@@ -36,7 +36,7 @@ export const privacy: Record<"en" | "de", PrivacyText> = {
         parts: [
           {
             list: [
-              "Laurive only stores what the app needs to work: your account, your goals, your tasks and your settings.",
+              "Laurive only stores what the app needs to work: your account, your goals, your tasks, your board and your settings.",
               "You don't need an email address to sign up.",
               "There are no ads, no tracking and no analytics tools. Your data is not sold.",
               "You can export your data and delete your account with all its data at any time in Settings.",
@@ -59,7 +59,7 @@ export const privacy: Record<"en" | "de", PrivacyText> = {
           {
             title: "3.2 Your goals, tasks and reviews",
             list: [
-              "Data: titles and times of your tasks, your weekly, monthly and yearly goals, whether something is done, your streak and statistics, and a record of which daily and weekly notifications were sent to you (so that you don't get them twice).",
+              "Data: titles and times of your tasks, an optional timer or counter for a task and how long you focused or how far you counted, your weekly, monthly and yearly goals, whether something is done, your streak and statistics, and a record of which daily and weekly notifications were sent to you (so that you don't get them twice).",
               "Purpose: this is the core of the app.",
               "Legal basis: Art. 6(1)(b) GDPR.",
             ],
@@ -84,7 +84,7 @@ export const privacy: Record<"en" | "de", PrivacyText> = {
           {
             title: "3.5 Storage on your device",
             text: [
-              "The app stores on your device that you are logged in, and installs a “service worker” (a small helper program of the browser that shows notifications). This is strictly necessary for the app to work (§ 25(2) No. 2 TDDDG). No cookies are used for advertising or tracking.",
+              "The app stores on your device that you are logged in and, while a timer or counter is open, its current state. It also installs a “service worker” (a small helper program of the browser that shows notifications). This is strictly necessary for the app to work (§ 25(2) No. 2 TDDDG). No cookies are used for advertising or tracking.",
             ],
           },
           {
@@ -119,6 +119,14 @@ export const privacy: Record<"en" | "de", PrivacyText> = {
               "Purpose: to improve the app. Legal basis: your consent, Art. 6(1)(a) GDPR. The app only remembers that you were asked (in your account), so that it does not ask again.",
             ],
           },
+          {
+            title: "3.10 Board (optional)",
+            list: [
+              "Data: what you write and draw on the board. It is stored in your account and only you can see it in the app.",
+              "The PDF is created directly on your device. We don't receive it. If you share it, that happens through the app you choose.",
+              "Purpose: so that you can write down your ideas and find them again. Legal basis: Art. 6(1)(b) GDPR.",
+            ],
+          },
         ],
       },
       {
@@ -150,7 +158,8 @@ export const privacy: Record<"en" | "de", PrivacyText> = {
               "Account and content: until you delete your account. When you delete it, all your data is removed from the database immediately. Backups at our service provider are overwritten automatically after a short time.",
               "Push subscriptions: until you turn off notifications, delete your account, or the device address becomes invalid.",
               "Fingerprints for protection against misuse: one day at most.",
-              "Feedback: until we have evaluated it, at the latest after 12 months.",              "Technical logs: only briefly, as provided by the respective service provider.",
+              "Feedback: until we have evaluated it, at the latest after 12 months.",
+              "Technical logs: only briefly, as provided by the respective service provider.",
             ],
           },
         ],
@@ -225,7 +234,7 @@ export const privacy: Record<"en" | "de", PrivacyText> = {
   de: {
     title: "Datenschutzerklärung",
     heading: "Datenschutz­erklärung",
-    lastUpdated: "Stand: 9. Dezember 2026",
+    lastUpdated: "Stand: 15. Dezember 2026",
     otherLanguage: "English version",
     controllerHeading: "1. Wer ist verantwortlich?",
     controllerIntro: "Verantwortlich für die Verarbeitung deiner Daten in dieser App ist:",
@@ -237,7 +246,7 @@ export const privacy: Record<"en" | "de", PrivacyText> = {
         parts: [
           {
             list: [
-              "Laurive speichert nur, was die App zum Funktionieren braucht: dein Konto, deine Ziele, deine Aufgaben und deine Einstellungen.",
+              "Laurive speichert nur, was die App zum Funktionieren braucht: dein Konto, deine Ziele, deine Aufgaben, dein Board und deine Einstellungen.",
               "Für die Anmeldung brauchst du keine E-Mail-Adresse.",
               "Es gibt keine Werbung, kein Tracking und keine Analyse-Tools. Deine Daten werden nicht verkauft.",
               "Du kannst deine Daten jederzeit in den Einstellungen exportieren und dein Konto mit allen Daten löschen.",
@@ -260,7 +269,7 @@ export const privacy: Record<"en" | "de", PrivacyText> = {
           {
             title: "3.2 Deine Ziele, Aufgaben und Rückblicke",
             list: [
-              "Daten: Titel und Uhrzeiten deiner Aufgaben, deine Wochen-, Monats- und Jahresziele, ob etwas erledigt ist, deine Serie (Streak) und Statistik sowie ein Protokoll, welche Tages- und Wochenmitteilungen du bekommen hast (damit du sie nicht doppelt bekommst).",
+              "Daten: Titel und Uhrzeiten deiner Aufgaben, ein freiwilliger Timer oder Zähler zu einer Aufgabe und wie lange du fokussiert warst oder wie weit du gezählt hast, deine Wochen-, Monats- und Jahresziele, ob etwas erledigt ist, deine Serie (Streak) und Statistik sowie ein Protokoll, welche Tages- und Wochenmitteilungen du bekommen hast (damit du sie nicht doppelt bekommst).",
               "Zweck: Das ist der Kern der App.",
               "Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO.",
             ],
@@ -285,7 +294,7 @@ export const privacy: Record<"en" | "de", PrivacyText> = {
           {
             title: "3.5 Speicherung auf deinem Gerät",
             text: [
-              "Die App speichert auf deinem Gerät, dass du angemeldet bist, und installiert einen „Service Worker“ (ein kleines Hilfsprogramm des Browsers, das Mitteilungen anzeigt). Das ist für die App unbedingt nötig (§ 25 Abs. 2 Nr. 2 TDDDG). Es werden keine Cookies für Werbung oder Tracking verwendet.",
+              "Die App speichert auf deinem Gerät, dass du angemeldet bist, und – solange ein Timer oder Zähler offen ist – dessen aktuellen Stand. Außerdem installiert sie einen „Service Worker“ (ein kleines Hilfsprogramm des Browsers, das Mitteilungen anzeigt). Das ist für die App unbedingt nötig (§ 25 Abs. 2 Nr. 2 TDDDG). Es werden keine Cookies für Werbung oder Tracking verwendet.",
             ],
           },
           {
@@ -320,6 +329,14 @@ export const privacy: Record<"en" | "de", PrivacyText> = {
               "Zweck: die App verbessern. Rechtsgrundlage: deine Einwilligung, Art. 6 Abs. 1 lit. a DSGVO. Die App merkt sich nur (in deinem Konto), dass sie dich gefragt hat, damit sie nicht noch einmal fragt.",
             ],
           },
+          {
+            title: "3.10 Board (freiwillig)",
+            list: [
+              "Daten: Was du auf dem Board schreibst und malst. Es wird in deinem Konto gespeichert, und in der App siehst nur du es.",
+              "Die PDF entsteht direkt auf deinem Gerät, wir bekommen sie nicht. Wenn du sie teilst, läuft das über die App, die du dafür auswählst.",
+              "Zweck: Damit du deine Ideen aufschreiben und wiederfinden kannst. Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO.",
+            ],
+          },
         ],
       },
       {
@@ -351,7 +368,8 @@ export const privacy: Record<"en" | "de", PrivacyText> = {
               "Konto und Inhalte: Bis du dein Konto löschst. Beim Löschen werden alle deine Daten sofort aus der Datenbank entfernt. Sicherungskopien beim Dienstleister werden nach kurzer Zeit automatisch überschrieben.",
               "Push-Abos: Bis du Mitteilungen ausschaltest, dein Konto löschst oder die Geräteadresse ungültig wird.",
               "Fingerabdrücke zum Schutz vor Missbrauch: höchstens einen Tag.",
-              "Feedback: bis wir es ausgewertet haben, spätestens nach 12 Monaten.",              "Technische Protokolle: Nur kurz, so wie es der jeweilige Dienstleister vorsieht.",
+              "Feedback: bis wir es ausgewertet haben, spätestens nach 12 Monaten.",
+              "Technische Protokolle: Nur kurz, so wie es der jeweilige Dienstleister vorsieht.",
             ],
           },
         ],

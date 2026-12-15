@@ -8,15 +8,18 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { TASKS_CHANGED } from "@/components/AlarmOverlay";
 import { useSession } from "@/components/AppShell";
+import { startFocus } from "@/components/FocusTimer";
+import { TargetPicker } from "@/components/TargetPicker";
 import { TaskSheet } from "@/components/TaskSheet";
 import { AutoTextarea, Button, ButtonLink, Checkbox, Display, ErrorText, Icon, Sheet, Spinner, Toast, icons, inputBase, taskInputBase } from "@/components/ui";
 import { playTick, tapVibration } from "@/lib/alarmSound";
 import { addTasks, fetchCurrentGoals, fetchTask, fetchTasksForDay, updateTask, type CurrentGoals } from "@/lib/data";
 import { dayStatus, type DayStatus } from "@/lib/dayStatus";
+import { fetchTargets, type TaskTarget } from "@/lib/docs";
 import { setBadge } from "@/lib/platform";
 import { parseSpokenTask } from "@/lib/spokenTask";
-import { formatDayLong, formatTime, nextQuarterHour, nowIn, shiftDateKey, timeValue, todayKey } from "@/lib/time";
-import type { Task } from "@/lib/types";
+import { formatDayLong, formatDuration, formatTime, nextQuarterHour, nowIn, shiftDateKey, timeValue, todayKey } from "@/lib/time";
+import type { Target, Task } from "@/lib/types";
 import { usePageData } from "@/lib/useOnForeground";
 import { speechLang, useSpeech } from "@/lib/useSpeech";
 import { t } from "@/messages/en";
@@ -72,6 +75,7 @@ function Today() {
   const focusId = params.get("task");
 
   const [tasks, setTasks] = useState<Task[] | null>(null);
+  const [targets, setTargets] = useState<Record<string, TaskTarget>>({});
   const [goals, setGoals] = useState<CurrentGoals>({ week: [], month: null, year: null });
   const [editing, setEditing] = useState<Task | null>(null);
   const [focus, setFocus] = useState<Task | "missing" | null>(null);
@@ -91,6 +95,7 @@ function Today() {
       setNow(Date.now());
       setError(null);
       setBadge(list.filter((x) => x.status === "open").length);
+      setTargets(await fetchTargets(list.map((x) => x.id)));
     } catch {
       setError(t.common.offline);
     }
@@ -229,7 +234,7 @@ function Today() {
       {tasks === null ? (
         <Spinner />
       ) : tasks.length === 0 ? null : (
-        <TaskTable tasks={tasks} tz={tz} now={now} onToggle={toggle} onEdit={setEditing} />
+        <TaskTable tasks={tasks} targets={targets} tz={tz} now={now} onToggle={toggle} onEdit={setEditing} />
       )}
 
       <div className="space-y-2 pt-2 text-center">
@@ -240,7 +245,7 @@ function Today() {
       </div>
 
       {editing && (
-        <TaskSheet task={editing} tz={tz} weekGoals={activeWeek} onClose={() => setEditing(null)} onChanged={load} />
+        <TaskSheet task={editing} target={targets[editing.id]?.target ?? null} tz={tz} weekGoals={activeWeek} onClose={() => setEditing(null)} onChanged={load} />
       )}
 
       {focus && (
@@ -254,7 +259,25 @@ function Today() {
                 <p className="text-ink-soft">{t.today.allDone}</p>
               ) : (
                 <>
-                  <Button size="lg" className="h-20 w-full text-[20px]" onClick={() => focusAction("done")}>
+                  {targets[focus.id] && (
+                    <Button
+                      size="lg"
+                      className="h-20 w-full text-[20px]"
+                      onClick={() => {
+                        startFocus(focus, targets[focus.id]);
+                        closeFocus();
+                      }}
+                    >
+                      <Icon d={icons.play} />
+                      {t.target.startWith(t.target.amount(targets[focus.id].target.type, targets[focus.id].target.amount))}
+                    </Button>
+                  )}
+                  <Button
+                    size="lg"
+                    variant={targets[focus.id] ? "secondary" : "primary"}
+                    className={`w-full ${targets[focus.id] ? "" : "h-20 text-[20px]"}`}
+                    onClick={() => focusAction("done")}
+                  >
                     {t.today.doneBig}
                   </Button>
                   <Button variant="secondary" className="w-full" onClick={() => focusAction("snooze")}>
@@ -348,6 +371,7 @@ function QuickAdd({
   const [title, setTitle] = useState("");
   const [time, setTime] = useState(() => nextQuarterHour(tz));
   const [tomorrow, setTomorrow] = useState(false);
+  const [target, setTarget] = useState<Target | null>(null);
   const [busy, setBusy] = useState(false);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
@@ -389,10 +413,11 @@ function QuickAdd({
     if (!v.title.trim() || !v.time) return;
     setBusy(true);
     try {
-      await addTasks([{ key: "quick", title: v.title, time: v.time, goal_id: null }], v.tomorrow ? shiftDateKey(day, 1) : day, tz);
+      await addTasks([{ key: "quick", title: v.title, time: v.time, goal_id: null, target }], v.tomorrow ? shiftDateKey(day, 1) : day, tz);
       setTitle("");
       setTime(nextQuarterHour(tz));
       setTomorrow(false);
+      setTarget(null);
       await onAdded(v.tomorrow ? t.voice.addedTomorrow : undefined);
     } catch {
       onError();
@@ -411,7 +436,7 @@ function QuickAdd({
           ? t.voice.keyboard
           : null;
 
-  const expanded = focused || title !== "" || tomorrow || speech.listening;
+  const expanded = focused || title !== "" || tomorrow || target !== null || speech.listening;
 
   const timeAndAdd = (
     <>
@@ -493,6 +518,11 @@ function QuickAdd({
           {timeAndAdd}
         </div>
       )}
+      {expanded && (
+        <div className="mt-2 border-t border-line-soft pt-2">
+          <TargetPicker value={target} onChange={setTarget} />
+        </div>
+      )}
       {isPast && <p className="mt-2 px-1 text-[12px] text-warn-ink">{t.plan.pastTime}</p>}
       {hint && (
         <p className="mt-2 px-1 text-[12px] leading-relaxed text-ink-soft" aria-live="polite">
@@ -503,6 +533,34 @@ function QuickAdd({
   );
 }
 
+/** Unter dem Titel: Start-Knopf für Timer/Zähler – bei erledigten Aufgaben nur, was geschafft wurde. */
+function TargetLine({ task, progress }: { task: Task; progress: TaskTarget }) {
+  const { target, secs, count } = progress;
+  const goal = t.target.amount(target.type, target.amount);
+  if (task.status === "done") {
+    const did = target.type === "time" ? (secs > 0 ? formatDuration(secs) : goal) : `${count || target.amount}×`;
+    return <p className="mt-1 text-[13px] tabular-nums text-ink-faint">{did}</p>;
+  }
+  const left = Math.ceil(target.amount - secs / 60);
+  let label = goal;
+  if (target.type === "time" && secs >= 60 && left > 0) label = t.target.timeLeft(left);
+  if (target.type === "count" && count > 0 && count < target.amount) label = t.target.countSoFar(count, target.amount);
+  return (
+    <button
+      type="button"
+      aria-label={`${t.target.startWith(label)} – ${task.title}`}
+      onClick={(e) => {
+        e.stopPropagation();
+        startFocus(task, progress);
+      }}
+      className="mt-2 inline-flex h-9 items-center gap-1.5 rounded-full border border-accent-line pl-3 pr-4 text-[13px] font-medium tabular-nums text-accent-ink transition-colors hover:bg-subtle"
+    >
+      <Icon d={icons.play} className="h-3.5 w-3.5 fill-current" />
+      {label}
+    </button>
+  );
+}
+
 /**
  * Die Aufgaben des Tages als Tabelle: Uhrzeit | Aufgabe | Erledigt.
  * Alles nach Uhrzeit, Erledigtes bleibt an seinem Platz (durchgestrichen) –
@@ -510,12 +568,14 @@ function QuickAdd({
  */
 function TaskTable({
   tasks,
+  targets,
   tz,
   now,
   onToggle,
   onEdit,
 }: {
   tasks: Task[];
+  targets: Record<string, TaskTarget>;
   tz: string;
   now: number;
   onToggle: (task: Task) => void;
@@ -554,6 +614,7 @@ function TaskTable({
                   >
                     {task.title}
                   </button>
+                  {targets[task.id] && <TargetLine task={task} progress={targets[task.id]} />}
                 </td>
                 <td className="py-3.5 pr-5" onClick={(e) => e.stopPropagation()}>
                   <div className="flex justify-end">

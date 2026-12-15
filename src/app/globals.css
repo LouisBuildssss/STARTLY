@@ -170,6 +170,21 @@ button:not(:disabled),
   }
 }
 
+/* Zähler: die Zahl federt bei jedem Tipp. */
+@media (prefers-reduced-motion: no-preference) {
+  .count-pop {
+    animation: count-pop 0.18s ease-out;
+  }
+}
+@keyframes count-pop {
+  from {
+    transform: scale(1.12);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
 /* Mikrofon hört zu: goldener Ring pulsiert nach außen. */
 @media (prefers-reduced-motion: no-preference) {
   .mic-live {

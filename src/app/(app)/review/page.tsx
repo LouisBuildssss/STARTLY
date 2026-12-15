@@ -4,12 +4,14 @@
 
 import { useCallback, useState } from "react";
 import { useSession } from "@/components/AppShell";
+import { FocusStats } from "@/components/FocusStats";
 import { MonthCalendar } from "@/components/MonthCalendar";
 import { Button, ButtonLink, Card, Display, ErrorText, Icon, Spinner } from "@/components/ui";
 import { computeStreak, dayCounts, fetchDayStats, fetchTasksForDay, moveTaskToNextDay, updateTask, type DayStat } from "@/lib/data";
+import { fetchFocusSince } from "@/lib/docs";
 import { setBadge } from "@/lib/platform";
 import { formatTime, lastDays, nowIn, todayKey, weekdayShort } from "@/lib/time";
-import type { Task } from "@/lib/types";
+import type { FocusEntry, Task } from "@/lib/types";
 import { usePageData } from "@/lib/useOnForeground";
 import { t } from "@/messages/en";
 
@@ -19,14 +21,17 @@ export default function ReviewPage() {
   const [tasks, setTasks] = useState<Task[] | null>(null);
   const [stats, setStats] = useState<DayStat[]>([]);
   const [streak, setStreak] = useState(0);
+  const [focus, setFocus] = useState<FocusEntry[]>([]);
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     try {
-      const [today, history] = await Promise.all([
+      const [today, history, focusEntries] = await Promise.all([
         fetchTasksForDay(todayKey(tz), tz),
         fetchDayStats(lastDays(60, tz), tz),
+        fetchFocusSince(lastDays(7, tz)[0]),
       ]);
+      setFocus(focusEntries);
       setTasks(today);
       setStats(history.slice(-7));
       setStreak(computeStreak(history));
@@ -80,6 +85,8 @@ export default function ReviewPage() {
             </Card>
           </div>
           <p className="px-1 text-[12px] leading-relaxed text-ink-faint">{t.review.streakHint}</p>
+
+          <FocusStats entries={focus} days={stats.map((s) => s.key)} />
 
           <MonthCalendar tz={tz} refreshKey={stats} />
 

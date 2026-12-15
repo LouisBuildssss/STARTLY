@@ -1,5 +1,5 @@
 "use client";
-// Die Leiste unten mit den 4 Bereichen der App.
+// Die Leiste unten mit den 5 Bereichen der App.
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -12,6 +12,12 @@ const icons = {
       <circle cx="12" cy="12" r="8.5" />
       <circle cx="12" cy="12" r="4.5" />
       <circle cx="12" cy="12" r="0.6" />
+    </>
+  ),
+  board: (
+    <>
+      <rect x="3.5" y="4.5" width="17" height="12" rx="2" />
+      <path d="M7.5 12.5c1.2-3.5 3-3.5 3.5-1.2s2 2 5.5-1.8M9.5 16.5L8 20M14.5 16.5L16 20" />
     </>
   ),
   review: <path d="M4 19.5h16M7 16V11M12 16V6.5M17 16v-7" />,
@@ -27,6 +33,7 @@ const icons = {
 const items = [
   { href: "/today", label: t.nav.today, icon: icons.today },
   { href: "/goals", label: t.nav.goals, icon: icons.goals },
+  { href: "/board", label: t.nav.board, icon: icons.board },
   { href: "/review", label: t.nav.review, icon: icons.review },
   { href: "/settings", label: t.nav.settings, icon: icons.settings },
 ];

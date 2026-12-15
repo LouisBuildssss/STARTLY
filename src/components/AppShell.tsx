@@ -10,6 +10,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { AlarmOverlay } from "@/components/AlarmOverlay";
 import { BottomNav } from "@/components/BottomNav";
 import { FeedbackPrompt } from "@/components/FeedbackSheet";
+import { FocusTimer } from "@/components/FocusTimer";
 import { Button, Spinner } from "@/components/ui";
 import { registerServiceWorker, syncPushSubscription } from "@/lib/push/client";
 import { createClient } from "@/lib/supabase/client";
@@ -36,7 +37,7 @@ export function useSession(): Session {
   return ctx;
 }
 
-const NAV_PAGES = ["/today", "/goals", "/review", "/settings"];
+const NAV_PAGES = ["/today", "/goals", "/board", "/review", "/settings"];
 const ONBOARDING_PAGES = ["/setup", "/ideas"];
 
 type State =
@@ -155,6 +156,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         {children}
       </main>
       {showNav ? <BottomNav /> : null}
+      <FocusTimer />
       <AlarmOverlay />
       <FeedbackPrompt userId={state.userId} askedAt={state.feedbackAskedAt} createdAt={state.createdAt} />
     </SessionContext>

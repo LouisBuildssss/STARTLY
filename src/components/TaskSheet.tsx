@@ -1,21 +1,25 @@
 "use client";
-// Fenster zum Bearbeiten einer Aufgabe: Titel, Uhrzeit, Ziel, erledigt, löschen.
+// Fenster zum Bearbeiten einer Aufgabe: Titel, Uhrzeit, Timer/Zähler, Ziel, erledigt, löschen.
 
 import { useState } from "react";
+import { TargetPicker } from "@/components/TargetPicker";
 import { AutoTextarea, Button, ErrorText, Field, SelectField, Sheet, taskInputBase } from "@/components/ui";
 import { deleteTask, updateTask } from "@/lib/data";
+import { setTarget as saveTarget } from "@/lib/docs";
 import { dateKey, timeValue, toUtcIso } from "@/lib/time";
-import type { Goal, Task } from "@/lib/types";
+import type { Goal, Target, Task } from "@/lib/types";
 import { t } from "@/messages/en";
 
 export function TaskSheet({
   task,
+  target: oldTarget,
   tz,
   weekGoals,
   onClose,
   onChanged,
 }: {
   task: Task;
+  target: Target | null;
   tz: string;
   weekGoals: Goal[];
   onClose: () => void;
@@ -23,6 +27,7 @@ export function TaskSheet({
 }) {
   const [title, setTitle] = useState(task.title);
   const [time, setTime] = useState(timeValue(task.scheduled_at, tz));
+  const [target, setTarget] = useState(oldTarget);
   const [goalId, setGoalId] = useState(task.goal_id ?? "");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -42,13 +47,14 @@ export function TaskSheet({
   }
 
   const save = () =>
-    run(() =>
-      updateTask(task.id, {
+    run(async () => {
+      await updateTask(task.id, {
         title: title.trim().slice(0, 200) || task.title,
         scheduled_at: toUtcIso(dateKey(task.scheduled_at, tz), time, tz),
         goal_id: goalId || null,
-      }),
-    );
+      });
+      if (target?.type !== oldTarget?.type || target?.amount !== oldTarget?.amount) await saveTarget(task.id, target);
+    });
 
   const toggleDone = () => run(() => updateTask(task.id, { status: task.status === "done" ? "open" : "done" }));
 
@@ -72,6 +78,10 @@ export function TaskSheet({
           />
         </label>
         <Field label={t.today.timeLabel} type="time" value={time} onChange={(e) => setTime(e.target.value)} />
+        <div>
+          <span className="mb-1.5 block text-[13px] font-medium text-ink-soft">{t.target.label}</span>
+          <TargetPicker value={target} onChange={setTarget} />
+        </div>
         {weekGoals.length > 0 && (
           <SelectField
             label={t.today.goalLabel}

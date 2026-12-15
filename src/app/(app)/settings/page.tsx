@@ -149,12 +149,18 @@ export default function SettingsPage() {
       db.from("tasks").select("*"),
       db.from("questionnaire_answers").select("*"),
     ]);
+    // In questionnaire_answers liegen auch Board, Timer/Zähler und Fokus-Zeiten (siehe src/lib/docs.ts).
+    const docs = (answers.data ?? []) as { answers: { kind?: string } }[];
+    const ofKind = (kind?: string) => docs.filter((d) => d.answers.kind === kind);
     const data = {
       exported_at: new Date().toISOString(),
       profile: profileRes.data,
       goals: goals.data,
       tasks: tasks.data,
-      questionnaire_answers: answers.data,
+      questionnaire_answers: ofKind(undefined),
+      board: ofKind("board"),
+      timers_and_counters: ofKind("target"),
+      focus_times: ofKind("focus"),
     };
     const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
     const a = document.createElement("a");

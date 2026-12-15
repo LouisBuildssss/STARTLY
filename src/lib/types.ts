@@ -42,10 +42,24 @@ export type Task = {
   created_at: string;
 };
 
+/** Ziel einer Aufgabe: Dauer (amount = Minuten) oder Anzahl (amount = z. B. 30 Liegestütze). */
+export type Target = { type: "time" | "count"; amount: number };
+
+/** Eine gemessene Fokus-Zeit (Timer oder Zähler zu einer Aufgabe). */
+export type FocusEntry = {
+  taskId: string;
+  title: string;
+  type: Target["type"];
+  day: string; // "2026-12-15"
+  secs: number;
+  count: number;
+};
+
 /** Eine Aufgabe, wie sie die KI oder das Formular vorschlägt (noch nicht gespeichert). */
 export type DraftTask = {
   key: string;
   title: string;
   time: string; // "HH:mm"
   goal_id: string | null;
+  target?: Target | null;
 };

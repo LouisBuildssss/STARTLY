@@ -6,11 +6,13 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useSession } from "@/components/AppShell";
+import { startFocus } from "@/components/FocusTimer";
 import { LaurelWreath } from "@/components/LaurelWreath";
-import { ErrorText } from "@/components/ui";
+import { ErrorText, Icon, icons } from "@/components/ui";
 import { playTick, startAlarmSound, startAlarmVibration, unlockAlarmSound, useAlarmSoundReady } from "@/lib/alarmSound";
 import { fetchTasksForDay, moveTaskToNextDay, updateTask } from "@/lib/data";
 import { isAlarming } from "@/lib/dayStatus";
+import { fetchTargets, type TaskTarget } from "@/lib/docs";
 import { formatTime, todayKey } from "@/lib/time";
 import type { Task } from "@/lib/types";
 import { usePageData } from "@/lib/useOnForeground";
@@ -35,6 +37,8 @@ export function AlarmOverlay() {
   const tz = profile.timezone;
   const [tasks, setTasks] = useState<Task[]>([]);
   const [now, setNow] = useState(() => Date.now());
+  /** Timer/Zähler der Aufgabe, die gerade klingelt (falls sie einen hat). */
+  const [progress, setProgress] = useState<{ taskId: string; value: TaskTarget } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const soundReady = useAlarmSoundReady();
@@ -89,6 +93,19 @@ export function AlarmOverlay() {
     };
   }, [currentId, soundReady]);
 
+  useEffect(() => {
+    if (!currentId) return;
+    let cancelled = false;
+    fetchTargets([currentId])
+      .then((all) => {
+        if (!cancelled) setProgress(all[currentId] ? { taskId: currentId, value: all[currentId] } : null);
+      })
+      .catch(() => {}); // dann eben ohne Start-Knopf
+    return () => {
+      cancelled = true;
+    };
+  }, [currentId]);
+
   if (!current) return null;
 
   async function act(action: () => Promise<unknown>) {
@@ -106,6 +123,15 @@ export function AlarmOverlay() {
   }
 
   const task = current;
+  const target = progress?.taskId === task.id ? progress.value : null;
+
+  function start() {
+    if (!target) return;
+    startFocus(task, target);
+    // Hier sofort ausblenden; die Erinnerungen hält der Timer selbst an.
+    const quiet = new Date(now + 10 * 60_000).toISOString();
+    setTasks((list) => list.map((x) => (x.id === task.id ? { ...x, snoozed_until: quiet } : x)));
+  }
   const minutesLate = Math.max(0, Math.floor((now - Date.parse(task.scheduled_at)) / 60_000));
   // Lange Aufgaben: kleinere Schrift und kleinerer Kranz, damit möglichst alles auf den Bildschirm passt.
   const long = task.title.length > 90;
@@ -164,6 +190,17 @@ export function AlarmOverlay() {
               <ErrorText>{error}</ErrorText>
             </div>
           )}
+          {target && (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={start}
+              className="flex h-16 w-full items-center justify-center gap-2 rounded-full bg-accent text-[17px] font-semibold text-on-accent transition-opacity disabled:opacity-60"
+            >
+              <Icon d={icons.play} />
+              {t.target.startWith(t.target.amount(target.target.type, target.target.amount))}
+            </button>
+          )}
           <button
             type="button"
             disabled={busy}
@@ -171,7 +208,9 @@ export function AlarmOverlay() {
               playTick();
               act(() => updateTask(task.id, { status: "done" }));
             }}
-            className="flex h-16 w-full items-center justify-center rounded-full bg-accent text-[17px] font-semibold text-on-accent transition-opacity disabled:opacity-60"
+            className={`flex w-full items-center justify-center rounded-full transition-opacity disabled:opacity-60 ${
+              target ? "h-14 border border-on-stage/30 text-[15px] font-medium" : "h-16 bg-accent text-[17px] font-semibold text-on-accent"
+            }`}
           >
             {t.alarm.done}
           </button>

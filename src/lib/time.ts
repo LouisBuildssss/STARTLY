@@ -94,6 +94,25 @@ export function nextQuarterHour(tz: string): string {
   return `${String(Math.floor(next / 60)).padStart(2, "0")}:${String(next % 60).padStart(2, "0")}`;
 }
 
+/** Dauer lesbar: "40 sec", "25 min", "1 h 20 min". */
+export function formatDuration(secs: number): string {
+  if (secs > 0 && secs < 60) return `${Math.round(secs)} sec`;
+  const minutes = Math.round(secs / 60);
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  if (h === 0) return `${m} min`;
+  return m === 0 ? `${h} h` : `${h} h ${m} min`;
+}
+
+/** Uhr-Anzeige: "24:59" oder "1:05:00". */
+export function formatClock(secs: number): string {
+  const s = Math.max(0, Math.floor(secs));
+  const pad = (n: number) => String(n).padStart(2, "0");
+  const h = Math.floor(s / 3600);
+  const rest = `${pad(Math.floor((s % 3600) / 60))}:${pad(s % 60)}`;
+  return h > 0 ? `${h}:${rest}` : rest;
+}
+
 /** Ist das eine gültige Zeitzone? */
 export function isValidTimeZone(tz: string): boolean {
   try {

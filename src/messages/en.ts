@@ -254,7 +254,7 @@ export const en = {
     pen: "Draw",
     eraser: "Erase",
     undo: "Undo",
-    colors: { ink: "Black", gold: "Gray", red: "Marker" },
+    colors: { ink: "Black", gold: "Green", red: "Marker" },
     page: (n: number, total: number) => `Page ${n} of ${total}`,
     prevPage: "Previous page",
     nextPage: "Next page",

@@ -1,11 +1,13 @@
 @import "tailwindcss";
 
 /*
-  Design-Bausteine von Laurive (seit 16.12.2026): Schwarz und Weiß, wie gedruckt.
+  Design-Bausteine von Laurive (seit 17.12.2026): Schwarz, Weiß und Lorbeergrün, wie gedruckt.
   Regeln:
-  - Keine Farben. Nur Schwarz, Weiß und drei Grautöne für leisen Text und feine Linien.
+  - Jede Farbe hat EINE Aufgabe: Grün ("leaf") = geschafft oder gerade aktiv (Haken, Kranz, Serie, volle Tage,
+    aktiver Tab, Schalter an, gewähltes Werkzeug). Schwarz = wichtig oder noch offen. Drei Grautöne für leisen Text
+    und feine Linien. Keine weiteren Farben.
   - Keine Kästen mit runden Ecken. Bereiche trennt eine feine schwarze Linie (Klasse "rule").
-  - Wichtiges wird nicht bunt, sondern UMGEKEHRT (weiß auf schwarz): Hauptknöpfe, aktiver Tab,
+  - Wichtiges wird nicht bunt, sondern UMGEKEHRT (weiß auf schwarz): Hauptknöpfe,
     verspätete Uhrzeit, Statusfläche. Auch Berührungen kehren um (siehe "Tinte" unten).
   Alle Bildschirme benutzen nur diese Namen (z. B. bg-canvas, text-ink), nie direkte Farben.
 */
@@ -25,6 +27,11 @@
   --color-on-primary: #ffffff; /* Text darauf */
   --color-stage: #000000; /* Vollbild (Alarm, Timer) – immer schwarz */
   --color-on-stage: #ffffff;
+  --color-leaf: #1b7a4a; /* Lorbeergrün: geschafft oder gerade aktiv */
+  --color-on-leaf: #ffffff; /* Text darauf */
+  --color-leaf-flip: #4cc98a; /* Grün auf einer umgekehrten Fläche (bg-primary) */
+  --color-leaf-light: #4cc98a; /* Grün auf Schwarz, in jedem Modus (Alarm, Timer) */
+  --color-leaf-dark: #1b7a4a; /* Grün auf Weiß, in jedem Modus */
 
   --ease-ink: cubic-bezier(0.16, 1, 0.3, 1); /* schnell los, weich an */
   --ease-spring: cubic-bezier(0.3, 1.7, 0.5, 1); /* federt leicht über */
@@ -43,6 +50,9 @@
     --color-primary: #ffffff;
     --color-primary-hover: #d6d6d6;
     --color-on-primary: #000000;
+    --color-leaf: #4cc98a;
+    --color-on-leaf: #000000;
+    --color-leaf-flip: #1b7a4a;
   }
 }
 
@@ -107,10 +117,25 @@ select {
     Umkehr-Schicht: weiße Schrift, die sich über Weiß in Schwarz verwandelt (Mischmodus "difference").
     Gleitet ein schwarzer Block darunter durch (InkBlock), dreht sich jeder Buchstabe genau an der Kante um.
     Der Rahmen darum braucht "isolate" und einen deckenden Hintergrund.
+    Geht nur mit Schwarz und Weiß (Grün würde zu Pink) – gefärbt wird danach mit "leaf-tint".
   */
   .invert-layer {
     color: #fff;
     mix-blend-mode: difference;
+  }
+
+  /*
+    Färbt den schwarzen Block (InkBlock) grün und lässt die weiße Schrift darauf weiß. Liegt ÜBER der
+    invert-layer. Im dunklen Modus umgekehrt: weißer Block wird grün, schwarze Schrift bleibt schwarz.
+  */
+  .leaf-tint {
+    background: var(--color-leaf);
+    mix-blend-mode: screen;
+  }
+  @media (prefers-color-scheme: dark) {
+    .leaf-tint {
+      mix-blend-mode: multiply;
+    }
   }
 
   /*
@@ -131,6 +156,11 @@ select {
     mix-blend-mode: difference;
     clip-path: circle(0px at 50% 50%);
     pointer-events: none;
+  }
+  /* Auf Grün nicht umkehren (gäbe Pink), sondern abdunkeln bzw. im dunklen Modus aufhellen. */
+  [data-ink].bg-leaf::after {
+    background: color-mix(in srgb, var(--color-ink) 30%, transparent);
+    mix-blend-mode: normal;
   }
 
   /* Durchstreichen: Der Strich zieht sich von Zeile zu Zeile durch den Text. */
@@ -385,7 +415,7 @@ html[data-dir="prev"] {
 }
 @keyframes mic-live {
   from {
-    box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-ink) 45%, transparent);
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-leaf) 55%, transparent);
   }
   to {
     box-shadow: 0 0 0 10px transparent;

@@ -194,7 +194,7 @@ export function AlarmOverlay() {
         <div className="-mx-2 my-4 min-h-0 flex-1 overflow-y-auto overscroll-contain px-2">
           <div className={`flex min-h-full flex-col items-center justify-center text-center ${long ? "gap-5" : "gap-6"}`}>
             <div ref={wreathRef} className={`shrink-0 ${long ? "h-24 w-24" : "h-40 w-40"}`}>
-              <LaurelWreath moving="grow" className="h-full w-full" />
+              <LaurelWreath moving="grow" className="h-full w-full text-leaf-light" />
             </div>
             <div className="space-y-3">
               <h2

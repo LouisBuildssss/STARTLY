@@ -201,6 +201,7 @@ export default function BoardScreen() {
               </button>
             ))}
           </div>
+          <InkBlock tint index={tools.findIndex((x) => x.id === tool)} count={tools.length} />
         </div>
         <div className={`flex transition-opacity ${tool === "eraser" ? "pointer-events-none opacity-30" : ""}`}>
           {colors.map((c) => (

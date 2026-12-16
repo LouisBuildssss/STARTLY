@@ -222,7 +222,7 @@ export function FocusTimer() {
 
   if (finished) {
     return (
-      // Geschafft = der ganze Bildschirm kehrt sich um: Weiß öffnet sich aus der Mitte über dem Schwarz.
+      // Geschafft: Weiß öffnet sich aus der Mitte, darauf wächst der grüne Kranz.
       <div
         role="dialog"
         aria-modal="true"
@@ -231,7 +231,7 @@ export function FocusTimer() {
       >
         <div className="mx-auto flex min-h-0 w-full max-w-md flex-1 flex-col">
           <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-7 text-center">
-            <LaurelWreath moving="grow" className="h-52 w-52" />
+            <LaurelWreath moving="grow" className="h-52 w-52 text-leaf-dark" />
             <p className="font-display text-[68px] leading-[0.9] tracking-[-0.02em]">
               <Words text={f.doneTitle} start={5} />
             </p>
@@ -294,13 +294,13 @@ export function FocusTimer() {
           style={{ left: ring.x, top: ring.y }}
         />
       ))}
-      {/* Ziel erreicht: Der ganze Bildschirm kehrt sich um, vom Zähler aus nach außen. */}
+      {/* Ziel erreicht: Grün flutet den ganzen Bildschirm, vom Zähler aus ("screen": Schwarz wird Grün, Weiß bleibt Weiß). */}
       <m.div
         aria-hidden="true"
         initial={false}
         animate={{ clipPath: reached ? "circle(120% at 50% 46%)" : "circle(0% at 50% 46%)" }}
         transition={{ duration: 0.8, ease: [0.6, 0, 0.2, 1] }}
-        className="invert-layer pointer-events-none absolute inset-0 z-10 bg-on-stage"
+        className="pointer-events-none absolute inset-0 z-10 bg-leaf-dark mix-blend-screen"
       />
       <div className="mx-auto flex min-h-0 w-full max-w-md flex-1 flex-col">
         <div className="flex items-center justify-between">
@@ -331,7 +331,7 @@ export function FocusTimer() {
                   strokeWidth="2.6"
                   pathLength={1}
                   strokeDasharray={progress >= 1 ? "1.02 0" : `${progress} 1`}
-                  className="transition-[stroke-dasharray] duration-500 ease-ink"
+                  className={`transition-[stroke-dasharray,color] duration-500 ease-ink ${reached ? "text-on-stage" : "text-leaf-light"}`}
                 />
               )}
             </svg>
@@ -340,7 +340,7 @@ export function FocusTimer() {
                 <p className="font-display text-[150px] leading-[0.9] tabular-nums">
                   <RollingNumber value={total} />
                 </p>
-                <p className="mt-1 text-[15px] text-on-stage/60">{f.of(run.target.amount)}</p>
+                <p className={`mt-1 text-[15px] ${reached ? "" : "text-on-stage/60"}`}>{f.of(run.target.amount)}</p>
               </div>
             ) : (
               <div className="text-center">

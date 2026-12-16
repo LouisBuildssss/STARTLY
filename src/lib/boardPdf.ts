@@ -12,16 +12,16 @@ export const TEXT_SIZE = 54;
 export const TEXT_LINE = 1.25;
 export const TEXT_MARGIN = 30;
 /*
-  Drei Stifte: Schwarz, Grau und Marker (dicker Strich bzw. weiße Schrift auf Schwarz).
-  Die Namen "gold" (= Grau) und "red" (= Marker) stehen so in schon gespeicherten Seiten –
+  Drei Stifte: Schwarz, Grün und Marker (dicker Strich bzw. weiße Schrift auf Schwarz).
+  Die Namen "gold" (= Grün) und "red" (= Marker) stehen so in schon gespeicherten Seiten –
   Rot war für Wichtiges da, und wichtig heißt in Laurive "umgekehrt".
 */
 export const STROKE_WIDTH: Record<BoardColor, number> = { ink: 7, gold: 7, red: 22 };
 /** So weit ragt die schwarze Fläche des Markers links und rechts über den Text (in em). */
 export const MARKER_PAD = 0.12;
 
-// Auf Papier immer Schwarz auf Weiß, auch im dunklen Modus.
-const PAPER_COLORS: Record<BoardColor, string> = { ink: "#000000", gold: "#767676", red: "#000000" };
+// Auf Papier immer die hellen Farben (siehe globals.css), auch im dunklen Modus.
+const PAPER_COLORS: Record<BoardColor, string> = { ink: "#000000", gold: "#1b7a4a", red: "#000000" };
 const SCALE = 1.7; // ≈ 200 dpi auf A4
 
 /** Weiche Linie durch die Punkte – dieselbe Form wie auf dem Bildschirm (SVG-Pfad). */

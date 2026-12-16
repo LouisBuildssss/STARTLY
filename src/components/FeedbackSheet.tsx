@@ -19,7 +19,7 @@ function Star({ filled }: { filled: boolean }) {
         d="M12 3.2l2.6 5.5 6 .8-4.4 4.2 1.1 6-5.3-2.9-5.3 2.9 1.1-6L3.4 9.5l6-.8z"
         strokeWidth="1.5"
         strokeLinejoin="round"
-        className={`stroke-ink transition-[fill] duration-300 ${filled ? "fill-ink" : "fill-transparent"}`}
+        className={`transition-[fill,stroke] duration-300 ${filled ? "fill-leaf stroke-leaf" : "fill-transparent stroke-ink"}`}
       />
     </svg>
   );

@@ -73,7 +73,9 @@ export default function ReviewPage() {
             <dl className="grid grid-cols-2">
               <div>
                 <dt className="text-[13px] text-ink-soft">{t.review.streakTitle}</dt>
-                <dd className="mt-1 flex items-baseline gap-2 font-display text-[88px] leading-[0.95] tabular-nums">
+                <dd
+                  className={`mt-1 flex items-baseline gap-2 font-display text-[88px] leading-[0.95] tabular-nums ${streak > 0 ? "text-leaf" : ""}`}
+                >
                   <CountUp value={streak} />
                   <span className="text-[24px]">{t.review.streakUnit(streak)}</span>
                 </dd>
@@ -138,6 +140,7 @@ export default function ReviewPage() {
           <Section title={t.review.last7}>
             {/* Rahmen = geplant, schwarz = geschafft, schraffiert = weniger als die Hälfte */}
             <Bars
+              leaf
               label={t.review.last7}
               bars={stats.map((s, i) => ({
                 key: s.key,

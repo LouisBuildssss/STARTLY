@@ -21,8 +21,11 @@ export function MotionProvider({ children }: { children: ReactNode }) {
  * Schwarzer Block, der hinter "index" von "count" gleich breiten Feldern gleitet. Die vordere Kante
  * ist schneller als die hintere – dadurch dehnt er sich kurz wie ein Tropfen. Darüber gehört
  * der Inhalt in einer "invert-layer", dann dreht sich die Schrift an der Kante um.
+ *
+ * Für Grün denselben Block noch einmal mit "tint" NACH der invert-layer einsetzen:
+ * <InkBlock …/> <div className="invert-layer">…</div> <InkBlock tint …/>
  */
-export function InkBlock({ index, count }: { index: number; count: number }) {
+export function InkBlock({ index, count, tint = false }: { index: number; count: number; tint?: boolean }) {
   const left = useMotionValue((index / count) * 100);
   const right = useMotionValue(100 - ((index + 1) / count) * 100);
   const last = useRef(index);
@@ -42,7 +45,13 @@ export function InkBlock({ index, count }: { index: number; count: number }) {
   }, [index, count, left, right]);
 
   const clipPath = useMotionTemplate`inset(0 ${right}% 0 ${left}%)`;
-  return <m.span aria-hidden="true" className="absolute inset-0 -z-10 bg-ink" style={{ clipPath }} />;
+  return (
+    <m.span
+      aria-hidden="true"
+      className={`pointer-events-none absolute inset-0 ${tint ? "leaf-tint" : "-z-10 bg-ink"}`}
+      style={{ clipPath }}
+    />
+  );
 }
 
 /** Zahl, die hochzählt. "format" macht aus der Zwischenzahl den Text (z. B. "45 min"). */

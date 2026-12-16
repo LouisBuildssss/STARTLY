@@ -1,6 +1,6 @@
 "use client";
 // Kalender-Übersicht: ein ganzer Monat auf einen Blick. Jeder Tag zeigt, wie er lief:
-// schwarz = alles erledigt, Rahmen = mindestens die Hälfte, grau = weniger.
+// grün = alles erledigt, grüner Rahmen = mindestens die Hälfte, grau = weniger.
 // Kommende Tage mit Aufgaben haben einen Punkt, heute ist unterstrichen.
 // Tag antippen → Aufgaben dieses Tages.
 
@@ -126,8 +126,8 @@ export function MonthCalendar({ tz, refreshKey }: { tz: string; refreshKey?: unk
             const isPast = key < today;
             const isToday = key === today;
             let look = isPast ? "text-ink-faint" : "text-ink";
-            if (p > 0 && d === p) look = "bg-primary text-on-primary";
-            else if (s && p > 0 && dayCounts(s)) look = "shadow-[inset_0_0_0_1.5px_var(--color-ink)] text-ink";
+            if (p > 0 && d === p) look = "bg-leaf text-on-leaf";
+            else if (s && p > 0 && dayCounts(s)) look = "shadow-[inset_0_0_0_1.5px_var(--color-leaf)] text-ink";
             else if (p > 0 && isPast) look = "bg-line-soft text-ink-soft";
             const upcoming = p > 0 && d < p && !isPast;
             return (
@@ -150,11 +150,11 @@ export function MonthCalendar({ tz, refreshKey }: { tz: string; refreshKey?: unk
       {/* Legende */}
       <ul className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-[12px] text-ink-soft">
         <li className="flex items-center gap-1.5">
-          <span className="h-3 w-3 bg-primary" aria-hidden="true" />
+          <span className="h-3 w-3 bg-leaf" aria-hidden="true" />
           {t.calendar.legendAll}
         </li>
         <li className="flex items-center gap-1.5">
-          <span className="h-3 w-3 border-[1.5px] border-ink" aria-hidden="true" />
+          <span className="h-3 w-3 border-[1.5px] border-leaf" aria-hidden="true" />
           {t.calendar.legendHalf}
         </li>
         <li className="flex items-center gap-1.5">
@@ -197,7 +197,7 @@ export function MonthCalendar({ tz, refreshKey }: { tz: string; refreshKey?: unk
 function TaskStatusIcon({ status }: { status: Task["status"] }) {
   if (status === "done") {
     return (
-      <span className="flex h-5 w-5 shrink-0 items-center justify-center bg-primary text-on-primary">
+      <span className="flex h-5 w-5 shrink-0 items-center justify-center bg-leaf text-on-leaf">
         <Icon d="M5 12.5l4.5 4.5L19 7.5" className="h-3 w-3" />
         <span className="sr-only">{t.calendar.statusDone}</span>
       </span>

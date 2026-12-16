@@ -98,7 +98,7 @@ export default function IdeasPage() {
                       type="button"
                       onClick={() => setAnswers((a) => ({ ...a, [q.id]: option }))}
                       data-ink=""
-                      className={`press h-11 border border-ink px-4 text-[14px] ${answers[q.id] === option ? "bg-primary text-on-primary" : "bg-canvas text-ink"}`}
+                      className={`press h-11 border px-4 text-[14px] ${answers[q.id] === option ? "border-leaf bg-leaf text-on-leaf" : "border-ink bg-canvas text-ink"}`}
                     >
                       {option}
                     </button>

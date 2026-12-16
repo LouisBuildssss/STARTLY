@@ -1,5 +1,5 @@
 "use client";
-// Die Leiste unten mit den 5 Bereichen der App. Der aktive Bereich ist umgekehrt: ein schwarzer
+// Die Leiste unten mit den 5 Bereichen der App. Der aktive Bereich ist grün: ein
 // Block gleitet dorthin, und Symbole und Schrift drehen sich genau an seiner Kante um.
 
 import { useLayoutEffect, useState } from "react";
@@ -52,7 +52,7 @@ export function BottomNav() {
   // Verlässt man die Tabs (z. B. zu "Plan my day"), kommt die nächste Seite normal von unten.
   useLayoutEffect(() => () => setPageDirection(null), []);
   const active = items.findIndex((item) => item.href === pathname);
-  // Der schwarze Block gleitet sofort beim Antippen los, nicht erst, wenn die neue Seite da ist.
+  // Der grüne Block gleitet sofort beim Antippen los, nicht erst, wenn die neue Seite da ist.
   const [tapped, setTapped] = useState<number | null>(null);
   const [lastPath, setLastPath] = useState(pathname);
   if (lastPath !== pathname) {
@@ -94,6 +94,7 @@ export function BottomNav() {
             </li>
           ))}
         </ul>
+        <InkBlock tint index={shown} count={items.length} />
       </div>
     </nav>
   );

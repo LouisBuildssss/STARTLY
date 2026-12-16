@@ -327,7 +327,7 @@ function StatusBlock({ status, tz, onDone }: { status: DayStatus; tz: string; on
         </p>
         <p className="mt-2 text-[14px] leading-snug opacity-75 [overflow-wrap:anywhere]">{line}</p>
       </div>
-      {kind === "allDone" && <LaurelWreath moving="grow" className="-my-1 h-[84px] w-[84px] shrink-0" />}
+      {kind === "allDone" && <LaurelWreath moving="grow" className="-my-1 h-[84px] w-[84px] shrink-0 text-leaf-flip" />}
       {urgent && (
         <Button
           variant="inverse"
@@ -486,7 +486,7 @@ function QuickAdd({
           onClick={toggleMic}
           aria-label={speech.listening ? t.voice.stop : t.voice.start}
           aria-pressed={speech.listening}
-          className={`press absolute -right-2 top-0 flex h-11 w-11 items-center justify-center ${speech.listening ? "mic-live bg-primary text-on-primary" : "text-ink"}`}
+          className={`press absolute -right-2 top-0 flex h-11 w-11 items-center justify-center ${speech.listening ? "mic-live bg-leaf text-on-leaf" : "text-ink"}`}
         >
           <Icon d={icons.mic} className="h-[21px] w-[21px]" />
         </button>
@@ -499,7 +499,7 @@ function QuickAdd({
                 type="button"
                 onClick={() => setTomorrow(false)}
                 aria-label={t.voice.backToToday}
-                className="press flex h-9 items-center gap-1.5 bg-primary px-3 text-[13px] font-medium text-on-primary"
+                className="press flex h-9 items-center gap-1.5 bg-leaf px-3 text-[13px] font-medium text-on-leaf"
               >
                 {t.voice.tomorrow}
                 <Icon d="M6 6l12 12M18 6L6 18" className="h-3 w-3" />

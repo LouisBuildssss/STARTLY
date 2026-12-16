@@ -238,7 +238,7 @@ export function Notice({ children }: { children: ReactNode }) {
 export function Spinner({ label }: { label?: string }) {
   return (
     <div className="wait-in flex flex-1 items-center justify-center py-12" role="status">
-      <LaurelWreath className="h-14 w-14" moving="wait" />
+      <LaurelWreath className="h-14 w-14 text-leaf" moving="wait" />
       <span className="sr-only">{label ?? "Loading"}</span>
     </div>
   );
@@ -425,14 +425,14 @@ export function Checkbox({ checked, onChange, label }: { checked: boolean; onCha
       data-ink-stop=""
       onClick={click}
       // Das unsichtbare Feld darum (after) macht das kleine Kästchen leicht zu treffen.
-      className="press relative flex h-6 w-6 shrink-0 items-center justify-center border-[1.5px] border-ink text-on-primary after:absolute after:-inset-2.5 after:content-['']"
+      className="press relative flex h-6 w-6 shrink-0 items-center justify-center border-[1.5px] border-ink text-on-leaf after:absolute after:-inset-2.5 after:content-['']"
     >
       {checked && pop > 0 && (
-        <span key={pop} className="check-ring pointer-events-none absolute -inset-[1.5px] border-[1.5px] border-ink" aria-hidden="true" />
+        <span key={pop} className="check-ring pointer-events-none absolute -inset-[1.5px] border-[1.5px] border-leaf" aria-hidden="true" />
       )}
       <span
         aria-hidden="true"
-        className={`absolute -inset-[1.5px] bg-primary transition-[clip-path] duration-300 ease-ink ${
+        className={`absolute -inset-[1.5px] bg-leaf transition-[clip-path] duration-300 ease-ink ${
           checked ? "[clip-path:circle(75%)]" : "[clip-path:circle(0%)]"
         }`}
       />
@@ -477,12 +477,12 @@ export function Switch({
       aria-label={label}
       disabled={disabled}
       onClick={() => onChange(!checked)}
-      className={`group relative h-8 w-14 shrink-0 border border-ink transition-colors duration-300 disabled:opacity-50 ${checked ? "bg-primary" : "bg-canvas"}`}
+      className={`group relative h-8 w-14 shrink-0 border transition-colors duration-300 disabled:opacity-50 ${checked ? "border-leaf bg-leaf" : "border-ink bg-canvas"}`}
     >
       <span
         aria-hidden="true"
         className={`absolute inset-y-[3px] w-6 transition-all duration-300 ease-ink group-active:w-8 ${
-          checked ? "left-[calc(100%-3px)] -translate-x-full bg-on-primary" : "left-[3px] bg-ink"
+          checked ? "left-[calc(100%-3px)] -translate-x-full bg-on-leaf" : "left-[3px] bg-ink"
         }`}
       />
     </button>
@@ -502,8 +502,11 @@ export function IconBadge({ children }: { children: ReactNode }) {
 export function Bars({
   label,
   bars,
+  leaf = false,
 }: {
   label: string;
+  /** Grün statt Schwarz – für Erledigtes. */
+  leaf?: boolean;
   bars: { key: string; top: string; bottom: string; today?: boolean; fill: number; outline?: number; hatched?: boolean }[];
 }) {
   return (
@@ -516,7 +519,7 @@ export function Bars({
               {b.outline ? <div className="grow-y absolute inset-0 border border-b-0 border-ink" /> : null}
               {b.fill > 0 && (
                 <div
-                  className={`grow-y absolute inset-x-0 bottom-0 ${b.hatched ? "hatch text-ink" : "bg-primary"}`}
+                  className={`grow-y absolute inset-x-0 bottom-0 ${b.hatched ? (leaf ? "hatch text-leaf" : "hatch text-ink") : leaf ? "bg-leaf" : "bg-primary"}`}
                   style={{ height: `${(b.fill / Math.max(b.outline ?? 0, b.fill)) * 100}%` }}
                 />
               )}

@@ -41,8 +41,8 @@ export function TargetPicker({ value, onChange }: { value: Target | null; onChan
               onChange(active ? null : { type: o.type, amount: START[o.type] });
             }}
             data-ink=""
-            className={`press flex h-10 items-center gap-1.5 border border-ink pl-2.5 pr-3.5 text-[13px] font-medium ${
-              active ? "bg-primary text-on-primary" : "bg-canvas text-ink"
+            className={`press flex h-10 items-center gap-1.5 border pl-2.5 pr-3.5 text-[13px] font-medium ${
+              active ? "border-leaf bg-leaf text-on-leaf" : "border-ink bg-canvas text-ink"
             }`}
           >
             <Icon d={o.icon} className="h-4 w-4" />
@@ -51,7 +51,12 @@ export function TargetPicker({ value, onChange }: { value: Target | null; onChan
         );
       })}
       {value && (
-        <m.div initial={{ x: 24, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ type: "spring", stiffness: 420, damping: 34 }} className="ml-auto flex items-center">
+        <m.div
+          initial={{ x: 24, opacity: 0 }}
+          animate={{ x: 0, opacity: 1 }}
+          transition={{ type: "spring", stiffness: 420, damping: 34 }}
+          className="ml-auto flex items-center"
+        >
           <button
             type="button"
             data-ink=""

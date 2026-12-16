@@ -85,7 +85,7 @@ export function GoalSection({
       {level === "week" && goals.length > 0 && (
         <div className="mb-3 h-[6px] border border-ink">
           <div
-            className="h-full origin-left bg-primary transition-transform duration-700 ease-ink"
+            className="h-full origin-left bg-leaf transition-transform duration-700 ease-ink"
             style={{ transform: `scaleX(${done / goals.length})` }}
           />
         </div>

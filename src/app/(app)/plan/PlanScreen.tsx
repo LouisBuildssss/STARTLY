@@ -179,6 +179,7 @@ export function PlanScreen({ aiEnabled }: { aiEnabled: boolean }) {
             </button>
           ))}
         </div>
+        <InkBlock tint index={forTomorrow ? 1 : 0} count={2} />
       </div>
 
       <section className="space-y-4">

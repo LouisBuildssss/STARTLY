@@ -15,7 +15,7 @@ import { t } from "@/messages/en";
 export type BoardTool = "text" | "pen" | "eraser";
 
 /** Farbe der Stifte; "red" ist der Marker (siehe boardPdf.ts). */
-export const boardColorClass: Record<BoardColor, string> = { ink: "text-ink", gold: "text-ink-faint", red: "text-ink" };
+export const boardColorClass: Record<BoardColor, string> = { ink: "text-ink", gold: "text-leaf", red: "text-ink" };
 
 const MAX_TEXT = 800;
 const ERASER_RADIUS = 26;

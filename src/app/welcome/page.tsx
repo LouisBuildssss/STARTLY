@@ -70,14 +70,13 @@ export default function WelcomePage() {
           animate={{ rotate: index * 51 }}
           transition={{ type: "spring", stiffness: 70, damping: 15 }}
         >
-          <LaurelWreath moving="grow" className="h-full w-full" strokeScale={0.45} />
+          <LaurelWreath moving="grow" className="h-full w-full text-leaf" strokeScale={0.45} />
         </m.div>
       </div>
 
       {/* key: jede Seite steigt neu hoch */}
       <div key={index} data-own-motion="" className="flex flex-1 flex-col justify-end gap-5 pb-10 pt-10">
-        {/* Berührt die Schrift den Kranz, dreht sie sich dort in Weiß um. */}
-        <h1 className="invert-layer font-display text-[68px] font-normal leading-[0.88] tracking-[-0.025em] text-balance">
+        <h1 className="font-display text-[68px] font-normal leading-[0.88] tracking-[-0.025em] text-balance">
           <Words text={slides[index].title} />
         </h1>
         <p className="slide-x max-w-[30ch] text-[17px] leading-relaxed text-ink-soft">{slides[index].text}</p>
@@ -86,7 +85,7 @@ export default function WelcomePage() {
       <div className="mb-6 flex gap-2" aria-label={`${index + 1} / ${slides.length}`} role="img">
         {slides.map((s, i) => (
           <span key={s.title} className="h-[3px] flex-1 bg-line-soft">
-            <span className={`block h-full origin-left bg-ink transition-transform duration-700 ease-ink ${i <= index ? "scale-x-100" : "scale-x-0"}`} />
+            <span className={`block h-full origin-left bg-leaf transition-transform duration-700 ease-ink ${i <= index ? "scale-x-100" : "scale-x-0"}`} />
           </span>
         ))}
       </div>

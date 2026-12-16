@@ -65,21 +65,21 @@ export function TaskSheet({
 
   return (
     <Sheet open onClose={onClose} title={t.today.editTitle}>
-      <div className="space-y-4">
+      <div className="space-y-6">
         <label className="block">
-          <span className="mb-1.5 block text-[13px] font-medium text-ink-soft">{t.today.titleLabel}</span>
+          <span className="block text-[13px] text-ink-soft">{t.today.titleLabel}</span>
           <AutoTextarea
             value={title}
             onValue={setTitle}
             onEnter={() => (document.activeElement as HTMLElement | null)?.blur()}
             enterKeyHint="done"
             maxLength={200}
-            className={`${taskInputBase} w-full bg-card px-4`}
+            className={`${taskInputBase} w-full`}
           />
         </label>
         <Field label={t.today.timeLabel} type="time" value={time} onChange={(e) => setTime(e.target.value)} />
         <div>
-          <span className="mb-1.5 block text-[13px] font-medium text-ink-soft">{t.target.label}</span>
+          <span className="mb-2 block text-[13px] text-ink-soft">{t.target.label}</span>
           <TargetPicker value={target} onChange={setTarget} />
         </div>
         {weekGoals.length > 0 && (
@@ -98,7 +98,7 @@ export function TaskSheet({
           <Button variant="secondary" className="flex-1" disabled={busy} onClick={toggleDone}>
             {task.status === "done" ? t.today.markOpen : t.today.markDone}
           </Button>
-          <Button variant="ghost" className="text-danger hover:text-danger" disabled={busy} onClick={remove}>
+          <Button variant="ghost" disabled={busy} onClick={remove}>
             {t.common.delete}
           </Button>
         </div>

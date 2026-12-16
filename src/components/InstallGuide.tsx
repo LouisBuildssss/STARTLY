@@ -7,7 +7,8 @@
 // - Android → Ein-Tipp-Knopf "Install Laurive" (wenn der Browser es anbietet), sonst Schritte
 // - Computer → Link aufs Handy holen
 
-import { useState, useSyncExternalStore, type ReactNode } from "react";
+import { useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
+import { Words } from "@/components/motion";
 import { Button, Notice } from "@/components/ui";
 import { promptInstall, useCanPromptInstall } from "@/lib/installPrompt";
 import { isAndroid, isIOS, isIOSSafari, isInAppBrowser, safariVersion } from "@/lib/platform";
@@ -114,7 +115,9 @@ function Guide({ title, text, children }: { title: string; text: string; childre
   return (
     <div className="space-y-6">
       <div className="space-y-3">
-        <h2 className="font-display text-[34px] leading-[1.02]">{title}</h2>
+        <h2 className="font-display text-[44px] leading-[0.95] tracking-[-0.01em]">
+          <Words text={title} />
+        </h2>
         <p className="text-[15px] leading-relaxed text-ink-soft">{text}</p>
       </div>
       {children}
@@ -124,15 +127,13 @@ function Guide({ title, text, children }: { title: string; text: string; childre
 
 function Steps({ steps, icons }: { steps: readonly string[]; icons: (ReactNode | null)[] }) {
   return (
-    <ol className="space-y-3">
+    <ol>
       {steps.map((step, i) => (
-        <li key={step} className="flex items-center gap-4 rounded-2xl border border-line bg-card px-4 py-3.5">
-          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary text-[13px] font-medium text-on-primary">
-            {i + 1}
-          </span>
+        <li key={step} className="rule flex items-center gap-4 py-4" style={{ "--d": `${150 + i * 110}ms` } as CSSProperties}>
+          <span className="w-7 shrink-0 font-display text-[36px] leading-none">{i + 1}</span>
           <span className="flex-1 text-[15px] leading-snug">{step}</span>
           {icons[i] && (
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-line bg-canvas text-ink" aria-hidden="true">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center bg-primary text-on-primary" aria-hidden="true">
               {icons[i]}
             </span>
           )}
@@ -179,7 +180,7 @@ function CopyLink() {
 
   return (
     <div className="space-y-2">
-      <p className="select-all rounded-2xl border border-line bg-card px-4 py-3 text-center text-[17px] font-medium tracking-tight">
+      <p className="select-all border border-ink px-4 py-3 text-center font-display text-[22px]">
         {url.replace(/^https?:\/\//, "")}
       </p>
       <Button variant="secondary" className="w-full" onClick={copy}>

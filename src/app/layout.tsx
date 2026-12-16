@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, Instrument_Serif } from "next/font/google";
+import { InkPress } from "@/components/InkPress";
 import { InstallPromptListener } from "@/components/InstallPromptListener";
+import { MotionProvider } from "@/components/motion";
 import { t } from "@/messages/en";
 import "./globals.css";
 
@@ -34,8 +36,8 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#e8ebef" },
-    { media: "(prefers-color-scheme: dark)", color: "#0c1322" },
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: dark)", color: "#000000" },
   ],
 };
 
@@ -45,7 +47,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="en" className={`${inter.variable} ${instrument.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col bg-canvas font-sans text-ink">
         <InstallPromptListener />
-        {children}
+        <InkPress />
+        <MotionProvider>{children}</MotionProvider>
       </body>
     </html>
   );

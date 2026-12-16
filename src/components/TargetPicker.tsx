@@ -3,6 +3,7 @@
 // Noch einmal auf den ausgewählten Knopf tippen = wieder ohne.
 
 import { useState } from "react";
+import { m } from "@/components/motion";
 import { Icon, icons } from "@/components/ui";
 import type { Target } from "@/lib/types";
 import { t } from "@/messages/en";
@@ -24,7 +25,7 @@ export function TargetPicker({ value, onChange }: { value: Target | null; onChan
     onChange({ type, amount: Math.min(Math.max(Math.round(amount), 1), MAX[type]) });
   }
 
-  const stepButton = "flex h-9 w-9 items-center justify-center rounded-full text-ink-soft transition-colors hover:bg-subtle hover:text-ink";
+  const stepButton = "press flex h-10 w-10 items-center justify-center bg-canvas text-ink";
 
   return (
     <div role="group" aria-label={t.target.label} className="flex flex-wrap items-center gap-x-1.5 gap-y-2">
@@ -39,8 +40,9 @@ export function TargetPicker({ value, onChange }: { value: Target | null; onChan
               setDraft(null);
               onChange(active ? null : { type: o.type, amount: START[o.type] });
             }}
-            className={`flex h-9 items-center gap-1.5 rounded-full pl-2.5 pr-3 text-[13px] font-medium transition-colors ${
-              active ? "bg-primary text-on-primary" : "bg-subtle text-ink-soft hover:text-ink"
+            data-ink=""
+            className={`press flex h-10 items-center gap-1.5 border border-ink pl-2.5 pr-3.5 text-[13px] font-medium ${
+              active ? "bg-primary text-on-primary" : "bg-canvas text-ink"
             }`}
           >
             <Icon d={o.icon} className="h-4 w-4" />
@@ -49,16 +51,17 @@ export function TargetPicker({ value, onChange }: { value: Target | null; onChan
         );
       })}
       {value && (
-        <div className="ml-auto flex items-center">
+        <m.div initial={{ x: 24, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ type: "spring", stiffness: 420, damping: 34 }} className="ml-auto flex items-center">
           <button
             type="button"
+            data-ink=""
             aria-label={t.target.less}
             onClick={() => setAmount(value.type, value.amount <= STEP ? value.amount - 1 : Math.ceil(value.amount / STEP) * STEP - STEP)}
             className={stepButton}
           >
             <Icon d="M6 12h12" className="h-4 w-4" />
           </button>
-          <label className="flex items-baseline gap-0.5 tabular-nums">
+          <label className="flex items-baseline gap-1 tabular-nums">
             <input
               type="text"
               inputMode="numeric"
@@ -72,19 +75,20 @@ export function TargetPicker({ value, onChange }: { value: Target | null; onChan
               onBlur={() => setDraft(null)}
               onFocus={(e) => e.target.select()}
               style={{ width: `${Math.max(2, String(draft ?? value.amount).length)}ch` }}
-              className="bg-transparent text-right text-[16px] font-medium text-ink outline-none"
+              className="bg-transparent text-right font-display text-[22px] text-ink outline-none"
             />
             <span className="text-[13px] text-ink-soft">{value.type === "time" ? t.target.minutesUnit : t.target.countUnit}</span>
           </label>
           <button
             type="button"
+            data-ink=""
             aria-label={t.target.more}
             onClick={() => setAmount(value.type, value.amount < STEP ? value.amount + 1 : Math.floor(value.amount / STEP) * STEP + STEP)}
             className={stepButton}
           >
             <Icon d="M12 6v12M6 12h12" className="h-4 w-4" />
           </button>
-        </div>
+        </m.div>
       )}
     </div>
   );

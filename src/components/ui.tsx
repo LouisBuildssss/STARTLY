@@ -9,33 +9,43 @@ import {
   useRef,
   useState,
   type ButtonHTMLAttributes,
+  type CSSProperties,
   type InputHTMLAttributes,
   type ReactNode,
   type RefObject,
   type TextareaHTMLAttributes,
 } from "react";
+import { useDragControls } from "motion/react";
+import { LaurelWreath } from "@/components/LaurelWreath";
+import { AnimatePresence, m } from "@/components/motion";
 import { playTick, tapVibration } from "@/lib/alarmSound";
 
-type Variant = "primary" | "secondary" | "ghost" | "danger";
+type Variant = "primary" | "secondary" | "ghost" | "inverse" | "stage" | "stageOutline";
 type Size = "sm" | "md" | "lg" | "icon";
 
+const off = "disabled:border-line disabled:bg-subtle disabled:text-ink-faint";
+// Alle mit deckendem Hintergrund – sonst funktioniert die Tinte (InkPress) nicht.
 const variants: Record<Variant, string> = {
-  primary: "bg-accent text-on-accent hover:bg-accent-hover disabled:opacity-40",
-  secondary: "bg-subtle text-ink hover:bg-line disabled:opacity-50",
-  ghost: "text-ink-soft hover:text-ink hover:bg-subtle disabled:opacity-50",
-  danger: "bg-danger text-card hover:opacity-90 disabled:opacity-40",
+  primary: `border-primary bg-primary text-on-primary hover:bg-primary-hover ${off}`,
+  secondary: `border-ink bg-canvas text-ink hover:bg-subtle ${off}`,
+  ghost: "border-transparent bg-canvas text-ink hover:bg-subtle disabled:text-ink-faint",
+  /** Auf einer umgekehrten (schwarzen) Fläche. */
+  inverse: "border-canvas bg-canvas text-ink disabled:opacity-40",
+  /** Im Vollbild (Alarm, Timer) – dort ist der Hintergrund immer schwarz. */
+  stage: "border-on-stage bg-on-stage text-stage disabled:opacity-40",
+  stageOutline: "border-on-stage/45 bg-stage text-on-stage disabled:opacity-35",
 };
 
 const sizes: Record<Size, string> = {
-  sm: "h-9 px-4 text-[13px]",
-  md: "h-11 px-5 text-[15px]",
-  lg: "h-14 px-6 text-base",
-  /** Runder Knopf nur mit Symbol (z. B. "+"). */
+  sm: "h-10 px-4 text-[13px]",
+  md: "h-12 px-5 text-[15px]",
+  lg: "h-[60px] px-6 text-[17px]",
+  /** Quadratischer Knopf nur mit Symbol (z. B. "+"). */
   icon: "h-11 w-11 shrink-0",
 };
 
 const base =
-  "inline-flex items-center justify-center gap-2 rounded-full font-medium tracking-[-0.01em] transition-colors duration-150 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";
+  "press inline-flex items-center justify-center gap-2 border font-medium tracking-[-0.01em] disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current";
 
 export function Button({
   variant = "primary",
@@ -43,7 +53,7 @@ export function Button({
   className = "",
   ...props
 }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; size?: Size }) {
-  return <button className={`${base} ${sizes[size]} ${variants[variant]} ${className}`} {...props} />;
+  return <button data-ink="" className={`${base} ${sizes[size]} ${variants[variant]} ${className}`} {...props} />;
 }
 
 export function ButtonLink({
@@ -60,21 +70,25 @@ export function ButtonLink({
   children: ReactNode;
 }) {
   return (
-    <Link href={href} className={`${base} ${sizes[size]} ${variants[variant]} ${className}`}>
+    <Link href={href} data-ink="" className={`${base} ${sizes[size]} ${variants[variant]} ${className}`}>
       {children}
     </Link>
   );
 }
 
-/** Grundstil für Eingabefelder – ohne Größe, Abstand und Hintergrund (die setzt man je nach Ort dazu). */
-const inputFrame = "rounded-2xl border border-line text-ink placeholder:text-ink-faint outline-none transition-colors focus:border-ink";
-export const inputBase = `${inputFrame} text-[15px]`;
+/**
+ * Grundstil für Eingabefelder: nur eine Linie darunter, die beim Schreiben kräftiger wird. Ohne Größe
+ * (die setzt man je nach Ort dazu). Schrift mindestens 16px – sonst zoomt das iPhone beim Antippen hinein.
+ */
+const inputFrame =
+  "rounded-none border-0 border-b border-ink bg-transparent text-ink outline-none transition-shadow duration-300 placeholder:text-ink-faint focus:shadow-[inset_0_-1px_0_0_var(--color-ink)]";
+export const inputBase = `${inputFrame} text-[16px]`;
 
 /** Eingabefeld für Aufgaben-Titel – gleiche edle Schrift wie in der Aufgaben-Tabelle. */
-export const taskInputBase = `${inputFrame} font-display text-[19px] placeholder:italic`;
+export const taskInputBase = `${inputFrame} font-display text-[21px] placeholder:italic`;
 
 /** Normales, volle Breite einnehmendes Eingabefeld. */
-export const inputClass = `${inputBase} h-12 w-full bg-card px-4`;
+export const inputClass = `${inputBase} h-11 w-full`;
 
 export function Field({
   label,
@@ -85,12 +99,12 @@ export function Field({
 }: InputHTMLAttributes<HTMLInputElement> & { label: string; hint?: string; error?: string | null }) {
   return (
     <label className={`block ${className}`}>
-      <span className="mb-1.5 block text-[13px] font-medium text-ink-soft">{label}</span>
+      <span className="block text-[13px] text-ink-soft">{label}</span>
       <input className={inputClass} {...props} />
       {error ? (
-        <span className="mt-1.5 block text-[13px] text-danger">{error}</span>
+        <span className="mt-2 block text-[13px] font-medium text-ink">{error}</span>
       ) : hint ? (
-        <span className="mt-1.5 block text-[13px] text-ink-faint">{hint}</span>
+        <span className="mt-2 block text-[13px] leading-relaxed text-ink-faint">{hint}</span>
       ) : null}
     </label>
   );
@@ -99,7 +113,7 @@ export function Field({
 /**
  * Textfeld, das mit dem Text nach unten wächst – damit man lange Aufgaben ganz sieht.
  * Enter macht keine neue Zeile, sondern ruft onEnter auf (z. B. Speichern).
- * Grundgröße wie ein normales Feld (h-11): eine Zeile mit py-[10px] + leading-[22px] + Rand.
+ * Grundgröße wie ein normales Feld (h-11): eine Zeile mit py-[9px] + leading-[26px].
  */
 export function AutoTextarea({
   value,
@@ -149,7 +163,7 @@ export function AutoTextarea({
           onEnter?.();
         }
       }}
-      className={`block resize-none overflow-hidden py-[10px] leading-[22px] ${value ? "" : "whitespace-nowrap"} ${className}`}
+      className={`block resize-none overflow-hidden py-[9px] leading-[26px] ${value ? "" : "whitespace-nowrap"} ${className}`}
       {...props}
     />
   );
@@ -168,8 +182,8 @@ export function SelectField({
 }) {
   return (
     <label className="block">
-      <span className="mb-1.5 block text-[13px] font-medium text-ink-soft">{label}</span>
-      <select value={value} onChange={(e) => onChange(e.target.value)} className={inputClass}>
+      <span className="block text-[13px] text-ink-soft">{label}</span>
+      <select value={value} onChange={(e) => onChange(e.target.value)} className={`${inputClass} truncate pr-5`}>
         {options.map((o) => (
           <option key={o.value} value={o.value}>
             {o.label}
@@ -180,58 +194,76 @@ export function SelectField({
   );
 }
 
-export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <section className={`rounded-3xl border border-line bg-card p-5 ${className}`}>{children}</section>;
-}
-
-export function SectionTitle({ children, right }: { children: ReactNode; right?: ReactNode }) {
+/** Ein Bereich der Seite: feine schwarze Linie, darunter (optional) die Überschrift, dann der Inhalt. */
+export function Section({
+  title,
+  right,
+  children,
+  className = "",
+}: {
+  title?: ReactNode;
+  right?: ReactNode;
+  children?: ReactNode;
+  className?: string;
+}) {
   return (
-    <div className="mb-2.5 flex items-center justify-between px-1">
-      <h2 className="text-[13px] font-medium text-ink-soft">{children}</h2>
-      {right}
-    </div>
+    <section className={`rule pt-4 ${className}`}>
+      {title && (
+        <div className="mb-4 flex min-h-9 items-center justify-between gap-3">
+          <h2 className="font-display text-[30px] leading-none">{title}</h2>
+          {right}
+        </div>
+      )}
+      {children}
+    </section>
   );
 }
 
+/** Fehler: kein Rot, sondern umgekehrt – so übersieht man ihn trotzdem nicht. */
 export function ErrorText({ children }: { children: ReactNode }) {
   if (!children) return null;
   return (
-    <p role="alert" className="rounded-2xl bg-danger-tint px-4 py-3 text-[14px] text-danger">
+    <p role="alert" className="wipe bg-primary px-4 py-3 text-[14px] leading-relaxed text-on-primary">
       {children}
     </p>
   );
 }
 
+/** Hinweis: kräftiger Strich links. */
 export function Notice({ children }: { children: ReactNode }) {
-  return <p className="rounded-2xl bg-tint px-4 py-3 text-[14px] leading-relaxed text-ink">{children}</p>;
+  return <p className="border-l-[3px] border-ink py-0.5 pl-4 text-[14px] leading-relaxed text-ink">{children}</p>;
 }
 
+/** Ladezeichen: der Lorbeerkranz, dessen Blätter reihum aufleuchten. Erscheint erst nach einem kurzen Moment. */
 export function Spinner({ label }: { label?: string }) {
   return (
-    <div className="flex items-center justify-center gap-3 py-12 text-[14px] text-ink-soft" role="status">
-      <span className="h-4 w-4 animate-spin rounded-full border-2 border-line border-t-ink" />
-      {label ? <span>{label}</span> : null}
+    <div className="wait-in flex flex-1 items-center justify-center py-12" role="status">
+      <LaurelWreath className="h-14 w-14" moving="wait" />
+      <span className="sr-only">{label ?? "Loading"}</span>
     </div>
   );
 }
 
-/** Große Überschrift in der eleganten Serifenschrift. */
-export function Display({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <h1 className={`font-display text-[44px] font-normal leading-[0.95] tracking-[-0.01em] ${className}`}>{children}</h1>;
+/** Große Überschrift in der eleganten Serifenschrift, steigt beim Öffnen hinter einer Kante hoch. */
+export function Display({ children, size = "text-[56px]", className = "" }: { children: ReactNode; size?: string; className?: string }) {
+  return (
+    <h1 className={`pb-[0.1em] font-display font-normal leading-[0.95] tracking-[-0.015em] text-balance ${size} ${className}`}>
+      <span className="reveal block">{children}</span>
+    </h1>
+  );
 }
 
 export function PageHeader({ title, back, right }: { title: string; back?: string; right?: ReactNode }) {
   return (
-    <header className="mb-6">
+    <header>
       {back ? (
         <Link
           href={back}
           aria-label="Back"
-          className="-ml-2 mb-3 inline-flex h-9 w-9 items-center justify-center rounded-full text-ink-soft transition-colors hover:bg-subtle hover:text-ink"
+          data-ink=""
+          className="press -ml-3 mb-3 inline-flex h-11 w-11 items-center justify-center bg-canvas text-ink focus-visible:outline-2"
         >
-          <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M15 6l-6 6 6 6" />
-          </svg>
+          <Icon d="M19 12H5M11 6l-6 6 6 6" className="h-[22px] w-[22px]" />
         </Link>
       ) : null}
       <div className="flex items-end justify-between gap-3">
@@ -242,40 +274,99 @@ export function PageHeader({ title, back, right }: { title: string; back?: strin
   );
 }
 
-/** Ein Fenster, das von unten hochfährt (für "Aufgabe bearbeiten" usw.). */
-export function Sheet({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: ReactNode }) {
+/**
+ * Verschwindet ein Fenster (egal ob per X, Wischen oder nach dem Speichern), nimmt React es sofort weg.
+ * Damit es trotzdem weich hinausfährt, bleibt für einen Moment eine reine Kopie stehen.
+ */
+function leaveGhost(overlay: HTMLElement) {
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const panel = overlay.querySelector<HTMLElement>("[data-panel]");
+  if (!panel) return;
+  const scrolled = panel.scrollTop;
+  const ghost = overlay.cloneNode(true) as HTMLElement;
+  // Erst nachsehen, ob es wirklich weg ist (nicht nur ein Seitenwechsel im Hintergrund).
+  queueMicrotask(() => {
+    if (overlay.isConnected) return;
+    const copy = ghost.querySelector<HTMLElement>("[data-panel]")!;
+    ghost.inert = true;
+    ghost.setAttribute("aria-hidden", "true");
+    ghost.style.pointerEvents = "none";
+    copy.removeAttribute("role");
+    document.body.appendChild(ghost);
+    copy.scrollTop = scrolled;
+    const timing: KeyframeAnimationOptions = { duration: 300, easing: "cubic-bezier(0.5, 0, 0.8, 0.4)", fill: "forwards" };
+    ghost.animate([{ backgroundColor: getComputedStyle(ghost).backgroundColor }, { backgroundColor: "transparent" }], timing);
+    const out = copy.animate([{ transform: copy.style.transform || "none" }, { transform: "translateY(105%)" }], timing);
+    out.onfinish = out.oncancel = () => ghost.remove();
+  });
+}
+
+/** Ein Fenster, das von unten hochfährt (für "Aufgabe bearbeiten" usw.). Nach unten wischen schließt es. */
+export function Sheet({ open, ...props }: { open: boolean; onClose: () => void; title: string; children: ReactNode }) {
+  return open ? <SheetPanel {...props} /> : null;
+}
+
+function SheetPanel({ onClose, title, children }: { onClose: () => void; title: string; children: ReactNode }) {
+  const overlayRef = useRef<HTMLDivElement>(null);
+  const drag = useDragControls();
+
   useEffect(() => {
-    if (!open) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
+  }, [onClose]);
 
-  if (!open) return null;
+  useLayoutEffect(() => {
+    const overlay = overlayRef.current;
+    return () => {
+      if (overlay) leaveGhost(overlay);
+    };
+  }, []);
+
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink/30 backdrop-blur-[2px] sm:items-center" onClick={onClose}>
-      <div
+    <div
+      ref={overlayRef}
+      data-float=""
+      className="fixed inset-0 z-50 m-0! flex items-end justify-center bg-stage/55 sm:items-center"
+      onClick={onClose}
+    >
+      <m.div
+        data-panel=""
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className="max-h-[calc(100dvh-1.5rem)] w-full max-w-md overflow-y-auto overscroll-contain rounded-t-[28px] border border-line bg-card p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:rounded-[28px]"
+        initial={{ y: "100%" }}
+        animate={{ y: 0 }}
+        transition={{ type: "spring", stiffness: 380, damping: 38 }}
+        drag="y"
+        dragListener={false}
+        dragControls={drag}
+        dragConstraints={{ top: 0, bottom: 0 }}
+        dragElastic={{ top: 0, bottom: 0.7 }}
+        onDragEnd={(_, info) => {
+          if (info.offset.y > 110 || info.velocity.y > 500) onClose();
+        }}
+        className="max-h-[calc(100dvh-1.5rem)] w-full max-w-md overflow-y-auto overscroll-contain border-t border-ink bg-canvas px-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:border"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="mx-auto -mt-2 mb-4 h-1 w-10 rounded-full bg-line sm:hidden" aria-hidden="true" />
-        <div className="mb-5 flex items-center justify-between">
-          <h2 className="font-display text-[28px] leading-none">{title}</h2>
-          <button
-            onClick={onClose}
-            aria-label="Close"
-            className="flex h-9 w-9 items-center justify-center rounded-full text-ink-soft transition-colors hover:bg-subtle hover:text-ink"
-          >
-            <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" aria-hidden="true">
-              <path d="M6 6l12 12M18 6L6 18" />
-            </svg>
-          </button>
+        {/* Griff + Titel: hier kann man das Fenster nach unten ziehen */}
+        <div className="-mx-5 mb-5 cursor-grab touch-none px-5 pt-3 active:cursor-grabbing" onPointerDown={(e) => drag.start(e)}>
+          <div className="mx-auto mb-5 h-[3px] w-9 bg-ink sm:hidden" aria-hidden="true" />
+          <div className="flex items-start justify-between gap-4">
+            <h2 className="pt-1 font-display text-[36px] leading-none">{title}</h2>
+            <button
+              type="button"
+              onClick={onClose}
+              onPointerDown={(e) => e.stopPropagation()}
+              aria-label="Close"
+              className="press -mr-3 -mt-1 flex h-11 w-11 shrink-0 items-center justify-center text-ink"
+            >
+              <Icon d="M6 6l12 12M18 6L6 18" className="h-[22px] w-[22px]" />
+            </button>
+          </div>
         </div>
         {children}
-      </div>
+      </m.div>
     </div>
   );
 }
@@ -287,17 +378,33 @@ export function Toast({ message, onDone }: { message: string | null; onDone: () 
     const id = setTimeout(onDone, 2800);
     return () => clearTimeout(id);
   }, [message, onDone]);
-  if (!message) return null;
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-28 z-50 flex justify-center px-6">
-      <div className="rounded-full bg-primary px-5 py-2.5 text-[14px] font-medium text-on-primary">{message}</div>
+    <div
+      data-float=""
+      className="pointer-events-none fixed inset-x-0 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-50 m-0! flex justify-center overflow-hidden px-5"
+      aria-live="polite"
+    >
+      <AnimatePresence>
+        {message && (
+          <m.div
+            key={message}
+            initial={{ y: "110%" }}
+            animate={{ y: 0 }}
+            exit={{ y: "110%" }}
+            transition={{ type: "spring", stiffness: 420, damping: 36 }}
+            className="w-full max-w-md border border-canvas bg-primary px-5 py-3.5 text-center text-[14px] font-medium text-on-primary"
+          >
+            {message}
+          </m.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
 
 /**
- * Runder Haken zum Abhaken. Beim Abhaken: Haken zeichnet sich selbst, ein goldener Ring
- * pulsiert nach außen, dazu ein kurzes "Pling" und (Android) ein kurzes Vibrieren.
+ * Kästchen zum Abhaken. Beim Abhaken füllt es sich aus der Mitte schwarz, der Haken zeichnet sich,
+ * ein Rahmen läuft nach außen, dazu ein kurzes "Pling" und (Android) ein kurzes Vibrieren.
  */
 export function Checkbox({ checked, onChange, label }: { checked: boolean; onChange: () => void; label: string }) {
   const [pop, setPop] = useState(0); // zählt hoch bei jedem Abhaken → Bewegung startet neu
@@ -315,25 +422,53 @@ export function Checkbox({ checked, onChange, label }: { checked: boolean; onCha
       role="checkbox"
       aria-checked={checked}
       aria-label={label}
+      data-ink-stop=""
       onClick={click}
-      className={`relative flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-[1.5px] transition-colors ${
-        checked ? "border-accent bg-accent text-on-accent" : "border-ink-faint hover:border-ink"
-      } ${checked && pop > 0 ? "check-pop" : ""}`}
+      // Das unsichtbare Feld darum (after) macht das kleine Kästchen leicht zu treffen.
+      className="press relative flex h-6 w-6 shrink-0 items-center justify-center border-[1.5px] border-ink text-on-primary after:absolute after:-inset-2.5 after:content-['']"
     >
       {checked && pop > 0 && (
-        <span key={pop} className="check-ring pointer-events-none absolute -inset-[1.5px] rounded-full border-2 border-accent" aria-hidden="true" />
+        <span key={pop} className="check-ring pointer-events-none absolute -inset-[1.5px] border-[1.5px] border-ink" aria-hidden="true" />
       )}
-      {checked ? (
-        <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path key={pop} d="M5 12.5l4.5 4.5L19 7.5" pathLength={1} className={pop > 0 ? "check-draw" : undefined} />
-        </svg>
-      ) : null}
+      <span
+        aria-hidden="true"
+        className={`absolute -inset-[1.5px] bg-primary transition-[clip-path] duration-300 ease-ink ${
+          checked ? "[clip-path:circle(75%)]" : "[clip-path:circle(0%)]"
+        }`}
+      />
+      <svg viewBox="0 0 24 24" className="relative h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.6" aria-hidden="true">
+        <path
+          d="M4.5 12.5l5 5L20 7"
+          pathLength={1}
+          strokeDasharray="1 1"
+          className={`transition-[stroke-dashoffset,opacity] ease-out ${checked ? "delay-100 duration-300 [stroke-dashoffset:0]" : "opacity-0 duration-100 [stroke-dashoffset:1]"}`}
+        />
+      </svg>
     </button>
   );
 }
 
-/** Ein-/Aus-Schalter (wie in den iPhone-Einstellungen). */
-export function Switch({ checked, onChange, label, disabled }: { checked: boolean; onChange: (next: boolean) => void; label: string; disabled?: boolean }) {
+/** Text, der sich beim Erledigen von links nach rechts durchstreicht (auch über mehrere Zeilen). */
+export function Strike({ on, children }: { on: boolean; children: ReactNode }) {
+  return (
+    <span className={`strike ${on ? "text-ink-faint" : ""}`} data-on={on}>
+      {children}
+    </span>
+  );
+}
+
+/** Ein-/Aus-Schalter: eckig, der Block gleitet hinüber und dehnt sich beim Drücken. */
+export function Switch({
+  checked,
+  onChange,
+  label,
+  disabled,
+}: {
+  checked: boolean;
+  onChange: (next: boolean) => void;
+  label: string;
+  disabled?: boolean;
+}) {
   return (
     <button
       type="button"
@@ -342,28 +477,76 @@ export function Switch({ checked, onChange, label, disabled }: { checked: boolea
       aria-label={label}
       disabled={disabled}
       onClick={() => onChange(!checked)}
-      className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors disabled:opacity-50 ${checked ? "bg-accent" : "bg-line"}`}
+      className={`group relative h-8 w-14 shrink-0 border border-ink transition-colors duration-300 disabled:opacity-50 ${checked ? "bg-primary" : "bg-canvas"}`}
     >
       <span
-        className={`inline-block h-6 w-6 rounded-full bg-card shadow-sm transition-transform ${checked ? "translate-x-[22px]" : "translate-x-0.5"}`}
         aria-hidden="true"
+        className={`absolute inset-y-[3px] w-6 transition-all duration-300 ease-ink group-active:w-8 ${
+          checked ? "left-[calc(100%-3px)] -translate-x-full bg-on-primary" : "left-[3px] bg-ink"
+        }`}
       />
     </button>
   );
 }
 
-/** Kleines rundes Symbol-Feld (statt Emojis). */
+/** Großes einzelnes Symbol über einer Überschrift (statt Emojis). */
 export function IconBadge({ children }: { children: ReactNode }) {
   return (
-    <div className="flex h-12 w-12 items-center justify-center rounded-full border border-line bg-card text-ink" aria-hidden="true">
+    <div className="flex h-14 w-14 items-center justify-center bg-primary text-on-primary" aria-hidden="true">
       {children}
+    </div>
+  );
+}
+
+/** Balken-Reihe (7 Tage). Höhe 0–1; "outline" = geplant, "fill" = geschafft. */
+export function Bars({
+  label,
+  bars,
+}: {
+  label: string;
+  bars: { key: string; top: string; bottom: string; today?: boolean; fill: number; outline?: number; hatched?: boolean }[];
+}) {
+  return (
+    <div role="img" aria-label={label}>
+      <div className="flex h-36 items-end gap-2 border-b border-ink">
+        {bars.map((b, i) => (
+          <div key={b.key} className="relative flex h-full flex-1 flex-col justify-end" style={{ "--i": i } as CSSProperties}>
+            <span className="mb-1.5 text-center text-[11px] tabular-nums text-ink-soft">{b.top}</span>
+            <div className="relative" style={{ height: `${Math.max(b.outline ?? 0, b.fill) * 78}%` }}>
+              {b.outline ? <div className="grow-y absolute inset-0 border border-b-0 border-ink" /> : null}
+              {b.fill > 0 && (
+                <div
+                  className={`grow-y absolute inset-x-0 bottom-0 ${b.hatched ? "hatch text-ink" : "bg-primary"}`}
+                  style={{ height: `${(b.fill / Math.max(b.outline ?? 0, b.fill)) * 100}%` }}
+                />
+              )}
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className="mt-2 flex gap-2">
+        {bars.map((b) => (
+          <span key={b.key} className={`flex-1 text-center text-[11px] ${b.today ? "font-semibold text-ink" : "text-ink-faint"}`}>
+            {b.bottom}
+          </span>
+        ))}
+      </div>
     </div>
   );
 }
 
 export function Icon({ d, className = "h-5 w-5" }: { d: string; className?: string }) {
   return (
-    <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg
+      viewBox="0 0 24 24"
+      className={className}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
       <path d={d} />
     </svg>
   );

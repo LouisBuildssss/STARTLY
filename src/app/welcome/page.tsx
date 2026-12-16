@@ -10,6 +10,7 @@ import { useRouter } from "next/navigation";
 import { InstallGuide } from "@/components/InstallGuide";
 import { LaurelWreath } from "@/components/LaurelWreath";
 import { PublicPage } from "@/components/PublicPage";
+import { Words, m } from "@/components/motion";
 import { Button, ButtonLink } from "@/components/ui";
 import { isMobile, isStandalone } from "@/lib/platform";
 import { t } from "@/messages/en";
@@ -19,10 +20,10 @@ const noop = () => () => {};
 function Logo() {
   return (
     <div className="flex items-center gap-2.5">
-      <span className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-primary text-on-primary">
-        <LaurelWreath className="h-7 w-7" strokeScale={1.3} />
+      <span className="flex h-9 w-9 items-center justify-center bg-primary text-on-primary">
+        <LaurelWreath className="h-8 w-8" strokeScale={1.3} />
       </span>
-      <span className="font-display text-[24px] leading-none">{t.app.name}</span>
+      <span className="font-display text-[27px] leading-none">{t.app.name}</span>
     </div>
   );
 }
@@ -61,17 +62,33 @@ export default function WelcomePage() {
     <PublicPage>
       <Logo />
 
-      <div className="flex flex-1 flex-col justify-end gap-5 pb-12 pt-10">
-        <p className="text-[13px] font-medium tabular-nums text-ink-faint">
-          0{index + 1} / 0{slides.length}
-        </p>
-        <h1 className="font-display text-[56px] font-normal leading-[0.92] tracking-[-0.015em]">{slides[index].title}</h1>
-        <p className="max-w-[30ch] text-[17px] leading-relaxed text-ink-soft">{slides[index].text}</p>
-        <div className="mt-2 flex gap-1.5" aria-hidden="true">
-          {slides.map((s, i) => (
-            <span key={s.title} className={`h-[3px] rounded-full transition-all duration-300 ${i === index ? "w-8 bg-ink" : "w-4 bg-line"}`} />
-          ))}
-        </div>
+      {/* Riesiger Kranz, der rechts aus dem Bild läuft. Er wächst und dreht sich mit jeder Seite weiter. */}
+      <div data-own-motion="" aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 overflow-hidden bg-canvas">
+        <m.div
+          className="absolute left-1/2 top-[calc(2rem+env(safe-area-inset-top))] -ml-14 h-[min(45dvh,360px)] w-[min(45dvh,360px)]"
+          initial={false}
+          animate={{ rotate: index * 51 }}
+          transition={{ type: "spring", stiffness: 70, damping: 15 }}
+        >
+          <LaurelWreath moving="grow" className="h-full w-full" strokeScale={0.45} />
+        </m.div>
+      </div>
+
+      {/* key: jede Seite steigt neu hoch */}
+      <div key={index} data-own-motion="" className="flex flex-1 flex-col justify-end gap-5 pb-10 pt-10">
+        {/* Berührt die Schrift den Kranz, dreht sie sich dort in Weiß um. */}
+        <h1 className="invert-layer font-display text-[68px] font-normal leading-[0.88] tracking-[-0.025em] text-balance">
+          <Words text={slides[index].title} />
+        </h1>
+        <p className="slide-x max-w-[30ch] text-[17px] leading-relaxed text-ink-soft">{slides[index].text}</p>
+      </div>
+
+      <div className="mb-6 flex gap-2" aria-label={`${index + 1} / ${slides.length}`} role="img">
+        {slides.map((s, i) => (
+          <span key={s.title} className="h-[3px] flex-1 bg-line-soft">
+            <span className={`block h-full origin-left bg-ink transition-transform duration-700 ease-ink ${i <= index ? "scale-x-100" : "scale-x-0"}`} />
+          </span>
+        ))}
       </div>
 
       <div className="space-y-3">

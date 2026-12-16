@@ -105,11 +105,11 @@ export default function SignupPage() {
           autoComplete="new-password"
           required
         />
-        <label className="flex items-start gap-3 rounded-2xl border border-line bg-card px-4 py-3.5 text-[14px] leading-relaxed">
+        <label className="flex items-start gap-3 text-[14px] leading-relaxed">
           <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0" checked={ageOk} onChange={(e) => setAgeOk(e.target.checked)} />
           <span>{t.auth.ageConfirm}</span>
         </label>
-        <p className="px-1 text-[13px] text-ink-faint">
+        <p className="text-[13px] text-ink-faint">
           {t.auth.privacyNote}{" "}
           <Link href="/privacy" className="text-ink-soft underline decoration-line underline-offset-4 hover:text-ink">
             {t.auth.privacyLink}

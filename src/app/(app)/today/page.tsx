@@ -9,9 +9,25 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { TASKS_CHANGED } from "@/components/AlarmOverlay";
 import { useSession } from "@/components/AppShell";
 import { startFocus } from "@/components/FocusTimer";
+import { LaurelWreath } from "@/components/LaurelWreath";
+import { AnimatePresence, Unfold, Words, m } from "@/components/motion";
 import { TargetPicker } from "@/components/TargetPicker";
 import { TaskSheet } from "@/components/TaskSheet";
-import { AutoTextarea, Button, ButtonLink, Checkbox, Display, ErrorText, Icon, Sheet, Spinner, Toast, icons, inputBase, taskInputBase } from "@/components/ui";
+import {
+  AutoTextarea,
+  Button,
+  ButtonLink,
+  Checkbox,
+  ErrorText,
+  Icon,
+  Sheet,
+  Spinner,
+  Strike,
+  Toast,
+  icons,
+  inputBase,
+  taskInputBase,
+} from "@/components/ui";
 import { playTick, tapVibration } from "@/lib/alarmSound";
 import { addTasks, fetchCurrentGoals, fetchTask, fetchTasksForDay, updateTask, type CurrentGoals } from "@/lib/data";
 import { dayStatus, type DayStatus } from "@/lib/dayStatus";
@@ -41,32 +57,6 @@ function partOfDay(hour: number): PartOfDay {
   return "night";
 }
 
-const GREETING_KEY = "laurive:last-greeting";
-let greetingDecision: { at: number; fresh: boolean } | null = null;
-
-/**
- * Große Begrüßung (Text schwebt herein, Himmel blendet ein) höchstens alle 20 Minuten –
- * sonst nervt es beim Hin-und-her-Wechseln der Tabs. Die kurze Merk-Variable fängt
- * ab, dass React im Entwicklungsmodus alles doppelt aufruft.
- */
-function freshGreeting(): boolean {
-  if (typeof window === "undefined") return false;
-  const now = Date.now();
-  if (greetingDecision && now - greetingDecision.at < 3000) return greetingDecision.fresh;
-  let last = 0;
-  try {
-    last = Number(window.localStorage.getItem(GREETING_KEY) ?? 0);
-  } catch {}
-  const fresh = now - last > 20 * 60_000;
-  if (fresh) {
-    try {
-      window.localStorage.setItem(GREETING_KEY, String(now));
-    } catch {}
-  }
-  greetingDecision = { at: now, fresh };
-  return fresh;
-}
-
 function Today() {
   const { profile, displayName } = useSession();
   const tz = profile.timezone;
@@ -83,7 +73,6 @@ function Today() {
   const [toast, setToast] = useState<string | null>(null);
   const [day, setDay] = useState(() => todayKey(tz));
   const [now, setNow] = useState(() => Date.now());
-  const [greet] = useState(freshGreeting);
 
   const load = useCallback(async () => {
     const key = todayKey(tz);
@@ -168,56 +157,20 @@ function Today() {
   const activeWeek = goals.week.filter((g) => g.status === "active");
 
   return (
-    <div className="space-y-6">
-      {/* Himmel oben – Farbe je nach Tageszeit */}
-      <div
-        aria-hidden="true"
-        className={`pointer-events-none fixed inset-x-0 top-0 -z-10 h-[440px] ${greet ? "sky-in" : ""}`}
-        style={{ background: `linear-gradient(to bottom, var(--color-sky-${part}) 0%, var(--color-canvas) 100%)` }}
-      />
-      <header className="space-y-2">
-        <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-accent-ink">{formatDayLong(day)}</p>
-        <Display className={`text-[46px] [overflow-wrap:anywhere] ${greet ? "greet-in" : ""}`}>
-          {t.greeting.line(t.greeting[part], displayName)}
-        </Display>
+    <div className="page space-y-7">
+      <header>
+        <p className="text-[13px] text-ink-soft">{formatDayLong(day)}</p>
+        <h1 className="mt-2 font-display text-[56px] leading-[0.92] text-balance tracking-[-0.015em] [overflow-wrap:anywhere]">
+          <Words text={t.greeting.line(t.greeting[part], displayName)} />
+        </h1>
         {!displayName && (
-          <Link href="/settings#name" className="inline-block text-[13px] font-medium text-accent-ink underline-offset-4 hover:underline">
+          <Link href="/settings#name" className="mt-3 inline-block text-[13px] text-ink-soft underline underline-offset-4 hover:text-ink">
             {t.greeting.addName}
           </Link>
         )}
       </header>
 
-      {tasks !== null && (
-        <StatusCard
-          status={dayStatus(tasks, now, profile.nag_interval_minutes * 60_000)}
-          tz={tz}
-          onDone={toggle}
-        />
-      )}
-
-      <Link href="/goals" className="group block rounded-3xl border border-line bg-card px-5 py-4 transition-colors hover:border-ink-faint">
-        {goals.week.length === 0 && !goals.month ? (
-          <span className="flex items-center justify-between text-[14px] text-ink-soft">
-            {t.today.noGoals}
-            <Icon d={icons.arrowRight} className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
-          </span>
-        ) : (
-          <dl className="space-y-1.5 text-[14px]">
-            {goals.month && (
-              <div className="flex items-baseline gap-3">
-                <dt className="w-[92px] shrink-0 text-[11px] font-medium uppercase tracking-[0.14em] text-accent-ink">{t.today.monthGoal}</dt>
-                <dd className={`min-w-0 truncate font-display text-[18px] leading-tight ${goals.month.status === "done" ? "text-ink-faint line-through" : ""}`}>{goals.month.title}</dd>
-              </div>
-            )}
-            {goals.week.length > 0 && (
-              <div className="flex items-baseline gap-3">
-                <dt className="w-[92px] shrink-0 text-[11px] font-medium uppercase tracking-[0.14em] text-accent-ink">{t.today.weekGoal}</dt>
-                <dd className="min-w-0 truncate font-display text-[18px] leading-tight">{(activeWeek.length > 0 ? activeWeek : goals.week).map((g) => g.title).join(" · ")}</dd>
-              </div>
-            )}
-          </dl>
-        )}
-      </Link>
+      {tasks !== null && <StatusBlock status={dayStatus(tasks, now, profile.nag_interval_minutes * 60_000)} tz={tz} onDone={toggle} />}
 
       <QuickAdd
         tz={tz}
@@ -237,15 +190,50 @@ function Today() {
         <TaskTable tasks={tasks} targets={targets} tz={tz} now={now} onToggle={toggle} onEdit={setEditing} />
       )}
 
-      <div className="space-y-2 pt-2 text-center">
+      <div className="space-y-3 text-center">
         <ButtonLink href="/plan" variant="secondary" className="w-full">
           {t.today.planMyDay}
         </ButtonLink>
-        <p className="text-[12px] text-ink-faint">{t.today.planHint}</p>
+        <p className="text-[13px] text-ink-faint">{t.today.planHint}</p>
       </div>
 
+      <Link href="/goals" data-ink="click" className="rule group block bg-canvas py-5">
+        {goals.week.length === 0 && !goals.month ? (
+          <span className="flex items-center justify-between font-display text-[21px]">
+            {t.today.noGoals}
+            <Icon d={icons.arrowRight} className="h-6 w-6 shrink-0 transition-transform duration-300 ease-ink group-hover:translate-x-1" />
+          </span>
+        ) : (
+          <dl className="space-y-2">
+            {goals.month && (
+              <div className="flex items-baseline gap-4">
+                <dt className="w-20 shrink-0 text-[13px] text-ink-soft">{t.today.monthGoal}</dt>
+                <dd className="min-w-0 truncate font-display text-[21px] leading-tight">
+                  <Strike on={goals.month.status === "done"}>{goals.month.title}</Strike>
+                </dd>
+              </div>
+            )}
+            {goals.week.length > 0 && (
+              <div className="flex items-baseline gap-4">
+                <dt className="w-20 shrink-0 text-[13px] text-ink-soft">{t.today.weekGoal}</dt>
+                <dd className="min-w-0 truncate font-display text-[21px] leading-tight">
+                  {(activeWeek.length > 0 ? activeWeek : goals.week).map((g) => g.title).join(", ")}
+                </dd>
+              </div>
+            )}
+          </dl>
+        )}
+      </Link>
+
       {editing && (
-        <TaskSheet task={editing} target={targets[editing.id]?.target ?? null} tz={tz} weekGoals={activeWeek} onClose={() => setEditing(null)} onChanged={load} />
+        <TaskSheet
+          task={editing}
+          target={targets[editing.id]?.target ?? null}
+          tz={tz}
+          weekGoals={activeWeek}
+          onClose={() => setEditing(null)}
+          onChanged={load}
+        />
       )}
 
       {focus && (
@@ -254,7 +242,11 @@ function Today() {
             <p className="pb-4 text-ink-soft">{t.today.taskNotFound}</p>
           ) : (
             <div className="space-y-5">
-              <p className={`font-display leading-[1.05] [overflow-wrap:anywhere] ${focus.title.length > 90 ? "text-[24px]" : "text-[34px]"}`}>{focus.title}</p>
+              <p
+                className={`font-display leading-[1.05] [overflow-wrap:anywhere] ${focus.title.length > 90 ? "text-[26px]" : "text-[40px]"}`}
+              >
+                {focus.title}
+              </p>
               {focus.status === "done" ? (
                 <p className="text-ink-soft">{t.today.allDone}</p>
               ) : (
@@ -295,18 +287,12 @@ function Today() {
   );
 }
 
-/** Ein kurzer Satz, wie es um den Tag steht. */
-function StatusCard({
-  status,
-  tz,
-  onDone,
-}: {
-  status: DayStatus;
-  tz: string;
-  onDone: (task: Task) => void;
-}) {
+/** Schwarze Fläche über die ganze Breite: ein kurzer Satz, wie es um den Tag steht. */
+function StatusBlock({ status, tz, onDone }: { status: DayStatus; tz: string; onDone: (task: Task) => void }) {
   const { kind, task, minutesLate, doneCount } = status;
   const s = t.status;
+  // Lange Aufgaben hier kürzen, der ganze Text steht ja gleich darunter in der Liste.
+  const name = task && task.title.length > 48 ? `${task.title.slice(0, 46).replace(/\s+\S*$/, "")} …` : (task?.title ?? "");
   let title: string;
   let line: string;
   if (kind === "empty") {
@@ -317,26 +303,34 @@ function StatusCard({
     line = s.allDoneLine;
   } else if (kind === "due") {
     title = s.dueTitle;
-    line = minutesLate >= 1 ? s.late(task.title, minutesLate) : s.dueNow(task.title);
+    line = minutesLate >= 1 ? s.late(name, minutesLate) : s.dueNow(name);
   } else if (kind === "late" || kind === "veryLate") {
     title = kind === "late" ? s.lateTitle : s.veryLateTitle;
-    line = s.late(task.title, minutesLate);
+    line = s.late(name, minutesLate);
   } else {
     title = doneCount > 0 ? s.progressTitle : s.onTrackTitle;
-    const next = s.next(task.title, formatTime(task.scheduled_at, tz));
+    const next = s.next(name, formatTime(task.scheduled_at, tz));
     line = doneCount > 0 ? `${s.doneCount(doneCount)} · ${next}` : next;
   }
   const urgent = task && (kind === "due" || kind === "late" || kind === "veryLate");
 
   return (
-    <section aria-live="polite" className="flex items-center gap-3 rounded-3xl bg-stage px-5 py-4 text-on-stage">
+    <section
+      data-own-motion=""
+      aria-live="polite"
+      className="wipe -mx-5 flex min-h-28 items-center gap-4 bg-primary px-5 py-5 text-on-primary"
+    >
       <div className="min-w-0 flex-1">
-        <p className="font-display text-[22px] leading-tight text-accent">{title}</p>
-        <p className="mt-0.5 text-[13px] text-on-stage/75 [overflow-wrap:anywhere]">{line}</p>
+        {/* key: neuer Satz = neue Bewegung */}
+        <p key={title} className="font-display text-[34px] leading-[0.98]">
+          <Words text={title} start={2} />
+        </p>
+        <p className="mt-2 text-[14px] leading-snug opacity-75 [overflow-wrap:anywhere]">{line}</p>
       </div>
+      {kind === "allDone" && <LaurelWreath moving="grow" className="-my-1 h-[84px] w-[84px] shrink-0" />}
       {urgent && (
         <Button
-          size="sm"
+          variant="inverse"
           className="shrink-0"
           onClick={() => {
             playTick();
@@ -445,7 +439,7 @@ function QuickAdd({
         value={time}
         onChange={(e) => setTime(e.target.value)}
         aria-label={t.today.timeLabel}
-        className={`${inputBase} h-11 w-[100px] shrink-0 bg-canvas px-2.5 tabular-nums`}
+        className={`${inputBase} h-11 w-[96px] shrink-0 tabular-nums`}
       />
       <Button
         type="submit"
@@ -470,7 +464,6 @@ function QuickAdd({
       onBlur={() => {
         blurTimer.current = setTimeout(() => setFocused(false), 250);
       }}
-      className="rounded-3xl border border-line bg-card p-3"
     >
       <div className="relative">
         <AutoTextarea
@@ -486,29 +479,27 @@ function QuickAdd({
           aria-label={t.today.titleLabel}
           maxLength={200}
           enterKeyHint="done"
-          className={`${taskInputBase} w-full bg-canvas pl-4 pr-11`}
+          className={`${taskInputBase} w-full pr-12`}
         />
         <button
           type="button"
           onClick={toggleMic}
           aria-label={speech.listening ? t.voice.stop : t.voice.start}
           aria-pressed={speech.listening}
-          className={`absolute right-1 top-1 flex h-9 w-9 items-center justify-center rounded-full transition-colors ${
-            speech.listening ? "mic-live bg-accent text-on-accent" : "text-ink-soft hover:bg-subtle hover:text-ink"
-          }`}
+          className={`press absolute -right-2 top-0 flex h-11 w-11 items-center justify-center ${speech.listening ? "mic-live bg-primary text-on-primary" : "text-ink"}`}
         >
-          <Icon d={icons.mic} className="h-[18px] w-[18px]" />
+          <Icon d={icons.mic} className="h-[21px] w-[21px]" />
         </button>
       </div>
-      {expanded && (
-        <div className="mt-2 flex items-center gap-2">
-          <div className="min-w-0 flex-1 pl-1">
+      <Unfold open={expanded}>
+        <div className="flex items-center gap-3 pt-3">
+          <div className="min-w-0 flex-1">
             {tomorrow && (
               <button
                 type="button"
                 onClick={() => setTomorrow(false)}
                 aria-label={t.voice.backToToday}
-                className="flex h-7 items-center gap-1.5 rounded-full bg-tint px-3 text-[12px] font-medium text-ink"
+                className="press flex h-9 items-center gap-1.5 bg-primary px-3 text-[13px] font-medium text-on-primary"
               >
                 {t.voice.tomorrow}
                 <Icon d="M6 6l12 12M18 6L6 18" className="h-3 w-3" />
@@ -517,15 +508,13 @@ function QuickAdd({
           </div>
           {timeAndAdd}
         </div>
-      )}
-      {expanded && (
-        <div className="mt-2 border-t border-line-soft pt-2">
+        <div className="pb-0.5 pt-3">
           <TargetPicker value={target} onChange={setTarget} />
         </div>
-      )}
-      {isPast && <p className="mt-2 px-1 text-[12px] text-warn-ink">{t.plan.pastTime}</p>}
+      </Unfold>
+      {isPast && <p className="mt-2 text-[13px] text-ink-soft">{t.plan.pastTime}</p>}
       {hint && (
-        <p className="mt-2 px-1 text-[12px] leading-relaxed text-ink-soft" aria-live="polite">
+        <p className="mt-2 text-[13px] leading-relaxed text-ink-soft" aria-live="polite">
           {hint}
         </p>
       )}
@@ -539,7 +528,7 @@ function TargetLine({ task, progress }: { task: Task; progress: TaskTarget }) {
   const goal = t.target.amount(target.type, target.amount);
   if (task.status === "done") {
     const did = target.type === "time" ? (secs > 0 ? formatDuration(secs) : goal) : `${count || target.amount}×`;
-    return <p className="mt-1 text-[13px] tabular-nums text-ink-faint">{did}</p>;
+    return <p className="mt-0.5 text-[13px] tabular-nums text-ink-faint">{did}</p>;
   }
   const left = Math.ceil(target.amount - secs / 60);
   let label = goal;
@@ -548,12 +537,13 @@ function TargetLine({ task, progress }: { task: Task; progress: TaskTarget }) {
   return (
     <button
       type="button"
+      data-ink=""
       aria-label={`${t.target.startWith(label)} – ${task.title}`}
       onClick={(e) => {
         e.stopPropagation();
         startFocus(task, progress);
       }}
-      className="mt-2 inline-flex h-9 items-center gap-1.5 rounded-full border border-accent-line pl-3 pr-4 text-[13px] font-medium tabular-nums text-accent-ink transition-colors hover:bg-subtle"
+      className="press mt-2 inline-flex h-9 items-center gap-1.5 border border-ink bg-canvas pl-2.5 pr-3.5 text-[13px] font-medium tabular-nums"
     >
       <Icon d={icons.play} className="h-3.5 w-3.5 fill-current" />
       {label}
@@ -561,10 +551,14 @@ function TargetLine({ task, progress }: { task: Task; progress: TaskTarget }) {
   );
 }
 
+const ROW = "grid grid-cols-[64px_minmax(0,1fr)_36px] gap-x-3";
+
 /**
  * Die Aufgaben des Tages als Tabelle: Uhrzeit | Aufgabe | Erledigt.
  * Alles nach Uhrzeit, Erledigtes bleibt an seinem Platz (durchgestrichen) –
  * so sieht man den ganzen Tag auf einen Blick. Antippen der Zeile öffnet "Bearbeiten".
+ * Kein <table>, weil Tabellen-Zeilen nicht weich auf- und zuklappen können; die Rollen
+ * (role="row" …) sagen Vorlese-Programmen trotzdem, dass es eine Tabelle ist.
  */
 function TaskTable({
   tasks,
@@ -581,51 +575,56 @@ function TaskTable({
   onToggle: (task: Task) => void;
   onEdit: (task: Task) => void;
 }) {
-  const head = "py-3 text-[11px] font-medium uppercase tracking-[0.14em] text-accent-ink";
   return (
-    <div className="overflow-hidden rounded-3xl border border-line bg-card">
-      <table className="w-full table-fixed border-collapse">
-        <thead>
-          <tr className="border-b border-accent-line">
-            <th scope="col" className={`${head} w-[76px] pl-5 text-left`}>
-              {t.today.colTime}
-            </th>
-            <th scope="col" className={`${head} px-4 text-left`}>
-              {t.today.colTask}
-            </th>
-            <th scope="col" className={`${head} w-[68px] pr-5 text-right`}>
-              {t.today.colDone}
-            </th>
-          </tr>
-        </thead>
-        <tbody>
+    <div role="table" aria-label={t.today.colTask} data-own-motion="" className="unroll border-b border-ink">
+      <div role="row" className={`${ROW} border-b border-ink pb-2 text-[13px] text-ink-soft`}>
+        <span role="columnheader">{t.today.colTime}</span>
+        <span role="columnheader">{t.today.colTask}</span>
+        <span role="columnheader" className="text-right">
+          {t.today.colDone}
+        </span>
+      </div>
+      <div role="rowgroup">
+        <AnimatePresence initial={false}>
           {tasks.map((task) => {
             const isDone = task.status === "done";
-            // Offen und Uhrzeit schon vorbei → Uhrzeit in Rot, damit man es sofort sieht.
+            // Offen und Uhrzeit schon vorbei → Uhrzeit umgekehrt (weiß auf schwarz), damit man es sofort sieht.
             const isLate = !isDone && new Date(task.scheduled_at).getTime() <= now;
-            const timeColor = isDone ? "text-ink-faint" : isLate ? "text-late" : "text-ink";
             return (
-              <tr key={task.id} onClick={() => onEdit(task)} className="cursor-pointer border-t border-line-soft align-top first:border-t-0 hover:bg-subtle/60">
-                <td className={`py-3.5 pl-5 font-display text-[19px] leading-6 tabular-nums ${timeColor}`}>{formatTime(task.scheduled_at, tz)}</td>
-                <td className="border-l border-line-soft px-4 py-3.5">
-                  <button
-                    type="button"
-                    className={`block w-full text-left font-display text-[19px] leading-6 [overflow-wrap:anywhere] ${isDone ? "text-ink-faint line-through decoration-1" : ""}`}
-                  >
-                    {task.title}
-                  </button>
-                  {targets[task.id] && <TargetLine task={task} progress={targets[task.id]} />}
-                </td>
-                <td className="py-3.5 pr-5" onClick={(e) => e.stopPropagation()}>
-                  <div className="flex justify-end">
+              <m.div
+                key={task.id}
+                role="row"
+                layout="position"
+                initial={{ height: 0, opacity: 0 }}
+                animate={{ height: "auto", opacity: 1 }}
+                exit={{ height: 0, opacity: 0 }}
+                transition={{ type: "spring", stiffness: 380, damping: 38 }}
+                data-ink="click"
+                onClick={() => onEdit(task)}
+                className="cursor-pointer overflow-hidden border-t border-line-soft bg-canvas first:border-t-0"
+              >
+                <div className={`${ROW} py-4`}>
+                  <span role="cell" className={`font-display text-[21px] leading-[26px] tabular-nums ${isDone ? "text-ink-faint" : ""}`}>
+                    <span className={isLate ? "bg-primary px-1.5 text-on-primary" : ""}>{formatTime(task.scheduled_at, tz)}</span>
+                  </span>
+                  <span role="cell" className="min-w-0">
+                    <button
+                      type="button"
+                      className="block w-full text-left font-display text-[21px] leading-[26px] [overflow-wrap:anywhere]"
+                    >
+                      <Strike on={isDone}>{task.title}</Strike>
+                    </button>
+                    {targets[task.id] && <TargetLine task={task} progress={targets[task.id]} />}
+                  </span>
+                  <span role="cell" data-ink-stop="" className="flex justify-end pr-0.5 pt-px" onClick={(e) => e.stopPropagation()}>
                     <Checkbox checked={isDone} onChange={() => onToggle(task)} label={isDone ? t.today.markOpen : t.today.markDone} />
-                  </div>
-                </td>
-              </tr>
+                  </span>
+                </div>
+              </m.div>
             );
           })}
-        </tbody>
-      </table>
+        </AnimatePresence>
+      </div>
     </div>
   );
 }

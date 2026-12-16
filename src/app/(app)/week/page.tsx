@@ -6,7 +6,7 @@ import { useCallback, useState } from "react";
 import { usePageData } from "@/lib/useOnForeground";
 import { useSession } from "@/components/AppShell";
 import { GoalSection } from "@/components/GoalSection";
-import { Button, ButtonLink, Card, ErrorText, PageHeader, Spinner } from "@/components/ui";
+import { Button, ButtonLink, ErrorText, PageHeader, Section, Strike, Spinner } from "@/components/ui";
 import { addGoal, fetchCurrentGoals, fetchGoalsForPeriod, fetchTasksBetween, type CurrentGoals } from "@/lib/data";
 import { periodStart } from "@/lib/time";
 import type { Goal } from "@/lib/types";
@@ -70,12 +70,11 @@ export default function WeekPage() {
   const thisWeekTitles = new Set(current.week.map((g) => g.title));
 
   return (
-    <div className="space-y-4">
+    <div className="page space-y-10">
       <PageHeader title={t.week.title} back="/goals" />
       <ErrorText>{error}</ErrorText>
 
-      <Card>
-        <h2 className="mb-2 font-display text-[26px] leading-none">{t.week.lastWeek}</h2>
+      <Section title={t.week.lastWeek}>
         <p className="text-[15px] text-ink-soft">
           {last.total > 0 ? t.week.tasksDone(last.done, last.total) : t.week.noTasks}
         </p>
@@ -85,7 +84,9 @@ export default function WeekPage() {
             <ul className="divide-y divide-line-soft">
               {last.goals.map((g) => (
                 <li key={g.id} className="flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0">
-                  <span className={`text-[15px] ${g.status === "done" ? "text-ink-faint line-through" : ""}`}>{g.title}</span>
+                  <span className="font-display text-[21px] leading-[26px]">
+                    <Strike on={g.status === "done"}>{g.title}</Strike>
+                  </span>
                   {g.status === "active" &&
                     (kept.has(g.id) || thisWeekTitles.has(g.title) ? (
                       <span className="text-[13px] text-ink-faint">{t.week.kept}</span>
@@ -101,7 +102,7 @@ export default function WeekPage() {
             </ul>
           </div>
         )}
-      </Card>
+      </Section>
 
       <GoalSection
         level="week"
@@ -114,10 +115,9 @@ export default function WeekPage() {
       />
 
       {current.month ? (
-        <Card>
-          <h2 className="mb-1.5 text-[13px] font-medium text-ink-faint">{t.week.monthCheck}</h2>
+        <Section title={t.week.monthCheck}>
           <p className="font-display text-[26px] leading-tight">{current.month.title}</p>
-        </Card>
+        </Section>
       ) : (
         <GoalSection
           level="month"

@@ -21,7 +21,7 @@ export function LegalPage({
         {title}
       </h1>
       {showPlaceholder && (
-        <p className="rounded-2xl bg-warn px-4 py-3 text-[14px] leading-relaxed text-warn-ink">{t.legal.placeholder}</p>
+        <p className="border-l-[3px] border-ink py-0.5 pl-4 text-[14px] leading-relaxed">{t.legal.placeholder}</p>
       )}
       {children}
     </main>

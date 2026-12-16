@@ -11,10 +11,17 @@ export const BOARD_H = 1414;
 export const TEXT_SIZE = 54;
 export const TEXT_LINE = 1.25;
 export const TEXT_MARGIN = 30;
-export const STROKE_WIDTH = 7;
+/*
+  Drei Stifte: Schwarz, Grau und Marker (dicker Strich bzw. weiße Schrift auf Schwarz).
+  Die Namen "gold" (= Grau) und "red" (= Marker) stehen so in schon gespeicherten Seiten –
+  Rot war für Wichtiges da, und wichtig heißt in Laurive "umgekehrt".
+*/
+export const STROKE_WIDTH: Record<BoardColor, number> = { ink: 7, gold: 7, red: 22 };
+/** So weit ragt die schwarze Fläche des Markers links und rechts über den Text (in em). */
+export const MARKER_PAD = 0.12;
 
-// Auf Papier immer die hellen Farben (siehe globals.css), auch im dunklen Modus.
-const PAPER_COLORS: Record<BoardColor, string> = { ink: "#14213d", gold: "#a27b33", red: "#a8321f" };
+// Auf Papier immer Schwarz auf Weiß, auch im dunklen Modus.
+const PAPER_COLORS: Record<BoardColor, string> = { ink: "#000000", gold: "#767676", red: "#000000" };
 const SCALE = 1.7; // ≈ 200 dpi auf A4
 
 /** Weiche Linie durch die Punkte – dieselbe Form wie auf dem Bildschirm (SVG-Pfad). */
@@ -64,11 +71,11 @@ function drawPage(page: BoardContent, fontFamily: string): HTMLCanvasElement {
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.scale(SCALE, SCALE);
 
-  ctx.lineWidth = STROKE_WIDTH;
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
   for (const stroke of page.strokes) {
     ctx.strokeStyle = PAPER_COLORS[stroke.color];
+    ctx.lineWidth = STROKE_WIDTH[stroke.color];
     ctx.stroke(new Path2D(strokePath(stroke.points)));
   }
 
@@ -79,9 +86,15 @@ function drawPage(page: BoardContent, fontFamily: string): HTMLCanvasElement {
   const lineHeight = TEXT_SIZE * TEXT_LINE;
   const baseline = (lineHeight - ascent - metrics.fontBoundingBoxDescent) / 2 + ascent;
   for (const item of page.texts) {
-    ctx.fillStyle = PAPER_COLORS[item.color];
     wrap(ctx, item.text, BOARD_W - item.x - TEXT_MARGIN).forEach((line, i) => {
-      ctx.fillText(line, item.x, item.y + i * lineHeight + baseline);
+      const y = item.y + i * lineHeight + baseline;
+      ctx.fillStyle = PAPER_COLORS[item.color];
+      if (item.color === "red" && line.trim()) {
+        const pad = TEXT_SIZE * MARKER_PAD;
+        ctx.fillRect(item.x - pad, y - ascent, ctx.measureText(line.trimEnd()).width + 2 * pad, ascent + metrics.fontBoundingBoxDescent);
+        ctx.fillStyle = "#ffffff";
+      }
+      ctx.fillText(line, item.x, y);
     });
   }
   return canvas;

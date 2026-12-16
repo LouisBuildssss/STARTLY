@@ -1,96 +1,65 @@
 @import "tailwindcss";
 
 /*
-  Design-Bausteine von Laurive: "Mist Gray" + "Midnight Blue" + Champagner-Gold als Akzent.
-  Alle Bildschirme benutzen nur diese Namen (z. B. bg-canvas, text-ink),
-  nie direkte Farben. So ändert man das Aussehen der ganzen App an einer Stelle.
-  Gold (seit 09.12.2026 statt Coral – wie der Lorbeer-Siegerkranz): Hauptknöpfe, aktiver Tab,
-  Schalter, Häkchen, Tabellenkopf. Text auf Gold ist Midnight Blue. Gold als Schrift auf hellem
-  Grund immer accent-ink (das helle Gold wäre dort zu schwach lesbar).
+  Design-Bausteine von Laurive (seit 16.12.2026): Schwarz und Weiß, wie gedruckt.
+  Regeln:
+  - Keine Farben. Nur Schwarz, Weiß und drei Grautöne für leisen Text und feine Linien.
+  - Keine Kästen mit runden Ecken. Bereiche trennt eine feine schwarze Linie (Klasse "rule").
+  - Wichtiges wird nicht bunt, sondern UMGEKEHRT (weiß auf schwarz): Hauptknöpfe, aktiver Tab,
+    verspätete Uhrzeit, Statusfläche. Auch Berührungen kehren um (siehe "Tinte" unten).
+  Alle Bildschirme benutzen nur diese Namen (z. B. bg-canvas, text-ink), nie direkte Farben.
 */
 @theme {
   --font-sans: var(--font-inter);
   --font-display: var(--font-instrument);
 
-  --color-canvas: #e8ebef; /* Hintergrund (Mist Gray) */
-  --color-card: #f6f7f9; /* Karten, Eingabefelder */
-  --color-subtle: #dde2e8; /* Zweitrangige Knöpfe, Fortschrittsbalken-Spur */
-  --color-line: #d4d9e0; /* feine Linien */
-  --color-line-soft: #e2e6eb; /* Trennlinien in Listen */
-  --color-ink: #14213d; /* Haupttext (Midnight Blue) */
-  --color-ink-soft: #5b6478; /* Nebentext */
-  --color-ink-faint: #949db0; /* sehr leiser Text, erledigte Aufgaben */
-  --color-primary: #14213d; /* Hauptknopf */
-  --color-primary-hover: #22325a;
-  --color-on-primary: #f6f7f9; /* Text auf midnight-blauen Flächen */
-  --color-accent: #c9a45c; /* Champagner-Gold: Hauptknöpfe, Schalter, Häkchen */
-  --color-accent-hover: #bb944a;
-  --color-on-accent: #14213d; /* Text auf Gold */
-  --color-accent-ink: #7d5f24; /* Gold als Schrift/Symbol auf hellem Grund (gut lesbar) */
-  --color-accent-line: #dcc898; /* feine goldene Linie (Tabellenkopf) */
-  --color-stage: #14213d; /* dunkle Bühne (Statuskarte) – bleibt auch im dunklen Modus dunkel */
-  --color-on-stage: #e8ebef;
-  --color-late: #a8321f; /* verspätete Uhrzeit */
-  --color-tint: #dfe5ef; /* leicht blau getönte Fläche für Hinweise */
-  --color-warn: #f1e8d8; /* Warnhinweis-Fläche */
-  --color-warn-ink: #6b4e16;
-  --color-danger: #a8321f;
-  --color-danger-tint: #f4e1dc;
+  --color-canvas: #ffffff; /* Hintergrund (Papier) */
+  --color-subtle: #f2f2f2; /* ganz leise Fläche, z. B. unter der Maus */
+  --color-line: #cfcfcf; /* feine Linien */
+  --color-line-soft: #e4e4e4; /* Trennlinien in Listen */
+  --color-ink: #000000; /* Haupttext, starke Linien */
+  --color-ink-soft: #555555; /* Nebentext */
+  --color-ink-faint: #767676; /* leiser Text, erledigte Aufgaben */
+  --color-primary: #000000; /* umgekehrte Fläche (Hauptknopf, Statusfläche) */
+  --color-primary-hover: #2b2b2b;
+  --color-on-primary: #ffffff; /* Text darauf */
+  --color-stage: #000000; /* Vollbild (Alarm, Timer) – immer schwarz */
+  --color-on-stage: #ffffff;
+
+  --ease-ink: cubic-bezier(0.16, 1, 0.3, 1); /* schnell los, weich an */
+  --ease-spring: cubic-bezier(0.3, 1.7, 0.5, 1); /* federt leicht über */
 }
 
-/*
-  Himmel oben auf Today – je nach Tageszeit. Bewusst NICHT in @theme:
-  Tailwind gibt dort nur Farben aus, die als Klasse benutzt werden, und diese
-  hier werden nur im style-Attribut benutzt. Namen = Teil des Tages in today/page.tsx.
-*/
-:root {
-  --color-sky-morning: #efe2cb; /* Morgen (Champagner) */
-  --color-sky-afternoon: #d5e1f0; /* Tag */
-  --color-sky-evening: #e6d2dc; /* Abend */
-  --color-sky-night: #ccd4e3; /* Nacht */
-}
-
-/* Dunkler Modus: tiefes Mitternachtsblau statt Schwarz. */
+/* Dunkler Modus: dasselbe umgekehrt – weiße Schrift auf schwarzem Papier. */
 @media (prefers-color-scheme: dark) {
   :root {
-    --color-canvas: #0c1322;
-    --color-card: #131c30;
-    --color-subtle: #1c2740;
-    --color-line: #26324d;
-    --color-line-soft: #1f2a42;
-    --color-ink: #e8ebef;
-    --color-ink-soft: #9aa4b8;
-    --color-ink-faint: #5f6a82;
-    --color-primary: #e8ebef;
-    --color-primary-hover: #ffffff;
-    --color-on-primary: #14213d;
-    --color-accent: #d8b76f;
-    --color-accent-hover: #e4c482;
-    --color-on-accent: #14213d;
-    --color-accent-ink: #e2c486;
-    --color-accent-line: #4d4128;
-    --color-stage: #1b2847;
-    --color-on-stage: #e8ebef;
-    --color-late: #f0a090;
-    --color-sky-morning: #2e2a22;
-    --color-sky-afternoon: #182a4c;
-    --color-sky-evening: #2c2142;
-    --color-sky-night: #101b36;
-    --color-tint: #1a2642;
-    --color-warn: #2f2715;
-    --color-warn-ink: #e8d3a6;
-    --color-danger: #f0a090;
-    --color-danger-tint: #3a1d18;
+    --color-canvas: #000000;
+    --color-subtle: #191919;
+    --color-line: #444444;
+    --color-line-soft: #262626;
+    --color-ink: #ffffff;
+    --color-ink-soft: #b3b3b3;
+    --color-ink-faint: #8c8c8c;
+    --color-primary: #ffffff;
+    --color-primary-hover: #d6d6d6;
+    --color-on-primary: #000000;
   }
 }
 
 html {
   -webkit-tap-highlight-color: transparent;
   color-scheme: light dark;
+  /* Chrome schiebt die Seite sonst nach unten, wenn weiter oben etwas nachlädt. */
+  overflow-anchor: none;
 }
 
 body {
   font-feature-settings: "cv11", "ss01";
+}
+
+::selection {
+  background: var(--color-ink);
+  color: var(--color-canvas);
 }
 
 /* Knöpfe zeigen am Computer den Hand-Zeiger. */
@@ -99,110 +68,326 @@ button:not(:disabled),
   cursor: pointer;
 }
 
-/* Abhaken: Haken zeichnet sich, Kreis federt, goldener Ring pulsiert nach außen. */
-.check-ring {
-  opacity: 0;
+/* Native Eingabefelder (Uhrzeit, Auswahl, Häkchen) an die Farben anpassen. */
+input,
+select,
+textarea {
+  accent-color: var(--color-ink);
 }
-@media (prefers-reduced-motion: no-preference) {
-  .check-draw {
-    stroke-dasharray: 1;
-    animation: check-draw 0.32s ease-out 0.05s both;
+select {
+  appearance: none;
+  background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(-45deg, transparent 50%, currentColor 50%);
+  background-position:
+    right 5px center,
+    right 0 center;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
+}
+
+@layer components {
+  /* Feine schwarze Linie über einem Bereich. Sie zeichnet sich beim Öffnen von links nach rechts. */
+  .rule {
+    position: relative;
   }
+  .rule::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    height: 1px;
+    background: var(--color-ink);
+    transform-origin: left;
+  }
+
+  /* Schraffur wie im Druck: "geplant, aber weniger als die Hälfte geschafft". */
+  .hatch {
+    background-image: repeating-linear-gradient(135deg, currentColor 0 1px, transparent 1px 5px);
+  }
+
+  /*
+    Umkehr-Schicht: weiße Schrift, die sich über Weiß in Schwarz verwandelt (Mischmodus "difference").
+    Gleitet ein schwarzer Block darunter durch (InkBlock), dreht sich jeder Buchstabe genau an der Kante um.
+    Der Rahmen darum braucht "isolate" und einen deckenden Hintergrund.
+  */
+  .invert-layer {
+    color: #fff;
+    mix-blend-mode: difference;
+  }
+
+  /*
+    Tinte: Beim Drücken läuft vom Finger aus ein Kreis durch den Knopf und kehrt ihn um.
+    Die Bewegung startet src/components/InkPress.tsx; hier steht nur die Fläche dafür.
+    Wichtig: Der Knopf braucht einen deckenden Hintergrund.
+  */
+  [data-ink] {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+  }
+  [data-ink]::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: #fff;
+    mix-blend-mode: difference;
+    clip-path: circle(0px at 50% 50%);
+    pointer-events: none;
+  }
+
+  /* Durchstreichen: Der Strich zieht sich von Zeile zu Zeile durch den Text. */
+  .strike {
+    background: linear-gradient(currentColor, currentColor) no-repeat 0 56% / 0% 1px;
+    transition:
+      background-size 0.5s var(--ease-ink),
+      color 0.3s;
+  }
+  .strike[data-on="true"] {
+    background-size: 100% 1px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Gedrückt = minimal kleiner, beim Loslassen federt der Knopf zurück. */
+  .press {
+    transition: scale 0.45s var(--ease-spring);
+  }
+  .press:active:not(:disabled) {
+    scale: 0.97;
+    transition-duration: 0.1s;
+  }
+
+  /*
+    Seite öffnen: Linien zeichnen sich, Überschriften steigen hinter einer Kante hoch, der Rest
+    rückt nach – alles gestaffelt. Beim Tab-Wechsel kommt es von der Seite, zu der man geht
+    (html[data-dir], gesetzt in BottomNav). Next.js hält alte Seiten im Hintergrund bereit;
+    CSS-Animationen starten trotzdem jedes Mal neu, weil die Seite dabei neu eingeblendet wird.
+  */
+  .page > * {
+    --d: 0ms;
+  }
+  .page > :nth-child(2) {
+    --d: 50ms;
+  }
+  .page > :nth-child(3) {
+    --d: 100ms;
+  }
+  .page > :nth-child(4) {
+    --d: 150ms;
+  }
+  .page > :nth-child(5) {
+    --d: 200ms;
+  }
+  .page > :nth-child(n + 6) {
+    --d: 240ms;
+  }
+  .page > :not([data-float], [data-own-motion]) {
+    animation: page-in 0.6s var(--ease-ink) var(--d) backwards;
+  }
+  .rule::before {
+    animation: rule-in 0.9s var(--ease-ink) var(--d, 0ms) backwards;
+  }
+  .reveal {
+    animation: reveal 0.8s var(--ease-ink) calc(var(--d, 0ms) + var(--i, 0) * 70ms) backwards;
+  }
+  /* Fläche/Liste rollt sich von oben bzw. links auf. */
+  .unroll {
+    animation: unroll 0.8s var(--ease-ink) var(--d, 0ms) backwards;
+  }
+  .wipe {
+    animation: wipe 0.7s var(--ease-ink) var(--d, 0ms) backwards;
+  }
+  .grow-y {
+    transform-origin: bottom;
+    animation: grow-y 0.8s var(--ease-ink) calc(var(--d, 0ms) + var(--i, 0) * 45ms) backwards;
+  }
+  .slide-x {
+    animation: slide-x 0.45s var(--ease-ink) backwards;
+  }
+  .nav-in {
+    animation: nav-in 0.5s var(--ease-ink) backwards;
+  }
+  /* Vollbild öffnet sich wie eine Blende aus der Mitte. */
+  .iris {
+    animation: iris 0.75s cubic-bezier(0.6, 0, 0.2, 1) backwards;
+  }
+
+  /* Abhaken: Kästchen federt, ein Rahmen läuft nach außen. */
   .check-pop {
-    animation: check-pop 0.35s cubic-bezier(0.3, 1.6, 0.5, 1);
+    animation: check-pop 0.4s var(--ease-spring);
   }
   .check-ring {
-    animation: check-ring 0.6s ease-out;
+    animation: check-ring 0.6s var(--ease-ink);
   }
-}
-@keyframes check-draw {
-  from {
-    stroke-dashoffset: 1;
-  }
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-@keyframes check-pop {
-  0% {
-    transform: scale(0.8);
-  }
-  100% {
-    transform: scale(1);
-  }
-}
-@keyframes check-ring {
-  0% {
-    opacity: 0.9;
-    transform: scale(1);
-  }
-  100% {
-    opacity: 0;
-    transform: scale(2.1);
-  }
-}
 
-/* Begrüßung: Text schwebt herein, Himmel blendet ein. */
-@media (prefers-reduced-motion: no-preference) {
-  .greet-in {
-    animation: greet-up 0.7s ease-out both;
+  /* Lorbeerkranz: wächst Blatt für Blatt … */
+  .wreath-grow .stem {
+    stroke-dasharray: 1;
+    animation: stem-in 1.1s var(--ease-ink) backwards;
   }
-  .sky-in {
-    animation: sky-fade 1.2s ease-out both;
+  .wreath-grow .leaf {
+    animation: leaf-in 0.7s var(--ease-spring) calc(0.12s + var(--i) * 70ms) backwards;
   }
-}
-@keyframes greet-up {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
+  /* … oder läuft als Ladezeichen im Kreis. */
+  .wreath-wait .leaf {
+    animation: leaf-wait 1.3s ease-in-out calc(var(--i) * 90ms) infinite;
   }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-@keyframes sky-fade {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
 
-/* Zähler: die Zahl federt bei jedem Tipp. */
-@media (prefers-reduced-motion: no-preference) {
-  .count-pop {
-    animation: count-pop 0.18s ease-out;
+  /* Alarm: Ringe laufen nach außen (langsam, kein Blitzen). */
+  .alarm-ring {
+    animation: alarm-ring 3.6s cubic-bezier(0.2, 0.6, 0.4, 1) infinite;
   }
-}
-@keyframes count-pop {
-  from {
-    transform: scale(1.12);
+  /* Zähler: Ring genau dort, wo der Finger war. */
+  .tap-ring {
+    animation: tap-ring 0.7s var(--ease-ink) forwards;
   }
-  to {
-    transform: scale(1);
-  }
-}
-
-/* Mikrofon hört zu: goldener Ring pulsiert nach außen. */
-@media (prefers-reduced-motion: no-preference) {
+  /* Mikrofon hört zu: Rahmen atmet. */
   .mic-live {
     animation: mic-live 1.4s ease-out infinite;
   }
 }
-@keyframes mic-live {
-  0% {
-    box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-accent) 55%, transparent);
-  }
-  100% {
-    box-shadow: 0 0 0 10px color-mix(in srgb, var(--color-accent) 0%, transparent);
-  }
+
+.check-ring,
+.alarm-ring {
+  opacity: 0;
+}
+.wait-in {
+  animation: show 0.2s linear 0.25s backwards;
 }
 
-/* Native Eingabefelder (Uhrzeit, Auswahl) an die Farben anpassen. */
-input,
-select,
-textarea {
-  accent-color: var(--color-primary);
+html[data-dir="next"] {
+  --from-x: 36px;
+  --from-y: 0px;
+}
+html[data-dir="prev"] {
+  --from-x: -36px;
+  --from-y: 0px;
+}
+
+@keyframes show {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translate3d(var(--from-x, 0px), var(--from-y, 16px), 0);
+  }
+}
+@keyframes rule-in {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes reveal {
+  from {
+    clip-path: inset(-20% -5% 100% -5%);
+    transform: translateY(100%);
+  }
+  to {
+    clip-path: inset(-20% -5% -30% -5%);
+    transform: none;
+  }
+}
+@keyframes unroll {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+@keyframes wipe {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+@keyframes grow-y {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes slide-x {
+  from {
+    opacity: 0;
+    transform: translateX(var(--x, 24px));
+  }
+}
+@keyframes nav-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+@keyframes iris {
+  from {
+    clip-path: circle(0% at 50% 42%);
+  }
+  to {
+    clip-path: circle(120% at 50% 42%);
+  }
+}
+@keyframes check-pop {
+  from {
+    transform: scale(0.75);
+  }
+}
+@keyframes check-ring {
+  from {
+    opacity: 1;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(2.2);
+  }
+}
+@keyframes stem-in {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+@keyframes leaf-in {
+  from {
+    transform: scale(0);
+  }
+}
+@keyframes leaf-wait {
+  0%,
+  70%,
+  100% {
+    opacity: 0.15;
+  }
+  25% {
+    opacity: 1;
+  }
+}
+@keyframes alarm-ring {
+  from {
+    opacity: 0.7;
+    transform: scale(0.55);
+  }
+  to {
+    opacity: 0;
+    transform: scale(3.6);
+  }
+}
+@keyframes tap-ring {
+  from {
+    opacity: 0.9;
+    transform: translate(-50%, -50%) scale(0.15);
+  }
+  to {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+@keyframes mic-live {
+  from {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-ink) 45%, transparent);
+  }
+  to {
+    box-shadow: 0 0 0 10px transparent;
+  }
 }

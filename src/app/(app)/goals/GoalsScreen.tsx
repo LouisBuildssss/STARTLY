@@ -28,9 +28,9 @@ export function GoalsScreen({ aiEnabled }: { aiEnabled: boolean }) {
   usePageData(load);
 
   return (
-    <div className="space-y-4">
-      <header className="mb-6 space-y-2">
-        <Display className="text-[52px]">{t.goals.title}</Display>
+    <div className="page space-y-10">
+      <header className="space-y-3">
+        <Display>{t.goals.title}</Display>
         <p className="text-[14px] leading-relaxed text-ink-soft">{t.goals.intro}</p>
       </header>
       <ErrorText>{error}</ErrorText>

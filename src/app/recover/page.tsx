@@ -65,7 +65,7 @@ export default function RecoverPage() {
   return (
     <PublicPage>
       <PageHeader title={t.auth.recoverTitle} back="/login" />
-      <form onSubmit={submit} className="flex flex-1 flex-col gap-5">
+      <form onSubmit={submit} className="flex flex-1 flex-col gap-5 pt-3">
         <p className="text-[15px] leading-relaxed text-ink-soft">{t.auth.recoverText}</p>
         <Field
           label={t.auth.username}
@@ -85,7 +85,7 @@ export default function RecoverPage() {
           autoCapitalize="characters"
           autoCorrect="off"
           spellCheck={false}
-          className="font-mono"
+          className="[&_input]:font-mono"
           required
         />
         <Field

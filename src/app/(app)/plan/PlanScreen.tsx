@@ -6,6 +6,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "@/components/AppShell";
+import { AnimatePresence, InkBlock, m } from "@/components/motion";
 import { AutoTextarea, Button, ErrorText, Icon, Notice, PageHeader, icons, inputBase, taskInputBase } from "@/components/ui";
 import { addTasks, fetchCurrentGoals } from "@/lib/data";
 import { splitSpokenTasks } from "@/lib/spokenTask";
@@ -160,82 +161,94 @@ export function PlanScreen({ aiEnabled }: { aiEnabled: boolean }) {
   }
 
   return (
-    <div className="space-y-7">
+    <div className="page space-y-8">
       <PageHeader title={t.plan.title} back="/today" />
 
-      <div className="grid grid-cols-2 rounded-full border border-line bg-card p-1" role="tablist">
-        {[false, true].map((tomorrow) => (
-          <button
-            key={String(tomorrow)}
-            role="tab"
-            aria-selected={forTomorrow === tomorrow}
-            onClick={() => setForTomorrow(tomorrow)}
-            className={`h-10 rounded-full text-[14px] font-medium transition-colors ${
-              forTomorrow === tomorrow ? "bg-primary text-on-primary" : "text-ink-soft hover:text-ink"
-            }`}
-          >
-            {tomorrow ? t.plan.forTomorrow : t.plan.forToday}
-          </button>
-        ))}
+      <div className="relative isolate border border-ink bg-canvas">
+        <InkBlock index={forTomorrow ? 1 : 0} count={2} />
+        <div className="invert-layer grid grid-cols-2" role="tablist">
+          {[false, true].map((tomorrow) => (
+            <button
+              key={String(tomorrow)}
+              role="tab"
+              aria-selected={forTomorrow === tomorrow}
+              onClick={() => setForTomorrow(tomorrow)}
+              className="press h-12 text-[15px] font-medium focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-current"
+            >
+              {tomorrow ? t.plan.forTomorrow : t.plan.forToday}
+            </button>
+          ))}
+        </div>
       </div>
 
-      <section className="space-y-3">
+      <section className="space-y-4">
         <div className="space-y-1.5">
-          <h2 className="font-display text-[26px] leading-tight">{t.plan.prompt}</h2>
+          <h2 className="font-display text-[30px] leading-none">{t.plan.prompt}</h2>
           <p className="text-[14px] leading-relaxed text-ink-soft">{t.plan.manualHint}</p>
         </div>
-        <ul className="space-y-2">
-          {drafts.map((d) => (
-            <li key={d.key} className="rounded-3xl border border-line bg-card p-3">
-              <div className="flex items-start gap-2">
-                <AutoTextarea
-                  aria-label={t.plan.rowTitle}
-                  value={d.title}
-                  onValue={(v) => updateDraft(d.key, { title: v })}
-                  onEnter={() => (document.activeElement as HTMLElement | null)?.blur()}
-                  enterKeyHint="done"
-                  placeholder={t.plan.rowTitle}
-                  maxLength={200}
-                  className={`${taskInputBase} min-w-0 flex-1 bg-canvas px-4`}
-                />
-                <input
-                  aria-label={t.today.timeLabel}
-                  type="time"
-                  value={d.time}
-                  onChange={(e) => updateDraft(d.key, { time: e.target.value })}
-                  className={`${inputBase} h-11 w-[108px] shrink-0 bg-canvas px-3 tabular-nums`}
-                />
-                <button
-                  aria-label={t.common.delete}
-                  onClick={() => setDrafts((list) => (list.length > 1 ? list.filter((x) => x.key !== d.key) : list))}
-                  className="flex h-11 w-9 items-center justify-center rounded-full text-ink-faint transition-colors hover:bg-subtle hover:text-ink"
-                >
-                  <Icon d="M6 6l12 12M18 6L6 18" className="h-4 w-4" />
-                </button>
-              </div>
-              {weekGoals.length > 0 && (
-                <select
-                  aria-label={t.today.goalLabel}
-                  value={d.goal_id ?? ""}
-                  onChange={(e) => updateDraft(d.key, { goal_id: e.target.value || null })}
-                  className="mt-2 h-10 w-full rounded-2xl border border-line-soft bg-transparent px-3 text-[13px] text-ink-soft outline-none focus:border-ink"
-                >
-                  <option value="">{t.today.noGoal}</option>
-                  {weekGoals.map((g) => (
-                    <option key={g.id} value={g.id}>
-                      {g.title}
-                    </option>
-                  ))}
-                </select>
-              )}
-              {!forTomorrow && d.title.trim() && d.time < nowTime && (
-                <p className="mt-2 px-1 text-[12px] text-warn-ink">{t.plan.pastTime}</p>
-              )}
-            </li>
-          ))}
+        <ul>
+          <AnimatePresence initial={false}>
+            {drafts.map((d) => (
+              <m.li
+                key={d.key}
+                initial={{ height: 0, opacity: 0 }}
+                animate={{ height: "auto", opacity: 1 }}
+                exit={{ height: 0, opacity: 0 }}
+                transition={{ type: "spring", stiffness: 380, damping: 38 }}
+                className="overflow-hidden"
+              >
+                <div className="pb-4">
+                  <div className="flex items-start gap-3">
+                    <AutoTextarea
+                      aria-label={t.plan.rowTitle}
+                      value={d.title}
+                      onValue={(v) => updateDraft(d.key, { title: v })}
+                      onEnter={() => (document.activeElement as HTMLElement | null)?.blur()}
+                      enterKeyHint="done"
+                      placeholder={t.plan.rowTitle}
+                      maxLength={200}
+                      className={`${taskInputBase} min-w-0 flex-1`}
+                    />
+                    <input
+                      aria-label={t.today.timeLabel}
+                      type="time"
+                      value={d.time}
+                      onChange={(e) => updateDraft(d.key, { time: e.target.value })}
+                      className={`${inputBase} h-11 w-[92px] shrink-0 tabular-nums`}
+                    />
+                    <button
+                      aria-label={t.common.delete}
+                      onClick={() => setDrafts((list) => (list.length > 1 ? list.filter((x) => x.key !== d.key) : list))}
+                      className="press -mr-2 flex h-11 w-9 items-center justify-center text-ink"
+                    >
+                      <Icon d="M6 6l12 12M18 6L6 18" className="h-4 w-4" />
+                    </button>
+                  </div>
+                  {weekGoals.length > 0 && (
+                    <select
+                      aria-label={t.today.goalLabel}
+                      value={d.goal_id ?? ""}
+                      onChange={(e) => updateDraft(d.key, { goal_id: e.target.value || null })}
+                      className="mt-1 h-10 w-full truncate bg-transparent pr-5 text-[16px] text-ink-soft outline-none"
+                    >
+                      <option value="">{t.today.noGoal}</option>
+                      {weekGoals.map((g) => (
+                        <option key={g.id} value={g.id}>
+                          {g.title}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                  {!forTomorrow && d.title.trim() && d.time < nowTime && (
+                    <p className="mt-2 text-[13px] text-ink-soft">{t.plan.pastTime}</p>
+                  )}
+                </div>
+              </m.li>
+            ))}
+          </AnimatePresence>
         </ul>
         {taskSpeech.listening && (
-          <p className="rounded-3xl bg-tint px-4 py-3 text-[14px] leading-relaxed text-ink" aria-live="polite">
+          <p className="border-l-[3px] border-ink py-0.5 pl-4 text-[14px] leading-relaxed text-ink" aria-live="polite">
             {live || t.voice.planHint}
           </p>
         )}
@@ -253,12 +266,12 @@ export function PlanScreen({ aiEnabled }: { aiEnabled: boolean }) {
             {t.plan.addRow}
           </Button>
         </div>
-        {voiceHint && <p className="px-1 text-[12px] leading-relaxed text-ink-soft">{voiceHint}</p>}
+        {voiceHint && <p className="text-[13px] leading-relaxed text-ink-soft">{voiceHint}</p>}
         {voiceNote && <Notice>{voiceNote}</Notice>}
       </section>
 
       {aiEnabled && (
-        <section className="space-y-3 border-t border-line pt-6">
+        <section className="rule space-y-4 pt-6">
           <label htmlFor="plan-text" className="block text-[15px] font-medium text-ink">
             {t.plan.aiHeading}
           </label>
@@ -269,7 +282,7 @@ export function PlanScreen({ aiEnabled }: { aiEnabled: boolean }) {
             placeholder={t.plan.placeholder}
             rows={3}
             maxLength={2000}
-            className="w-full resize-none rounded-3xl border border-line bg-card p-4 text-[15px] leading-relaxed text-ink outline-none placeholder:text-ink-faint focus:border-ink"
+            className={`${inputBase} w-full resize-none py-2 leading-relaxed`}
           />
           <div className="flex gap-2">
             <Button

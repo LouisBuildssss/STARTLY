@@ -10,7 +10,7 @@ import { Button, ErrorText, Sheet, Toast, inputBase } from "@/components/ui";
 import { createClient } from "@/lib/supabase/client";
 import { t } from "@/messages/en";
 
-const label = "mb-2 block text-[11px] font-medium uppercase tracking-[0.14em] text-accent-ink";
+const label = "mb-1 block text-[13px] text-ink-soft";
 
 function Star({ filled }: { filled: boolean }) {
   return (
@@ -19,7 +19,7 @@ function Star({ filled }: { filled: boolean }) {
         d="M12 3.2l2.6 5.5 6 .8-4.4 4.2 1.1 6-5.3-2.9-5.3 2.9 1.1-6L3.4 9.5l6-.8z"
         strokeWidth="1.5"
         strokeLinejoin="round"
-        className={`transition-colors ${filled ? "fill-accent stroke-accent" : "fill-none stroke-ink-faint"}`}
+        className={`stroke-ink transition-[fill] duration-300 ${filled ? "fill-ink" : "fill-transparent"}`}
       />
     </svg>
   );
@@ -68,7 +68,7 @@ export function FeedbackSheet({ onClose, onSent }: { onClose: () => void; onSent
                 aria-checked={rating === n}
                 aria-label={f.star(n)}
                 onClick={() => setRating(n)}
-                className="flex h-12 w-12 items-center justify-center rounded-full transition-colors hover:bg-subtle"
+                className="press flex h-12 w-12 items-center justify-center"
               >
                 <Star filled={rating !== null && n <= rating} />
               </button>
@@ -84,10 +84,10 @@ export function FeedbackSheet({ onClose, onSent }: { onClose: () => void; onSent
             maxLength={1000}
             rows={4}
             placeholder={f.messagePlaceholder}
-            className={`${inputBase} block w-full resize-none bg-card px-4 py-3 leading-relaxed`}
+            className={`${inputBase} block w-full resize-none py-2 leading-relaxed`}
           />
         </label>
-        <p className="text-[12px] text-ink-faint">{f.anonymous}</p>
+        <p className="text-[13px] text-ink-faint">{f.anonymous}</p>
 
         <ErrorText>{error}</ErrorText>
         <div className="space-y-1">

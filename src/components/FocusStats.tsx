@@ -1,7 +1,8 @@
-// Karte auf "Progress": wie lange man fokussiert war (Timer und Zähler) –
+// Bereich auf "Progress": wie lange man fokussiert war (Timer und Zähler) –
 // heute groß, die letzten 7 Tage als Balken, darunter die heutigen Aufgaben.
 
-import { Card } from "@/components/ui";
+import { CountUp } from "@/components/motion";
+import { Bars, Section } from "@/components/ui";
 import { formatDuration, weekdayShort } from "@/lib/time";
 import type { FocusEntry } from "@/lib/types";
 import { t } from "@/messages/en";
@@ -29,49 +30,46 @@ export function FocusStats({ entries, days }: { entries: FocusEntry[]; days: str
   }
 
   return (
-    <Card>
-      <h2 className="font-display text-[26px] leading-none">{r.focusTitle}</h2>
+    <Section title={r.focusTitle}>
       {entries.length === 0 ? (
-        <p className="mt-3 text-[14px] leading-relaxed text-ink-soft">{r.focusEmpty}</p>
+        <p className="text-[14px] leading-relaxed text-ink-soft">{r.focusEmpty}</p>
       ) : (
         <>
-          <dl className="mt-4 grid grid-cols-2 gap-3">
-            {[
-              [r.focusToday, perDay[perDay.length - 1]?.secs ?? 0],
-              [r.focusWeek, week],
-            ].map(([label, secs]) => (
-              <div key={label}>
-                <dt className="text-[13px] font-medium text-ink-faint">{label}</dt>
-                <dd className="mt-1 font-display text-[30px] leading-none">{formatDuration(Number(secs))}</dd>
-              </div>
-            ))}
+          <dl className="grid grid-cols-2">
+            <div>
+              <dt className="text-[13px] text-ink-soft">{r.focusToday}</dt>
+              <dd className="mt-1 whitespace-nowrap font-display text-[38px] leading-none tabular-nums">
+                <CountUp value={perDay[perDay.length - 1]?.secs ?? 0} format={formatDuration} />
+              </dd>
+            </div>
+            <div className="border-l border-line pl-5">
+              <dt className="text-[13px] text-ink-soft">{r.focusWeek}</dt>
+              <dd className="mt-1 whitespace-nowrap font-display text-[38px] leading-none tabular-nums">
+                <CountUp value={week} format={formatDuration} />
+              </dd>
+            </div>
           </dl>
 
-          <div
-            className="mt-6 flex items-end justify-between gap-2.5"
-            role="img"
-            aria-label={`${r.focusWeek}: ${perDay.map((d) => `${weekdayShort(d.key)} ${formatDuration(d.secs)}`).join(", ")}`}
-          >
-            {perDay.map((d) => (
-              <div key={d.key} className="flex flex-1 flex-col items-center gap-1.5">
-                <span className="h-4 text-[11px] tabular-nums text-ink-faint">{short(d.secs)}</span>
-                <div className="relative h-20 w-full overflow-hidden rounded-full bg-subtle">
-                  {d.secs > 0 && (
-                    <div className="absolute bottom-0 w-full rounded-full bg-accent" style={{ height: `${Math.max(12, (d.secs / max) * 100)}%` }} />
-                  )}
-                </div>
-                <span className={`text-[11px] ${d.key === today ? "font-medium text-ink" : "text-ink-faint"}`}>{weekdayShort(d.key)}</span>
-              </div>
-            ))}
+          <div className="mt-6">
+            <Bars
+              label={`${r.focusWeek}: ${perDay.map((d) => `${weekdayShort(d.key)} ${formatDuration(d.secs)}`).join(", ")}`}
+              bars={perDay.map((d) => ({
+                key: d.key,
+                top: short(d.secs),
+                bottom: weekdayShort(d.key),
+                today: d.key === today,
+                fill: d.secs > 0 ? Math.max(0.04, d.secs / max) : 0,
+              }))}
+            />
           </div>
 
           {byTask.size > 0 && (
-            <ul className="mt-5 divide-y divide-line-soft border-t border-line-soft">
+            <ul className="mt-5 divide-y divide-line-soft">
               {[...byTask.values()].map((e) => (
                 <li key={e.taskId} className="flex items-baseline justify-between gap-4 py-2.5 last:pb-0">
-                  <span className="min-w-0 font-display text-[18px] leading-6 [overflow-wrap:anywhere]">{e.title}</span>
+                  <span className="min-w-0 font-display text-[21px] leading-[26px] [overflow-wrap:anywhere]">{e.title}</span>
                   <span className="shrink-0 text-[13px] tabular-nums text-ink-soft">
-                    {e.type === "count" ? `${e.count}× · ` : ""}
+                    {e.type === "count" ? `${e.count}×, ` : ""}
                     {formatDuration(e.secs)}
                   </span>
                 </li>
@@ -80,6 +78,6 @@ export function FocusStats({ entries, days }: { entries: FocusEntry[]; days: str
           )}
         </>
       )}
-    </Card>
+    </Section>
   );
 }

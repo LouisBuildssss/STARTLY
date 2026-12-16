@@ -8,7 +8,8 @@ import { useSession } from "@/components/AppShell";
 import { FeedbackSheet } from "@/components/FeedbackSheet";
 import { InstallGuide } from "@/components/InstallGuide";
 import { RecoveryCodes } from "@/components/RecoveryCodes";
-import { Button, Card, Display, ErrorText, Field, Notice, SectionTitle, SelectField, Sheet, Switch, Toast } from "@/components/ui";
+import { Unfold } from "@/components/motion";
+import { Button, Display, ErrorText, Field, Icon, Notice, Section, SelectField, Sheet, Switch, Toast } from "@/components/ui";
 import { startAlarmSound, unlockAlarmSound } from "@/lib/alarmSound";
 import { MIN_PASSWORD_LENGTH } from "@/lib/auth/username";
 import { enablePush, getPushState, type PushState } from "@/lib/push/client";
@@ -176,13 +177,12 @@ export default function SettingsPage() {
   }
 
   return (
-    <div className="space-y-6">
-      <Display className="text-[52px]">{t.settings.title}</Display>
+    <div className="page space-y-10">
+      <Display>{t.settings.title}</Display>
       <ErrorText>{error}</ErrorText>
 
-      <div id="name">
-        <SectionTitle>{t.settings.you}</SectionTitle>
-        <Card>
+      <Section title={t.settings.you}>
+        <div id="name" className="scroll-mt-24">
           <Field
             label={t.settings.name}
             placeholder={t.settings.namePlaceholder}
@@ -192,18 +192,19 @@ export default function SettingsPage() {
             autoComplete="given-name"
             onBlur={(e) => saveName(e.target.value)}
           />
-        </Card>
-      </div>
+        </div>
+      </Section>
 
-      <div>
-        <SectionTitle>{t.settings.reminders}</SectionTitle>
-        <Card className="space-y-4">
-          <div className="grid grid-cols-2 gap-3">
+      <Section title={t.settings.reminders}>
+        <div className="space-y-6">
+          <div className="grid grid-cols-2 gap-5">
             <Field
               label={t.settings.planningTime}
               type="time"
               defaultValue={profile.planning_time.slice(0, 5)}
-              onBlur={(e) => e.target.value && e.target.value !== profile.planning_time.slice(0, 5) && save({ planning_time: e.target.value })}
+              onBlur={(e) =>
+                e.target.value && e.target.value !== profile.planning_time.slice(0, 5) && save({ planning_time: e.target.value })
+              }
             />
             <Field
               label={t.settings.reviewTime}
@@ -213,7 +214,7 @@ export default function SettingsPage() {
             />
           </div>
           {/* Was die beiden Uhrzeiten bedeuten (Louis wusste es nicht – andere dann auch nicht) */}
-          <div className="-mt-1 space-y-1 text-[13px] leading-relaxed text-ink-faint">
+          <div className="-mt-2 space-y-1 text-[13px] leading-relaxed text-ink-faint">
             <p>
               <span className="font-medium text-ink-soft">{t.settings.planningTime}:</span> {t.settings.planningHint}
             </p>
@@ -227,23 +228,26 @@ export default function SettingsPage() {
             options={zones.map((z) => ({ value: z, label: z.replace(/_/g, " ") }))}
             onChange={(v) => save({ timezone: v })}
           />
-          <div className="flex items-start justify-between gap-4 border-t border-line-soft pt-4">
+          <div className="flex items-start justify-between gap-5">
             <div className="min-w-0">
-              <p className="text-[15px] font-medium">{t.settings.alarm}</p>
-              <p className="mt-0.5 text-[13px] leading-relaxed text-ink-faint">{t.settings.alarmSwitchHint}</p>
+              <p className="font-display text-[21px] leading-tight">{t.settings.alarm}</p>
+              <p className="mt-1 text-[13px] leading-relaxed text-ink-faint">{t.settings.alarmSwitchHint}</p>
             </div>
             <Switch checked={alarmEnabled} onChange={saveAlarm} label={t.settings.alarm} disabled={alarmBusy} />
           </div>
-          {alarmEnabled && (
+          <Unfold open={alarmEnabled}>
             <Button variant="secondary" size="sm" onClick={toggleSoundPreview}>
               {previewing ? t.settings.stopAlarm : t.settings.hearAlarm}
             </Button>
-          )}
-          <div className="grid grid-cols-2 gap-3">
+          </Unfold>
+          <div className="grid grid-cols-2 gap-5">
             <SelectField
               label={alarmEnabled ? t.settings.nagInterval : t.settings.nagIntervalGentle}
               value={String(profile.nag_interval_minutes)}
-              options={withCurrent(INTERVALS, profile.nag_interval_minutes).map((n) => ({ value: String(n), label: t.settings.minutes(n) }))}
+              options={withCurrent(INTERVALS, profile.nag_interval_minutes).map((n) => ({
+                value: String(n),
+                label: t.settings.minutes(n),
+              }))}
               onChange={(v) => save({ nag_interval_minutes: Number(v) })}
             />
             <SelectField
@@ -257,15 +261,14 @@ export default function SettingsPage() {
             {alarmEnabled ? t.settings.alarmHint(profile.nag_interval_minutes) : t.settings.gentleHint(profile.nag_interval_minutes)}
           </p>
           {alarmEnabled && <p className="text-[13px] leading-relaxed text-ink-faint">{t.settings.closedNote}</p>}
-        </Card>
-      </div>
+        </div>
+      </Section>
 
-      <div>
-        <SectionTitle>{t.settings.notifications}</SectionTitle>
-        <Card className="space-y-3">
+      <Section title={t.settings.notifications}>
+        <div className="space-y-3">
           {push === "on" && (
             <p className="flex items-center gap-2.5 text-[15px]">
-              <span className="h-2 w-2 rounded-full bg-accent" aria-hidden="true" />
+              <Icon d="M4.5 12.5l5 5L20 7" className="h-5 w-5" />
               {t.notify.on}
             </p>
           )}
@@ -288,12 +291,11 @@ export default function SettingsPage() {
           <Button variant="ghost" className="w-full" onClick={() => setSheet("install")}>
             {t.settings.installApp}
           </Button>
-        </Card>
-      </div>
+        </div>
+      </Section>
 
-      <div>
-        <SectionTitle>{t.settings.account}</SectionTitle>
-        <Card className="space-y-2">
+      <Section title={t.settings.account}>
+        <div className="space-y-2">
           <p className="pb-2 text-[14px] text-ink-soft">{t.settings.signedInAs(profile.username)}</p>
           <Button variant="secondary" className="w-full" onClick={() => setSheet("password")}>
             {t.settings.changePassword}
@@ -307,33 +309,31 @@ export default function SettingsPage() {
           <Button variant="secondary" className="w-full" onClick={logout}>
             {t.settings.logout}
           </Button>
-          <Button variant="ghost" className="w-full text-danger hover:text-danger" onClick={() => setSheet("delete")}>
+          <Button variant="ghost" className="w-full" onClick={() => setSheet("delete")}>
             {t.settings.deleteAccount}
           </Button>
-        </Card>
-      </div>
+        </div>
+      </Section>
 
-      <div>
-        <SectionTitle>{t.settings.feedback}</SectionTitle>
-        <Card className="space-y-3">
+      <Section title={t.settings.feedback}>
+        <div className="space-y-3">
           <p className="text-[14px] text-ink-soft">{t.feedback.settingsHint}</p>
           <Button variant="secondary" className="w-full" onClick={() => setSheet("feedback")}>
             {t.feedback.settingsButton}
           </Button>
-        </Card>
-      </div>
+        </div>
+      </Section>
 
-      <div>
-        <SectionTitle>{t.settings.legal}</SectionTitle>
-        <Card className="flex gap-6 text-[14px]">
+      <Section title={t.settings.legal}>
+        <div className="flex gap-6 text-[14px]">
           <Link href="/privacy" className="text-ink underline decoration-line underline-offset-4 hover:decoration-ink">
             {t.settings.privacy}
           </Link>
           <Link href="/imprint" className="text-ink underline decoration-line underline-offset-4 hover:decoration-ink">
             {t.settings.imprint}
           </Link>
-        </Card>
-      </div>
+        </div>
+      </Section>
 
       <Sheet open={sheet === "install"} onClose={() => setSheet(null)} title={t.settings.installApp}>
         <InstallGuide />
@@ -438,7 +438,9 @@ function DeleteSheet({ username, onClose }: { username: string; onClose: () => v
       setError(t.common.error);
       return;
     }
-    await createClient().auth.signOut().catch(() => {});
+    await createClient()
+      .auth.signOut()
+      .catch(() => {});
     router.replace("/welcome");
   }
 
@@ -454,7 +456,7 @@ function DeleteSheet({ username, onClose }: { username: string; onClose: () => v
           autoCorrect="off"
         />
         <ErrorText>{error}</ErrorText>
-        <Button variant="danger" className="w-full" disabled={busy || confirm.trim().toLowerCase() !== username} onClick={remove}>
+        <Button className="w-full" disabled={busy || confirm.trim().toLowerCase() !== username} onClick={remove}>
           {t.settings.deleteButton}
         </Button>
       </div>

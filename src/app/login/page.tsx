@@ -60,7 +60,7 @@ export default function LoginPage() {
           required
         />
         <ErrorText>{error}</ErrorText>
-        <ButtonLink href="/recover" variant="ghost" size="sm" className="self-start">
+        <ButtonLink href="/recover" variant="ghost" size="sm" className="-ml-4 self-start">
           {t.auth.forgot}
         </ButtonLink>
         <div className="mt-auto space-y-3 pt-4">

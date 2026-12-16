@@ -6,7 +6,8 @@ import { useCallback, useState } from "react";
 import { useSession } from "@/components/AppShell";
 import { FocusStats } from "@/components/FocusStats";
 import { MonthCalendar } from "@/components/MonthCalendar";
-import { Button, ButtonLink, Card, Display, ErrorText, Icon, Spinner } from "@/components/ui";
+import { CountUp } from "@/components/motion";
+import { Bars, Button, ButtonLink, Display, ErrorText, Section, Spinner, Strike } from "@/components/ui";
 import { computeStreak, dayCounts, fetchDayStats, fetchTasksForDay, moveTaskToNextDay, updateTask, type DayStat } from "@/lib/data";
 import { fetchFocusSince } from "@/lib/docs";
 import { setBadge } from "@/lib/platform";
@@ -60,51 +61,52 @@ export default function ReviewPage() {
   const isSunday = nowIn(tz).getDay() === 0;
 
   return (
-    <div className="space-y-4">
-      <Display className="mb-6 text-[52px]">{t.review.title}</Display>
+    <div className="page space-y-10">
+      <Display>{t.review.title}</Display>
       <ErrorText>{error}</ErrorText>
 
       {tasks === null ? (
         <Spinner />
       ) : (
         <>
-          <div className="grid grid-cols-2 gap-3">
-            <Card>
-              <p className="text-[13px] font-medium text-ink-faint">{t.review.streakTitle}</p>
-              <p className="mt-2 flex items-baseline gap-2 font-display text-[44px] leading-none">
-                {streak}
-                <span className="font-sans text-[14px] text-ink-soft">{t.review.streakUnit(streak)}</span>
-              </p>
-            </Card>
-            <Card>
-              <p className="text-[13px] font-medium text-ink-faint">{t.review.done}</p>
-              <p className="mt-2 font-display text-[44px] leading-none">
-                {done.length}
-                <span className="text-[24px] text-ink-faint">/{tasks.length}</span>
-              </p>
-            </Card>
-          </div>
-          <p className="px-1 text-[12px] leading-relaxed text-ink-faint">{t.review.streakHint}</p>
+          <Section>
+            <dl className="grid grid-cols-2">
+              <div>
+                <dt className="text-[13px] text-ink-soft">{t.review.streakTitle}</dt>
+                <dd className="mt-1 flex items-baseline gap-2 font-display text-[88px] leading-[0.95] tabular-nums">
+                  <CountUp value={streak} />
+                  <span className="text-[24px]">{t.review.streakUnit(streak)}</span>
+                </dd>
+              </div>
+              <div className="border-l border-line pl-5">
+                <dt className="text-[13px] text-ink-soft">{t.review.done}</dt>
+                <dd className="mt-1 font-display text-[88px] leading-[0.95] tabular-nums">
+                  <CountUp value={done.length} />
+                  <span className="text-[40px] text-ink-faint">/{tasks.length}</span>
+                </dd>
+              </div>
+            </dl>
+            <p className="mt-4 text-[13px] leading-relaxed text-ink-faint">{t.review.streakHint}</p>
+          </Section>
 
           <FocusStats entries={focus} days={stats.map((s) => s.key)} />
 
           <MonthCalendar tz={tz} refreshKey={stats} />
 
           {tasks.length === 0 ? (
-            <Card>
+            <Section>
               <p className="text-ink-soft">{t.review.nothing}</p>
-            </Card>
+            </Section>
           ) : (
             <>
               {open.length > 0 && (
-                <Card>
-                  <h2 className="mb-4 font-display text-[26px] leading-none">{t.review.notDone}</h2>
+                <Section title={t.review.notDone}>
                   <ul className="divide-y divide-line-soft">
                     {open.map((task) => (
                       <li key={task.id} className="space-y-3 py-4 first:pt-0 last:pb-0">
-                        <p className="font-display text-[18px] leading-6">
-                          <span className="mr-3 tabular-nums text-ink-faint">{formatTime(task.scheduled_at, tz)}</span>
-                          {task.title}
+                        <p className="flex gap-4 font-display text-[21px] leading-[26px]">
+                          <span className="tabular-nums text-ink-faint">{formatTime(task.scheduled_at, tz)}</span>
+                          <span className="min-w-0 [overflow-wrap:anywhere]">{task.title}</span>
                         </p>
                         <div className="flex gap-2">
                           <Button size="sm" variant="secondary" className="flex-1" onClick={() => act(task, "move")}>
@@ -117,44 +119,37 @@ export default function ReviewPage() {
                       </li>
                     ))}
                   </ul>
-                </Card>
+                </Section>
               )}
               {done.length > 0 && (
-                <Card>
-                  <h2 className="mb-4 font-display text-[26px] leading-none">{t.review.done}</h2>
+                <Section title={t.review.done}>
                   <ul className="space-y-2">
                     {done.map((task) => (
-                      <li key={task.id} className="flex items-center gap-3 font-display text-[18px] text-ink-soft">
-                        <span className="flex h-5 w-5 items-center justify-center rounded-full bg-primary text-on-primary">
-                          <Icon d="M5 12.5l4.5 4.5L19 7.5" className="h-3 w-3" />
-                        </span>
-                        {task.title}
+                      <li key={task.id} className="font-display text-[21px] leading-[26px] [overflow-wrap:anywhere]">
+                        <Strike on>{task.title}</Strike>
                       </li>
                     ))}
                   </ul>
-                </Card>
+                </Section>
               )}
             </>
           )}
 
-          <Card>
-            <h2 className="mb-5 font-display text-[26px] leading-none">{t.review.last7}</h2>
-            <div className="flex h-36 items-end justify-between gap-2.5" role="img" aria-label={t.review.last7}>
-              {stats.map((s) => (
-                <div key={s.key} className="flex flex-1 flex-col items-center gap-1.5">
-                  <span className="text-[11px] tabular-nums text-ink-faint">{s.planned > 0 ? `${s.done}/${s.planned}` : ""}</span>
-                  <div className="relative flex h-24 w-full items-end overflow-hidden rounded-full bg-subtle">
-                    <div className="absolute bottom-0 w-full rounded-full bg-line" style={{ height: `${(s.planned / max) * 100}%` }} />
-                    <div
-                      className={`absolute bottom-0 w-full rounded-full ${dayCounts(s) ? "bg-primary" : "bg-ink-faint"}`}
-                      style={{ height: `${(s.done / max) * 100}%` }}
-                    />
-                  </div>
-                  <span className="text-[11px] text-ink-faint">{weekdayShort(s.key)}</span>
-                </div>
-              ))}
-            </div>
-          </Card>
+          <Section title={t.review.last7}>
+            {/* Rahmen = geplant, schwarz = geschafft, schraffiert = weniger als die Hälfte */}
+            <Bars
+              label={t.review.last7}
+              bars={stats.map((s, i) => ({
+                key: s.key,
+                top: s.planned > 0 ? `${s.done}/${s.planned}` : "",
+                bottom: weekdayShort(s.key),
+                today: i === stats.length - 1,
+                outline: s.planned / max,
+                fill: s.done / max,
+                hatched: !dayCounts(s),
+              }))}
+            />
+          </Section>
 
           {isSunday && (
             <ButtonLink href="/week" size="lg" className="w-full">

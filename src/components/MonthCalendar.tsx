@@ -1,11 +1,11 @@
 "use client";
 // Kalender-Übersicht: ein ganzer Monat auf einen Blick. Jeder Tag zeigt, wie er lief:
-// ausgefüllt = alles erledigt, Ring = mindestens die Hälfte, grau = weniger.
-// Kommende Tage mit Aufgaben haben einen Punkt, heute einen goldenen Ring.
+// schwarz = alles erledigt, Rahmen = mindestens die Hälfte, grau = weniger.
+// Kommende Tage mit Aufgaben haben einen Punkt, heute ist unterstrichen.
 // Tag antippen → Aufgaben dieses Tages.
 
-import { useEffect, useState } from "react";
-import { Button, Card, Icon, Sheet, Spinner } from "@/components/ui";
+import { useEffect, useState, type CSSProperties } from "react";
+import { Button, Icon, Section, Sheet, Spinner } from "@/components/ui";
 import { dayCounts, fetchDayStats, fetchTasksForDay, type DayStat } from "@/lib/data";
 import { formatDayLong, formatTime, shiftDateKey, todayKey, weekdayShort } from "@/lib/time";
 import type { Task } from "@/lib/types";
@@ -58,7 +58,9 @@ export function MonthCalendar({ tz, refreshKey }: { tz: string; refreshKey?: unk
     };
   }, [month, tz, refreshKey]);
 
+  const [dir, setDir] = useState(1); // Richtung, aus der der neue Monat hereinrückt
   function go(delta: number) {
+    setDir(delta);
     setStats(null);
     setMonth((m) => shiftMonth(m, delta));
   }
@@ -86,10 +88,10 @@ export function MonthCalendar({ tz, refreshKey }: { tz: string; refreshKey?: unk
   }
 
   return (
-    <Card>
-      <div className="mb-1 flex items-center justify-between gap-2">
-        <h2 className="font-display text-[26px] leading-none">{monthLabel(month)}</h2>
-        <div className="flex gap-1">
+    <Section
+      title={monthLabel(month)}
+      right={
+        <div className="-mr-3 flex">
           <Button variant="ghost" size="icon" aria-label={t.calendar.prev} onClick={() => go(-1)}>
             <Icon d="M15 5l-7 7 7 7" className="h-4 w-4" />
           </Button>
@@ -97,15 +99,20 @@ export function MonthCalendar({ tz, refreshKey }: { tz: string; refreshKey?: unk
             <Icon d="M9 5l7 7-7 7" className="h-4 w-4" />
           </Button>
         </div>
-      </div>
-      <p className="mb-4 text-[13px] text-ink-soft">{stats ? t.calendar.summary(good, planned) : " "}</p>
+      }
+    >
+      <p className="-mt-1 mb-4 text-[13px] text-ink-soft">{stats ? t.calendar.summary(good, planned) : " "}</p>
 
       {failed ? (
         <p className="py-6 text-center text-[14px] text-ink-soft">{t.common.offline}</p>
       ) : (
-        <div className={`grid grid-cols-7 gap-y-1 text-center transition-opacity ${stats ? "" : "opacity-40"}`}>
+        <div
+          key={month}
+          className={`slide-x grid grid-cols-7 gap-1 text-center transition-opacity ${stats ? "" : "opacity-40"}`}
+          style={{ "--x": `${dir * 32}px` } as CSSProperties}
+        >
           {WEEKDAYS.map((w) => (
-            <span key={w} className="pb-1.5 text-[11px] font-medium text-ink-faint">
+            <span key={w} className="pb-1.5 text-[11px] text-ink-faint">
               {w}
             </span>
           ))}
@@ -120,8 +127,8 @@ export function MonthCalendar({ tz, refreshKey }: { tz: string; refreshKey?: unk
             const isToday = key === today;
             let look = isPast ? "text-ink-faint" : "text-ink";
             if (p > 0 && d === p) look = "bg-primary text-on-primary";
-            else if (s && p > 0 && dayCounts(s)) look = "border-2 border-primary text-ink";
-            else if (p > 0 && isPast) look = "bg-subtle text-ink-soft";
+            else if (s && p > 0 && dayCounts(s)) look = "shadow-[inset_0_0_0_1.5px_var(--color-ink)] text-ink";
+            else if (p > 0 && isPast) look = "bg-line-soft text-ink-soft";
             const upcoming = p > 0 && d < p && !isPast;
             return (
               <button
@@ -129,16 +136,11 @@ export function MonthCalendar({ tz, refreshKey }: { tz: string; refreshKey?: unk
                 type="button"
                 onClick={() => openDay(key)}
                 aria-label={`${formatDayLong(key)}${p ? `, ${t.calendar.dayDone(d, p)}` : ""}`}
-                className="flex flex-col items-center rounded-xl py-0.5"
+                data-ink=""
+                className={`press relative flex aspect-square items-center justify-center text-[14px] tabular-nums ${look.includes("bg-") ? "" : "bg-canvas"} ${look}`}
               >
-                <span
-                  className={`flex h-9 w-9 items-center justify-center rounded-full text-[14px] tabular-nums transition-colors ${look} ${
-                    isToday ? "ring-2 ring-accent ring-offset-2 ring-offset-card" : ""
-                  }`}
-                >
-                  {Number(key.slice(8))}
-                </span>
-                <span className={`mt-1 h-1 w-1 rounded-full ${upcoming ? "bg-ink-faint" : ""}`} aria-hidden="true" />
+                <span className={isToday ? "font-semibold underline decoration-2 underline-offset-4" : ""}>{Number(key.slice(8))}</span>
+                {upcoming && <span className="absolute bottom-1 h-1 w-1 bg-current" aria-hidden="true" />}
               </button>
             );
           })}
@@ -146,21 +148,21 @@ export function MonthCalendar({ tz, refreshKey }: { tz: string; refreshKey?: unk
       )}
 
       {/* Legende */}
-      <ul className="mt-4 flex flex-wrap gap-x-4 gap-y-2 border-t border-line-soft pt-4 text-[12px] text-ink-soft">
+      <ul className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-[12px] text-ink-soft">
         <li className="flex items-center gap-1.5">
-          <span className="h-3 w-3 rounded-full bg-primary" aria-hidden="true" />
+          <span className="h-3 w-3 bg-primary" aria-hidden="true" />
           {t.calendar.legendAll}
         </li>
         <li className="flex items-center gap-1.5">
-          <span className="h-3 w-3 rounded-full border-2 border-primary" aria-hidden="true" />
+          <span className="h-3 w-3 border-[1.5px] border-ink" aria-hidden="true" />
           {t.calendar.legendHalf}
         </li>
         <li className="flex items-center gap-1.5">
-          <span className="h-3 w-3 rounded-full bg-subtle" aria-hidden="true" />
+          <span className="h-3 w-3 bg-line" aria-hidden="true" />
           {t.calendar.legendMissed}
         </li>
         <li className="flex items-center gap-1.5">
-          <span className="h-1 w-1 rounded-full bg-ink-faint" aria-hidden="true" />
+          <span className="h-1 w-1 bg-ink" aria-hidden="true" />
           {t.calendar.legendPlanned}
         </li>
       </ul>
@@ -177,7 +179,7 @@ export function MonthCalendar({ tz, refreshKey }: { tz: string; refreshKey?: unk
                 <TaskStatusIcon status={task.status} />
                 <span className="w-14 shrink-0 text-[13px] tabular-nums text-ink-faint">{formatTime(task.scheduled_at, tz)}</span>
                 <span
-                  className={`min-w-0 flex-1 font-display text-[18px] leading-6 [overflow-wrap:anywhere] ${task.status === "open" ? "" : "text-ink-faint"} ${
+                  className={`min-w-0 flex-1 font-display text-[21px] leading-[26px] [overflow-wrap:anywhere] ${task.status === "open" ? "" : "text-ink-faint"} ${
                     task.status === "dropped" ? "line-through" : ""
                   }`}
                 >
@@ -188,14 +190,14 @@ export function MonthCalendar({ tz, refreshKey }: { tz: string; refreshKey?: unk
           </ul>
         )}
       </Sheet>
-    </Card>
+    </Section>
   );
 }
 
 function TaskStatusIcon({ status }: { status: Task["status"] }) {
   if (status === "done") {
     return (
-      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary text-on-primary">
+      <span className="flex h-5 w-5 shrink-0 items-center justify-center bg-primary text-on-primary">
         <Icon d="M5 12.5l4.5 4.5L19 7.5" className="h-3 w-3" />
         <span className="sr-only">{t.calendar.statusDone}</span>
       </span>
@@ -203,14 +205,14 @@ function TaskStatusIcon({ status }: { status: Task["status"] }) {
   }
   if (status === "dropped") {
     return (
-      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-[1.5px] border-ink-faint text-ink-faint">
+      <span className="flex h-5 w-5 shrink-0 items-center justify-center border-[1.5px] border-ink-faint text-ink-faint">
         <Icon d="M7 12h10" className="h-3 w-3" />
         <span className="sr-only">{t.calendar.statusDropped}</span>
       </span>
     );
   }
   return (
-    <span className="h-5 w-5 shrink-0 rounded-full border-[1.5px] border-ink-faint">
+    <span className="h-5 w-5 shrink-0 border-[1.5px] border-ink">
       <span className="sr-only">{t.calendar.statusOpen}</span>
     </span>
   );

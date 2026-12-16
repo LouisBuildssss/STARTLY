@@ -5,7 +5,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "@/components/AppShell";
-import { Button, Card, ErrorText, Notice, PageHeader, inputClass } from "@/components/ui";
+import { Button, ErrorText, Notice, PageHeader, Section, inputClass } from "@/components/ui";
 import { addGoal, addTasks, fetchCurrentGoals } from "@/lib/data";
 import { periodStart, shiftDateKey, todayKey } from "@/lib/time";
 import { t } from "@/messages/en";
@@ -78,7 +78,7 @@ export default function IdeasPage() {
   }
 
   return (
-    <div className="space-y-7">
+    <div className="page space-y-8">
       <PageHeader title={t.questionnaire.title} back="/goals" />
 
       {!ideas ? (
@@ -97,11 +97,8 @@ export default function IdeasPage() {
                       key={option}
                       type="button"
                       onClick={() => setAnswers((a) => ({ ...a, [q.id]: option }))}
-                      className={`h-10 rounded-full border px-4 text-[14px] transition-colors ${
-                        answers[q.id] === option
-                          ? "border-primary bg-primary text-on-primary"
-                          : "border-line bg-card text-ink hover:border-ink-faint"
-                      }`}
+                      data-ink=""
+                      className={`press h-11 border border-ink px-4 text-[14px] ${answers[q.id] === option ? "bg-primary text-on-primary" : "bg-canvas text-ink"}`}
                     >
                       {option}
                     </button>
@@ -129,31 +126,28 @@ export default function IdeasPage() {
         </>
       ) : (
         <>
-          <Card>
-            <h2 className="mb-2 text-[13px] font-medium text-ink-faint">{t.questionnaire.monthGoal}</h2>
+          <Section title={t.questionnaire.monthGoal}>
             <p className="font-display text-[28px] leading-tight">{ideas.month_goal}</p>
-          </Card>
-          <Card>
-            <h2 className="mb-3 text-[13px] font-medium text-ink-faint">{t.questionnaire.weekGoals}</h2>
+          </Section>
+          <Section title={t.questionnaire.weekGoals}>
             <ul className="divide-y divide-line-soft">
               {ideas.week_goals.map((g) => (
-                <li key={g} className="py-2.5 text-[15px] first:pt-0 last:pb-0">
+                <li key={g} className="py-2.5 font-display text-[21px] leading-[26px] first:pt-0 last:pb-0">
                   {g}
                 </li>
               ))}
             </ul>
-          </Card>
-          <Card>
-            <h2 className="mb-3 text-[13px] font-medium text-ink-faint">{t.questionnaire.dailyTasks}</h2>
+          </Section>
+          <Section title={t.questionnaire.dailyTasks}>
             <ul className="divide-y divide-line-soft">
               {ideas.daily_tasks.map((task) => (
-                <li key={task.title} className="flex gap-4 py-2.5 text-[15px] first:pt-0 last:pb-0">
+                <li key={task.title} className="flex gap-4 py-2.5 font-display text-[21px] leading-[26px] first:pt-0 last:pb-0">
                   <span className="w-12 shrink-0 text-[13px] font-medium tabular-nums">{task.time}</span>
                   {task.title}
                 </li>
               ))}
             </ul>
-          </Card>
+          </Section>
           <ErrorText>{error}</ErrorText>
           <Button size="lg" className="w-full" disabled={state !== "idle"} onClick={useIdeas}>
             {state === "saving" ? t.questionnaire.using : t.questionnaire.use}

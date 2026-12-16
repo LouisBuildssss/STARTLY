@@ -8,13 +8,14 @@
 
 import { memo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { flushSync } from "react-dom";
-import { BOARD_H, BOARD_W, STROKE_WIDTH, TEXT_LINE, TEXT_MARGIN, TEXT_SIZE, strokePath } from "@/lib/boardPdf";
+import { BOARD_H, BOARD_W, MARKER_PAD, STROKE_WIDTH, TEXT_LINE, TEXT_MARGIN, TEXT_SIZE, strokePath } from "@/lib/boardPdf";
 import type { BoardColor, BoardContent, BoardStroke, BoardText } from "@/lib/docs";
 import { t } from "@/messages/en";
 
 export type BoardTool = "text" | "pen" | "eraser";
 
-export const boardColorClass: Record<BoardColor, string> = { ink: "text-ink", gold: "text-accent-ink", red: "text-late" };
+/** Farbe der Stifte; "red" ist der Marker (siehe boardPdf.ts). */
+export const boardColorClass: Record<BoardColor, string> = { ink: "text-ink", gold: "text-ink-faint", red: "text-ink" };
 
 const MAX_TEXT = 800;
 const ERASER_RADIUS = 26;
@@ -25,7 +26,7 @@ const place = (x: number, y: number) => ({ left: `${(x / BOARD_W) * 100}%`, top:
 
 /** Striche neu zu zeichnen kostet Zeit – nur, wenn sich wirklich einer geändert hat. */
 const Strokes = memo(function Strokes({ strokes }: { strokes: BoardStroke[] }) {
-  return strokes.map((s) => <path key={s.id} d={strokePath(s.points)} className={boardColorClass[s.color]} />);
+  return strokes.map((s) => <path key={s.id} d={strokePath(s.points)} strokeWidth={STROKE_WIDTH[s.color]} className={boardColorClass[s.color]} />);
 });
 
 /** Berührt der Radierer (kleiner Kreis) diesen Strich? */
@@ -235,7 +236,7 @@ export function BoardCanvas({
       onPointerUp={up}
       onPointerCancel={up}
       onClick={clickBoard}
-      className={`relative w-full select-none overflow-hidden rounded-3xl border border-line bg-card [-webkit-touch-callout:none] ${tool === "text" ? "cursor-text" : "cursor-crosshair"}`}
+      className={`relative w-full select-none overflow-hidden border border-ink bg-canvas [-webkit-touch-callout:none] ${tool === "text" ? "cursor-text" : "cursor-crosshair"}`}
       style={{ aspectRatio: `${BOARD_W} / ${BOARD_H}`, containerType: "inline-size", touchAction: tool === "text" ? "pan-y" : "none" }}
     >
       <svg
@@ -243,13 +244,12 @@ export function BoardCanvas({
         className="pointer-events-none absolute inset-0 h-full w-full"
         fill="none"
         stroke="currentColor"
-        strokeWidth={STROKE_WIDTH}
         strokeLinecap="round"
         strokeLinejoin="round"
         aria-hidden="true"
       >
         <Strokes strokes={content.strokes} />
-        {live && <path d={strokePath(live)} className={boardColorClass[color]} />}
+        {live && <path d={strokePath(live)} strokeWidth={STROKE_WIDTH[color]} className={boardColorClass[color]} />}
       </svg>
 
       {content.texts.map((item) => {
@@ -270,12 +270,21 @@ export function BoardCanvas({
               else clickText(item);
             }}
             onKeyDown={(e) => e.key === "Enter" && clickText(item)}
-            className={`${textClass} touch-none whitespace-pre-wrap rounded-md ${boardColorClass[item.color]} ${
+            className={`${textClass} touch-none whitespace-pre-wrap ${boardColorClass[item.color]} ${
               tool === "pen" ? "pointer-events-none" : ""
             } ${drag?.id === item.id ? "opacity-70" : ""}`}
             style={{ ...place(at.x, at.y), ...textStyle, maxWidth: `${((BOARD_W - at.x - TEXT_MARGIN) / BOARD_W) * 100}%` }}
           >
-            {item.text}
+            {item.color === "red" ? (
+              <span
+                className="bg-ink box-decoration-clone text-canvas"
+                style={{ boxShadow: `${MARKER_PAD}em 0 0 var(--color-ink), -${MARKER_PAD}em 0 0 var(--color-ink)` }}
+              >
+                {item.text}
+              </span>
+            ) : (
+              item.text
+            )}
           </div>
         );
       })}
@@ -292,13 +301,13 @@ export function BoardCanvas({
           onKeyDown={(e) => e.key === "Escape" && editorRef.current?.blur()}
           onPointerDown={(e) => e.stopPropagation()}
           onClick={(e) => e.stopPropagation()}
-          className={`${textClass} block resize-none select-text overflow-hidden rounded-none border-0 bg-transparent p-0 caret-accent shadow-[0_2px_0_0_var(--color-accent-line)] outline-none ${boardColorClass[editing.color]}`}
+          className={`${textClass} block resize-none select-text overflow-hidden rounded-none border-0 bg-transparent p-0 caret-ink shadow-[0_1px_0_0_var(--color-ink)] outline-none ${boardColorClass[editing.color]}`}
           style={{ ...place(editing.x, editing.y), ...textStyle, width: `${((BOARD_W - editing.x - TEXT_MARGIN) / BOARD_W) * 100}%` }}
         />
       )}
 
       {empty && (
-        <p className="pointer-events-none absolute inset-x-0 top-[38%] px-8 text-center font-display text-[22px] italic text-ink-faint">
+        <p className="pointer-events-none absolute inset-x-0 top-[38%] px-8 text-center font-display text-[26px] italic text-ink-faint">
           {tool === "pen" ? t.board.hintPen : t.board.hint}
         </p>
       )}

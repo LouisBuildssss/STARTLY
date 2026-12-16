@@ -1,5 +1,8 @@
 // Der Laurive-Lorbeerkranz (zwei Zweige + Band) als Zeichen – z. B. im Logo und im Alarm.
 // Farbe kommt von außen (currentColor), damit er auf hell und dunkel passt.
+// Bewegung (globals.css): moving="grow" = wächst Blatt für Blatt, moving="wait" = Ladezeichen.
+
+import type { CSSProperties } from "react";
 
 const CX = 60;
 const CY = 60;
@@ -18,21 +21,18 @@ function leafPath(length: number, width: number) {
   return `M0 0 C${l * 0.28} ${-w} ${l * 0.72} ${-w} ${l} 0 C${l * 0.72} ${w} ${l * 0.28} ${w} 0 0Z`;
 }
 
-function Leaf({ deg, angle, length, width, opacity }: { deg: number; angle: number; length: number; width: number; opacity: number }) {
+/** "order" = an welcher Stelle (von unten gezählt) das Blatt an der Reihe ist. */
+function Leaf({ deg, angle, length, width, opacity, order }: { deg: number; angle: number; length: number; width: number; opacity: number; order: number }) {
   const p = polar(deg, R);
   return (
-    <path
-      d={leafPath(length, width)}
-      transform={`translate(${p.x.toFixed(2)} ${p.y.toFixed(2)}) rotate(${angle.toFixed(1)})`}
-      fill="currentColor"
-      fillOpacity={opacity}
-      stroke="none"
-    />
+    <g transform={`translate(${p.x.toFixed(2)} ${p.y.toFixed(2)}) rotate(${angle.toFixed(1)})`}>
+      <path d={leafPath(length, width)} fill="currentColor" fillOpacity={opacity} stroke="none" className="leaf" style={{ "--i": order } as CSSProperties} />
+    </g>
   );
 }
 
 /** Ein Zweig: Stiel als Bogen plus Blatt-Paare entlang des Bogens. */
-function Branch({ side }: { side: "left" | "right" }) {
+function Branch({ side, strokeScale }: { side: "left" | "right"; strokeScale: number }) {
   // Winkel im Bild: 90° = unten, 180° = links, 270° = oben.
   const dir = side === "left" ? 1 : -1;
   const start = 90 + dir * 18;
@@ -46,36 +46,36 @@ function Branch({ side }: { side: "left" | "right" }) {
 
   return (
     <g>
-      <path d={`M${a.x.toFixed(2)} ${a.y.toFixed(2)} A${R} ${R} 0 0 ${sweep} ${b.x.toFixed(2)} ${b.y.toFixed(2)}`} fill="none" strokeWidth="1.5" />
+      <path d={`M${a.x.toFixed(2)} ${a.y.toFixed(2)} A${R} ${R} 0 0 ${sweep} ${b.x.toFixed(2)} ${b.y.toFixed(2)}`} fill="none" strokeWidth={1.5 * strokeScale} pathLength={1} className="stem" />
       {positions.map((deg, i) => {
         const tangent = deg + dir * 90; // Richtung, in die der Zweig wächst
         return (
           <g key={i}>
-            <Leaf deg={deg} angle={tangent - dir * tilt} length={12.5} width={3.4} opacity={1} />
-            <Leaf deg={deg + dir * 6} angle={tangent + dir * tilt} length={11} width={3.1} opacity={0.55} />
+            <Leaf deg={deg} angle={tangent - dir * tilt} length={12.5} width={3.4} opacity={1} order={i} />
+            <Leaf deg={deg + dir * 6} angle={tangent + dir * tilt} length={11} width={3.1} opacity={0.55} order={i + 0.5} />
           </g>
         );
       })}
-      <Leaf deg={end} angle={end + dir * 90 - dir * 8} length={11} width={3.1} opacity={1} />
+      <Leaf deg={end} angle={end + dir * 90 - dir * 8} length={11} width={3.1} opacity={1} order={LEAF_PAIRS} />
     </g>
   );
 }
 
-export function LaurelWreath({ className = "h-8 w-8", strokeScale = 1 }: { className?: string; strokeScale?: number }) {
+export function LaurelWreath({ className = "h-8 w-8", strokeScale = 1, moving }: { className?: string; strokeScale?: number; moving?: "grow" | "wait" }) {
   return (
     <svg
       viewBox="0 0 120 120"
-      className={className}
+      className={`${className} ${moving === "grow" ? "wreath-grow" : moving === "wait" ? "wreath-wait" : ""}`}
       stroke="currentColor"
       strokeWidth={2.4 * strokeScale}
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
     >
-      <Branch side="left" />
-      <Branch side="right" />
+      <Branch side="left" strokeScale={strokeScale} />
+      <Branch side="right" strokeScale={strokeScale} />
       {/* Band unten, wo die Zweige zusammenkommen */}
-      <g fill="none" strokeWidth="1.6">
+      <g fill="none" strokeWidth={1.6 * strokeScale}>
         <path d="M53 99 L64 108" />
         <path d="M67 99 L56 108" />
       </g>

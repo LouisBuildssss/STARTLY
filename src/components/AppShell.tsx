@@ -152,7 +152,11 @@ export function AppShell({ children }: { children: ReactNode }) {
         setDisplayName,
       }}
     >
-      <main className={`mx-auto w-full max-w-md flex-1 px-5 pt-[calc(1.75rem+env(safe-area-inset-top))] ${showNav ? "pb-28" : "pb-10"}`}>
+      <main
+        className={`mx-auto w-full max-w-md flex-1 px-5 pt-[calc(1.75rem+env(safe-area-inset-top))] ${
+          showNav ? "pb-[calc(7rem+env(safe-area-inset-bottom))]" : "pb-[calc(2.5rem+env(safe-area-inset-bottom))]"
+        }`}
+      >
         {children}
       </main>
       {showNav ? <BottomNav /> : null}

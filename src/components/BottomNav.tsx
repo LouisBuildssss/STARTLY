@@ -1,8 +1,11 @@
 "use client";
-// Die Leiste unten mit den 5 Bereichen der App.
+// Die Leiste unten mit den 5 Bereichen der App. Der aktive Bereich ist umgekehrt: ein schwarzer
+// Block gleitet dorthin, und Symbole und Schrift drehen sich genau an seiner Kante um.
 
+import { useLayoutEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { InkBlock } from "@/components/motion";
 import { t } from "@/messages/en";
 
 const icons = {
@@ -16,7 +19,7 @@ const icons = {
   ),
   board: (
     <>
-      <rect x="3.5" y="4.5" width="17" height="12" rx="2" />
+      <rect x="3.5" y="4.5" width="17" height="12" />
       <path d="M7.5 12.5c1.2-3.5 3-3.5 3.5-1.2s2 2 5.5-1.8M9.5 16.5L8 20M14.5 16.5L16 20" />
     </>
   ),
@@ -38,31 +41,60 @@ const items = [
   { href: "/settings", label: t.nav.settings, icon: icons.settings },
 ];
 
+/** Richtung merken: Die neue Seite rückt von der Seite nach, zu der man geht (globals.css, ".page"). */
+function setPageDirection(dir: "next" | "prev" | null) {
+  if (dir) document.documentElement.dataset.dir = dir;
+  else delete document.documentElement.dataset.dir;
+}
+
 export function BottomNav() {
   const pathname = usePathname();
+  // Verlässt man die Tabs (z. B. zu "Plan my day"), kommt die nächste Seite normal von unten.
+  useLayoutEffect(() => () => setPageDirection(null), []);
+  const active = items.findIndex((item) => item.href === pathname);
+  // Der schwarze Block gleitet sofort beim Antippen los, nicht erst, wenn die neue Seite da ist.
+  const [tapped, setTapped] = useState<number | null>(null);
+  const [lastPath, setLastPath] = useState(pathname);
+  if (lastPath !== pathname) {
+    setLastPath(pathname);
+    setTapped(null);
+  }
+  const shown = tapped ?? active;
+
+  function go(to: number) {
+    setTapped(to);
+    setPageDirection(to > active ? "next" : "prev");
+  }
+
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-canvas/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-md">
-      <ul className="mx-auto flex max-w-md px-2">
-        {items.map((item) => {
-          const active = pathname === item.href;
-          return (
+    <nav className="nav-in fixed inset-x-0 bottom-0 z-40 border-t border-ink bg-canvas">
+      <div className="relative isolate mx-auto max-w-md bg-canvas">
+        <InkBlock index={shown} count={items.length} />
+        <ul className="invert-layer flex pb-[env(safe-area-inset-bottom)]">
+          {items.map((item, i) => (
             <li key={item.href} className="flex-1">
               <Link
                 href={item.href}
-                aria-current={active ? "page" : undefined}
-                className={`flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-medium tracking-wide transition-colors ${
-                  active ? "text-accent-ink" : "text-ink-faint hover:text-ink-soft"
-                }`}
+                aria-current={i === active ? "page" : undefined}
+                onClick={() => go(i)}
+                className="press flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-medium focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-current"
               >
-                <svg viewBox="0 0 24 24" className="h-[22px] w-[22px]" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <svg
+                  viewBox="0 0 24 24"
+                  className="h-[22px] w-[22px]"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                  aria-hidden="true"
+                >
                   {item.icon}
                 </svg>
                 {item.label}
               </Link>
             </li>
-          );
-        })}
-      </ul>
+          ))}
+        </ul>
+      </div>
     </nav>
   );
 }

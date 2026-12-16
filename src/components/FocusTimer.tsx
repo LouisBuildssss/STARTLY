@@ -12,7 +12,8 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { TASKS_CHANGED } from "@/components/AlarmOverlay";
 import { useSession } from "@/components/AppShell";
 import { LaurelWreath } from "@/components/LaurelWreath";
-import { ErrorText, Icon, icons } from "@/components/ui";
+import { RollingNumber, Words, m } from "@/components/motion";
+import { Button, Icon, icons } from "@/components/ui";
 import { playCount, playFinish, tapVibration, unlockAlarmSound } from "@/lib/alarmSound";
 import { updateTask } from "@/lib/data";
 import { logFocus, type TaskTarget } from "@/lib/docs";
@@ -104,6 +105,8 @@ export function FocusTimer() {
   const [error, setError] = useState<string | null>(null);
   const saving = useRef(false);
   const lastTap = useRef(0);
+  /** Ringe an den Stellen, an denen zuletzt getippt wurde. */
+  const [rings, setRings] = useState<{ id: number; x: number; y: number }[]>([]);
 
   useScreenAwake(run !== null);
 
@@ -219,21 +222,31 @@ export function FocusTimer() {
 
   if (finished) {
     return (
-      <div role="dialog" aria-modal="true" aria-label={f.doneTitle} className="fixed inset-0 z-[55] flex flex-col bg-stage px-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] pt-[calc(2.5rem+env(safe-area-inset-top))] text-on-stage">
+      // Geschafft = der ganze Bildschirm kehrt sich um: Weiß öffnet sich aus der Mitte über dem Schwarz.
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={f.doneTitle}
+        className="iris fixed inset-0 z-[55] flex flex-col bg-on-stage px-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))] pt-[calc(2.5rem+env(safe-area-inset-top))] text-stage"
+      >
         <div className="mx-auto flex min-h-0 w-full max-w-md flex-1 flex-col">
-          <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-6 text-center">
-            <LaurelWreath className="h-36 w-36 text-accent" />
-            <p className="font-display text-[46px] leading-none">{f.doneTitle}</p>
-            <div className="space-y-1.5">
-              <p className="line-clamp-3 font-display text-[22px] leading-tight [overflow-wrap:anywhere]">{finished.title}</p>
-              <p className="text-[15px] text-accent">
-                {finished.type === "time" ? f.doneTime(formatDuration(finished.secs)) : f.doneCount(finished.count, formatDuration(finished.secs))}
+          <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-7 text-center">
+            <LaurelWreath moving="grow" className="h-52 w-52" />
+            <p className="font-display text-[68px] leading-[0.9] tracking-[-0.02em]">
+              <Words text={f.doneTitle} start={5} />
+            </p>
+            <div className="space-y-2">
+              <p className="line-clamp-3 font-display text-[24px] leading-tight [overflow-wrap:anywhere]">{finished.title}</p>
+              <p className="text-[15px] opacity-70">
+                {finished.type === "time"
+                  ? f.doneTime(formatDuration(finished.secs))
+                  : f.doneCount(finished.count, formatDuration(finished.secs))}
               </p>
             </div>
           </div>
-          <button type="button" onClick={() => setFinished(null)} className="h-16 w-full shrink-0 rounded-full bg-accent text-[17px] font-semibold text-on-accent">
+          <Button size="lg" className="w-full shrink-0 border-stage! bg-stage! text-on-stage!" onClick={() => setFinished(null)}>
             {f.close}
-          </button>
+          </Button>
         </div>
       </div>
     );
@@ -248,7 +261,7 @@ export function FocusTimer() {
   const left = secsTarget(run) - secs;
   const progress = isCount ? Math.min(1, total / run.target.amount) : Math.min(1, (run.beforeSecs + secs) / (run.target.amount * 60));
 
-  function tap() {
+  function tap(x: number, y: number) {
     if (!run || busy) return;
     const at = Date.now();
     if (at - lastTap.current < SAME_TAP_MS) return;
@@ -257,6 +270,7 @@ export function FocusTimer() {
     else playCount();
     tapVibration();
     setNow(at);
+    setRings((list) => [...list.slice(-5), { id: at, x, y }]);
     setRun({ ...run, count: run.count + 1, secs: elapsed(run, at), since: at });
   }
 
@@ -268,53 +282,69 @@ export function FocusTimer() {
       role="dialog"
       aria-modal="true"
       aria-label={run.title}
-      onPointerDown={isCount ? (e) => e.button === 0 && tap() : undefined}
-      className={`fixed inset-0 z-[55] flex select-none flex-col bg-stage px-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] pt-[calc(1.5rem+env(safe-area-inset-top))] text-on-stage [-webkit-touch-callout:none] ${isCount ? "cursor-pointer touch-none" : ""}`}
+      onPointerDown={isCount ? (e) => e.button === 0 && tap(e.clientX, e.clientY) : undefined}
+      className={`iris fixed inset-0 z-[55] flex select-none flex-col overflow-hidden bg-stage px-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))] pt-[calc(1.5rem+env(safe-area-inset-top))] text-on-stage [-webkit-touch-callout:none] ${isCount ? "cursor-pointer touch-none" : ""}`}
     >
+      {rings.map((ring) => (
+        <span
+          key={ring.id}
+          aria-hidden="true"
+          onAnimationEnd={() => setRings((list) => list.filter((r) => r.id !== ring.id))}
+          className="tap-ring pointer-events-none absolute h-72 w-72 rounded-full border border-on-stage opacity-0"
+          style={{ left: ring.x, top: ring.y }}
+        />
+      ))}
+      {/* Ziel erreicht: Der ganze Bildschirm kehrt sich um, vom Zähler aus nach außen. */}
+      <m.div
+        aria-hidden="true"
+        initial={false}
+        animate={{ clipPath: reached ? "circle(120% at 50% 46%)" : "circle(0% at 50% 46%)" }}
+        transition={{ duration: 0.8, ease: [0.6, 0, 0.2, 1] }}
+        className="invert-layer pointer-events-none absolute inset-0 z-10 bg-on-stage"
+      />
       <div className="mx-auto flex min-h-0 w-full max-w-md flex-1 flex-col">
         <div className="flex items-center justify-between">
-          <span className="text-[11px] font-medium uppercase tracking-[0.2em] text-accent">{isCount ? f.counterLabel : f.timerLabel}</span>
+          <span className="text-[15px]">{isCount ? f.counterLabel : f.timerLabel}</span>
           <button
             type="button"
             {...noCount}
             disabled={busy}
             aria-label={f.stop}
             onClick={() => finish(false)}
-            className="-mr-2 flex h-11 w-11 items-center justify-center rounded-full text-on-stage/70 transition-colors hover:bg-on-stage/10 hover:text-on-stage"
+            className="press -mr-3 flex h-11 w-11 items-center justify-center"
           >
-            <Icon d="M6 6l12 12M18 6L6 18" />
+            <Icon d="M6 6l12 12M18 6L6 18" className="h-6 w-6" />
           </button>
         </div>
-        <p className="mt-2 line-clamp-3 text-center font-display text-[26px] leading-tight [overflow-wrap:anywhere]">{run.title}</p>
+        <p className="mt-3 line-clamp-3 font-display text-[40px] leading-[0.98] tracking-[-0.01em] [overflow-wrap:anywhere]">{run.title}</p>
 
         <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-6 py-4">
           <div className="relative flex aspect-square h-[min(100%,78vw,320px)] items-center justify-center">
             <svg viewBox="0 0 100 100" className="absolute inset-0 h-full w-full -rotate-90" fill="none" aria-hidden="true">
-              <circle cx="50" cy="50" r="48" stroke="currentColor" strokeWidth="1" className="text-on-stage/20" />
+              <circle cx="50" cy="50" r="48" stroke="currentColor" strokeWidth="0.4" opacity="0.45" />
               {progress > 0 && (
                 <circle
                   cx="50"
                   cy="50"
                   r="48"
                   stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
+                  strokeWidth="2.6"
                   pathLength={1}
-                  strokeDasharray={`${progress} 1`}
-                  className="text-accent transition-[stroke-dasharray] duration-300"
+                  strokeDasharray={progress >= 1 ? "1.02 0" : `${progress} 1`}
+                  className="transition-[stroke-dasharray] duration-500 ease-ink"
                 />
               )}
             </svg>
             {isCount ? (
               <div className="text-center" aria-live="polite">
-                <p key={run.count} className={`font-display text-[128px] leading-none tabular-nums ${run.count > 0 ? "count-pop" : ""} ${reached ? "text-accent" : ""}`}>
-                  {total}
+                <p className="font-display text-[150px] leading-[0.9] tabular-nums">
+                  <RollingNumber value={total} />
                 </p>
                 <p className="mt-1 text-[15px] text-on-stage/60">{f.of(run.target.amount)}</p>
               </div>
             ) : (
               <div className="text-center">
-                <p role="timer" className={`font-display leading-none tabular-nums ${left >= 3600 ? "text-[68px]" : "text-[88px]"}`}>
+                <p role="timer" className={`font-display leading-none tabular-nums ${left >= 3600 ? "text-[76px]" : "text-[104px]"}`}>
                   {formatClock(Math.ceil(left))}
                 </p>
                 <p className="mt-2 h-5 text-[14px] text-on-stage/60">{run.since === null && !busy ? f.paused : ""}</p>
@@ -322,49 +352,49 @@ export function FocusTimer() {
             )}
           </div>
           {isCount && (
-            <p className={`text-[14px] ${reached ? "text-accent" : "text-on-stage/60"}`}>
+            <p className={`text-[15px] ${reached ? "" : "text-on-stage/60"}`}>
               {reached ? f.reached : run.count === 0 ? f.tapHint : formatClock(secs)}
             </p>
           )}
         </div>
 
         <div className="shrink-0 space-y-3" {...noCount}>
-          {error && <ErrorText>{error}</ErrorText>}
+          {error && (
+            <p role="alert" className="text-center text-[14px]">
+              {error}
+            </p>
+          )}
           <div className="flex gap-2.5">
             {isCount ? (
-              <button
-                type="button"
+              <Button
+                variant="stageOutline"
                 aria-label={f.undo}
                 disabled={busy || run.count === 0}
                 onClick={() => setRun({ ...run, count: run.count - 1 })}
-                className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full border border-on-stage/30 transition-opacity disabled:opacity-30"
+                className="h-[60px]! w-[60px] shrink-0 px-0!"
               >
                 <Icon d={icons.undo} className="h-6 w-6" />
-              </button>
+              </Button>
             ) : (
               left > 0 && (
-                <button
-                  type="button"
+                <Button
+                  variant="stageOutline"
+                  size="lg"
                   disabled={busy}
                   onClick={() => {
                     const at = Date.now();
                     setNow(at);
                     setRun(run.since === null ? { ...run, since: at } : { ...run, secs: elapsed(run, at), since: null });
                   }}
-                  className="h-16 flex-1 rounded-full border border-on-stage/30 text-[16px] font-medium disabled:opacity-50"
+                  className="flex-1"
                 >
                   {run.since === null ? f.resume : f.pause}
-                </button>
+                </Button>
               )
             )}
-            <button
-              type="button"
-              disabled={busy || (isCount && total === 0)}
-              onClick={() => finish(true)}
-              className="h-16 flex-1 rounded-full bg-accent text-[17px] font-semibold text-on-accent transition-opacity disabled:opacity-40"
-            >
+            <Button variant="stage" size="lg" disabled={busy || (isCount && total === 0)} onClick={() => finish(true)} className="flex-1">
               {f.finish}
-            </button>
+            </Button>
           </div>
         </div>
       </div>

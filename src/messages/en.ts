@@ -254,7 +254,7 @@ export const en = {
     pen: "Draw",
     eraser: "Erase",
     undo: "Undo",
-    colors: { ink: "Blue", gold: "Gold", red: "Red" },
+    colors: { ink: "Black", gold: "Gray", red: "Marker" },
     page: (n: number, total: number) => `Page ${n} of ${total}`,
     prevPage: "Previous page",
     nextPage: "Next page",
@@ -535,7 +535,7 @@ export const en = {
   // Statuskarte auf "Today": Überschrift + kurze Zeile, wie es um den Tag steht
   status: {
     emptyTitle: "A fresh day.",
-    emptyLine: "Add your first task above.",
+    emptyLine: "Add your first task below.",
     allDoneTitle: "You've earned your laurels.",
     allDoneLine: "Everything is done for today.",
     onTrackTitle: "All on track.",

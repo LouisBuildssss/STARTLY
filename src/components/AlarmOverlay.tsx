@@ -4,11 +4,12 @@
 // (auf Android) Vibration. Weg geht er nur mit "Done", "Snooze 15 min" oder "Move to tomorrow".
 // Läuft überall in der App (eingebaut in AppShell) und prüft regelmäßig die Uhrzeit.
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import { useSession } from "@/components/AppShell";
 import { startFocus } from "@/components/FocusTimer";
 import { LaurelWreath } from "@/components/LaurelWreath";
-import { ErrorText, Icon, icons } from "@/components/ui";
+import { Words } from "@/components/motion";
+import { Button, Icon, icons } from "@/components/ui";
 import { playTick, startAlarmSound, startAlarmVibration, unlockAlarmSound, useAlarmSoundReady } from "@/lib/alarmSound";
 import { fetchTasksForDay, moveTaskToNextDay, updateTask } from "@/lib/data";
 import { isAlarming } from "@/lib/dayStatus";
@@ -32,7 +33,44 @@ async function clearDeliveredAlarms() {
   }
 }
 
+/**
+ * Ringe wie Schallwellen, die vom Kranz aus über den ganzen Bildschirm laufen.
+ * Eigene Ebene hinter allem, weil der Kranz in einem Bereich steht, der scrollen kann und sie abschneiden würde.
+ */
+function AlarmRings({ around }: { around: RefObject<HTMLDivElement | null> }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const wreath = around.current;
+    const rings = ref.current;
+    if (!wreath || !rings) return;
+    const place = () => {
+      const box = wreath.getBoundingClientRect();
+      rings.style.top = `${box.top + box.height / 2}px`;
+    };
+    const observer = new ResizeObserver(place);
+    observer.observe(wreath);
+    if (wreath.parentElement) observer.observe(wreath.parentElement);
+    document.addEventListener("scroll", place, true);
+    return () => {
+      observer.disconnect();
+      document.removeEventListener("scroll", place, true);
+    };
+  }, [around]);
+  return (
+    <div ref={ref} aria-hidden="true" className="pointer-events-none absolute left-1/2">
+      {[0, 1, 2].map((i) => (
+        <span
+          key={i}
+          className="alarm-ring absolute -left-24 -top-24 h-48 w-48 rounded-full border border-on-stage"
+          style={{ animationDelay: `${0.5 + i * 1.2}s` }}
+        />
+      ))}
+    </div>
+  );
+}
+
 export function AlarmOverlay() {
+  const wreathRef = useRef<HTMLDivElement>(null);
   const { profile, alarmEnabled } = useSession();
   const tz = profile.timezone;
   const [tasks, setTasks] = useState<Task[]>([]);
@@ -74,9 +112,7 @@ export function AlarmOverlay() {
     return () => window.removeEventListener("pointerdown", unlock);
   }, []);
 
-  const alarming = tasks
-    .filter((task) => isAlarming(task, now))
-    .sort((a, b) => a.scheduled_at.localeCompare(b.scheduled_at));
+  const alarming = tasks.filter((task) => isAlarming(task, now)).sort((a, b) => a.scheduled_at.localeCompare(b.scheduled_at));
   // Alarm in den Einstellungen ausgeschaltet → kein Vollbild, kein Ton.
   const current = alarmEnabled ? (alarming[0] ?? null) : null;
   const currentId = current?.id ?? null;
@@ -135,87 +171,78 @@ export function AlarmOverlay() {
   const minutesLate = Math.max(0, Math.floor((now - Date.parse(task.scheduled_at)) / 60_000));
   // Lange Aufgaben: kleinere Schrift und kleinerer Kranz, damit möglichst alles auf den Bildschirm passt.
   const long = task.title.length > 90;
-  const titleSize = task.title.length <= 40 ? "text-[46px]" : long ? "text-[26px]" : "text-[34px]";
+  const titleSize = task.title.length <= 40 ? "text-[60px]" : long ? "text-[28px]" : "text-[40px]";
 
   return (
     <div
       role="alertdialog"
       aria-modal="true"
       aria-labelledby="alarm-title"
-      className="fixed inset-0 z-[60] flex flex-col bg-stage px-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] pt-[calc(2.5rem+env(safe-area-inset-top))] text-on-stage"
+      className="iris fixed inset-0 z-[60] flex flex-col overflow-hidden bg-stage px-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] pt-[calc(2.5rem+env(safe-area-inset-top))] text-on-stage"
     >
+      <AlarmRings around={wreathRef} />
       {/*
         Knöpfe stehen IMMER unten und sind immer erreichbar. Nur der Bereich mit Kranz und
         Aufgabe darüber scrollt, falls der Text sehr lang ist (vorher schob er die Knöpfe weg).
       */}
-      <div className="mx-auto flex min-h-0 w-full max-w-md flex-1 flex-col">
-        <div className="flex items-center gap-3">
-          <span className="relative flex h-3 w-3">
-            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-on-stage opacity-60" />
-            <span className="relative inline-flex h-3 w-3 rounded-full bg-on-stage" />
-          </span>
-          <span className="text-[13px] font-semibold uppercase tracking-[0.2em]">{t.alarm.label}</span>
+      <div className="relative mx-auto flex min-h-0 w-full max-w-md flex-1 flex-col">
+        <div className="flex items-center justify-between text-[15px]">
+          <span className="bg-on-stage px-2.5 py-1 font-medium text-stage">{t.alarm.label}</span>
+          <span className="opacity-80">{t.alarm.planned(formatTime(task.scheduled_at, tz))}</span>
         </div>
 
         <div className="-mx-2 my-4 min-h-0 flex-1 overflow-y-auto overscroll-contain px-2">
-          <div className={`flex min-h-full flex-col items-center justify-center text-center ${long ? "gap-5" : "gap-8"}`}>
-            <div className={`relative flex shrink-0 items-center justify-center text-accent ${long ? "h-24 w-24" : "h-44 w-44"}`}>
-              <span className="absolute inset-2 animate-ping rounded-full border-2 border-on-stage/30" />
-              <LaurelWreath className={long ? "relative h-20 w-20" : "relative h-40 w-40"} />
+          <div className={`flex min-h-full flex-col items-center justify-center text-center ${long ? "gap-5" : "gap-6"}`}>
+            <div ref={wreathRef} className={`shrink-0 ${long ? "h-24 w-24" : "h-40 w-40"}`}>
+              <LaurelWreath moving="grow" className="h-full w-full" />
             </div>
             <div className="space-y-3">
-              <h2 id="alarm-title" className={`font-display ${titleSize} leading-[1.05] [overflow-wrap:anywhere]`}>
-                {task.title}
+              <h2
+                id="alarm-title"
+                key={task.id}
+                className={`font-display ${titleSize} leading-[0.98] tracking-[-0.01em] [overflow-wrap:anywhere]`}
+              >
+                <Words text={task.title} start={4} />
               </h2>
-              <p className="text-[15px] opacity-80">
-                {t.alarm.late(minutesLate)} · {t.alarm.planned(formatTime(task.scheduled_at, tz))}
-              </p>
+              <p className="text-[15px] opacity-80">{t.alarm.late(minutesLate)}</p>
               {alarming.length > 1 && <p className="text-[13px] opacity-60">{t.alarm.more(alarming.length - 1)}</p>}
             </div>
             {!soundReady && (
-              <button
-                type="button"
-                onClick={() => unlockAlarmSound()}
-                className="rounded-full border border-on-stage/30 px-5 py-2.5 text-[14px] font-medium"
-              >
+              <Button variant="stageOutline" size="sm" onClick={() => unlockAlarmSound()}>
                 {t.alarm.soundOn}
-              </button>
+              </Button>
             )}
           </div>
         </div>
 
         <div className="shrink-0 space-y-2.5">
           {error && (
-            <div className="rounded-2xl bg-card px-4 py-2">
-              <ErrorText>{error}</ErrorText>
-            </div>
+            <p role="alert" className="pb-1 text-center text-[14px]">
+              {error}
+            </p>
           )}
           {target && (
-            <button
-              type="button"
-              disabled={busy}
-              onClick={start}
-              className="flex h-16 w-full items-center justify-center gap-2 rounded-full bg-accent text-[17px] font-semibold text-on-accent transition-opacity disabled:opacity-60"
-            >
+            <Button variant="stage" size="lg" className="w-full" disabled={busy} onClick={start}>
               <Icon d={icons.play} />
               {t.target.startWith(t.target.amount(target.target.type, target.target.amount))}
-            </button>
+            </Button>
           )}
-          <button
-            type="button"
+          <Button
+            variant={target ? "stageOutline" : "stage"}
+            size="lg"
+            className="w-full"
             disabled={busy}
             onClick={() => {
               playTick();
               act(() => updateTask(task.id, { status: "done" }));
             }}
-            className={`flex w-full items-center justify-center rounded-full transition-opacity disabled:opacity-60 ${
-              target ? "h-14 border border-on-stage/30 text-[15px] font-medium" : "h-16 bg-accent text-[17px] font-semibold text-on-accent"
-            }`}
           >
             {t.alarm.done}
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
+            variant="stageOutline"
+            size="lg"
+            className="w-full"
             disabled={busy}
             onClick={() =>
               act(async () => {
@@ -227,15 +254,14 @@ export function AlarmOverlay() {
                 if (!res.ok) throw new Error("snooze failed");
               })
             }
-            className="flex h-14 w-full items-center justify-center rounded-full border border-on-stage/30 text-[15px] font-medium transition-opacity disabled:opacity-60"
           >
             {t.alarm.snooze}
-          </button>
+          </Button>
           <button
             type="button"
             disabled={busy}
             onClick={() => act(() => moveTaskToNextDay(task))}
-            className="flex h-11 w-full items-center justify-center text-[14px] opacity-70 transition-opacity hover:opacity-100 disabled:opacity-40"
+            className="press flex h-11 w-full items-center justify-center text-[15px] underline underline-offset-4 disabled:opacity-40"
           >
             {t.alarm.tomorrow}
           </button>

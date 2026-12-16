@@ -62,10 +62,11 @@ export default function WelcomePage() {
     <PublicPage>
       <Logo />
 
-      {/* Riesiger Kranz, der rechts aus dem Bild läuft. Er wächst und dreht sich mit jeder Seite weiter. */}
+      {/* Großer Kranz, der rechts aus dem Bild läuft. Er wächst und dreht sich mit jeder Seite weiter. Auf dem Handy
+          so groß wie der Platz über der Überschrift (488px = alles darunter), auf breiten Bildschirmen neben dem Text. */}
       <div data-own-motion="" aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 overflow-hidden bg-canvas">
         <m.div
-          className="absolute left-1/2 top-[calc(2rem+env(safe-area-inset-top))] -ml-14 h-[min(45dvh,360px)] w-[min(45dvh,360px)]"
+          className="absolute left-1/2 top-[calc(2rem+env(safe-area-inset-top))] -ml-14 aspect-square h-[clamp(150px,calc(100dvh-488px),360px)] sm:ml-60 sm:h-[min(45dvh,360px)]"
           initial={false}
           animate={{ rotate: index * 51 }}
           transition={{ type: "spring", stiffness: 70, damping: 15 }}

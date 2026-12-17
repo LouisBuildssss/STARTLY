@@ -14,10 +14,11 @@ const table = () => createClient().from("questionnaire_answers");
 
 export type BoardColor = "ink" | "gold" | "red";
 /**
- * Alle Maße beziehen sich auf eine Seite mit 1000 × 1414 (A4 hochkant).
+ * Alle Maße in Board-Einheiten: Bei 100 % passen 1000 × 1414 in den Rahmen (siehe boardView.ts).
  * size: wie groß geschrieben bzw. wie dick gemalt (1 = normal; fehlt bei Seiten von vor dem Zoom).
+ * width: ab dieser Breite bricht der Text um (fehlt bei Texten von vor dem endlosen Board).
  */
-export type BoardText = { id: string; x: number; y: number; text: string; color: BoardColor; size?: number };
+export type BoardText = { id: string; x: number; y: number; text: string; color: BoardColor; size?: number; width?: number };
 /** points: x1, y1, x2, y2, … */
 export type BoardStroke = { id: string; color: BoardColor; points: number[]; size?: number };
 export type BoardContent = { texts: BoardText[]; strokes: BoardStroke[] };

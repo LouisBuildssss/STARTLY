@@ -5,10 +5,11 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useSession } from "@/components/AppShell";
-import { BoardCanvas, MAX_ZOOM, type BoardHandle } from "@/components/BoardCanvas";
+import { BoardCanvas, type BoardHandle } from "@/components/BoardCanvas";
 import { Button, Choice, Display, ErrorText, Icon, Spinner, icons } from "@/components/ui";
 import { Tray, Whiteboard } from "@/components/Whiteboard";
 import { boardPdf, shareOrDownload } from "@/lib/boardPdf";
+import { MAX_ZOOM, minZoom, overview, type Camera } from "@/lib/boardView";
 import { deleteBoardPage, fetchBoardPages, saveBoardPage, type BoardColor, type BoardContent, type BoardPage } from "@/lib/docs";
 import { todayKey } from "@/lib/time";
 import { usePageData } from "@/lib/useOnForeground";
@@ -31,7 +32,6 @@ const modes = [
 const sizes = [1, 1.8, 3.2];
 const letters = ["text-[17px]", "text-[25px]", "text-[35px]"];
 const dots = ["h-1.5 w-1.5", "h-2.5 w-2.5", "h-[18px] w-[18px]"];
-const zoomSteps = [1, 1.5, 2, 3, 4, MAX_ZOOM];
 
 export default function BoardScreen() {
   const { profile } = useSession();
@@ -42,7 +42,7 @@ export default function BoardScreen() {
   const [erasing, setErasing] = useState(false);
   const [color, setColor] = useState<BoardColor>("ink");
   const [size, setSize] = useState(0);
-  const [zoom, setZoom] = useState(1);
+  const [view, setView] = useState<{ page: string; camera: Camera } | null>(null); // welcher Ausschnitt ist im Rahmen?
   const canvas = useRef<BoardHandle>(null);
   const [undo, setUndo] = useState<BoardPage[]>([]);
   const [status, setStatus] = useState<"idle" | "saving" | "saved" | "failed">("idle");
@@ -117,6 +117,9 @@ export default function BoardScreen() {
 
   const current = Math.min(index, pages.length - 1);
   const page = pages[current];
+  // Eine andere Seite zeigt sich immer zuerst im Ganzen.
+  const camera = view?.page === page.id ? view.camera : overview(page);
+  if (view?.page !== page.id) setView({ page: page.id, camera });
 
   function put(next: BoardPage) {
     setPages((list) => list?.map((p) => (p.id === next.id ? next : p)) ?? null);
@@ -138,15 +141,9 @@ export default function BoardScreen() {
     put(last);
   }
 
-  /** Andere Seite zeigen – immer zuerst im Ganzen. */
-  function goTo(next: number) {
-    setIndex(next);
-    setZoom(1);
-  }
-
   function addPage() {
     setPages([...pages!, newPage()]);
-    goTo(pages!.length);
+    setIndex(pages!.length);
     setErasing(false); // auf einer leeren Seite gibt es nichts zu wischen
   }
 
@@ -157,7 +154,7 @@ export default function BoardScreen() {
       await deleteBoardPage(page.id);
       const rest = pages!.filter((p) => p.id !== page.id);
       setPages(rest.length > 0 ? rest : [newPage()]);
-      goTo(Math.max(0, current - 1));
+      setIndex(Math.max(0, current - 1));
       setError(null);
     } catch {
       setError(t.common.error);
@@ -256,25 +253,25 @@ export default function BoardScreen() {
                 <button
                   type="button"
                   aria-label={b.zoomOut}
-                  onClick={() => canvas.current?.zoomTo(zoomSteps.findLast((z) => z < zoom - 0.01) ?? 1)}
-                  disabled={zoom <= 1}
+                  onClick={() => canvas.current?.step(-1)}
+                  disabled={camera.zoom <= minZoom(page) * 1.001}
                   className={iconButton}
                 >
                   <Icon d={icons.zoomOut} />
                 </button>
                 <button
                   type="button"
-                  aria-label={b.zoomReset}
-                  onClick={() => canvas.current?.zoomTo(1)}
+                  aria-label={b.showAll}
+                  onClick={() => canvas.current?.showAll()}
                   className="press h-11 w-11 text-center text-[13px] font-medium tabular-nums text-ink"
                 >
-                  {b.zoomLevel(zoom)}
+                  {b.zoomLevel(camera.zoom)}
                 </button>
                 <button
                   type="button"
                   aria-label={b.zoomIn}
-                  onClick={() => canvas.current?.zoomTo(zoomSteps.find((z) => z > zoom + 0.01) ?? MAX_ZOOM)}
-                  disabled={zoom >= MAX_ZOOM}
+                  onClick={() => canvas.current?.step(1)}
+                  disabled={camera.zoom >= MAX_ZOOM}
                   className={iconButton}
                 >
                   <Icon d={icons.zoomIn} />
@@ -285,7 +282,7 @@ export default function BoardScreen() {
                   <button
                     type="button"
                     aria-label={b.prevPage}
-                    onClick={() => goTo(current - 1)}
+                    onClick={() => setIndex(current - 1)}
                     disabled={current === 0}
                     className={iconButton}
                   >
@@ -298,7 +295,7 @@ export default function BoardScreen() {
                   <button
                     type="button"
                     aria-label={b.nextPage}
-                    onClick={() => goTo(current + 1)}
+                    onClick={() => setIndex(current + 1)}
                     disabled={current === pages.length - 1}
                     className={iconButton}
                   >
@@ -337,8 +334,8 @@ export default function BoardScreen() {
           tool={erasing ? "eraser" : mode}
           color={color}
           factor={sizes[size]}
-          zoom={zoom}
-          onZoom={setZoom}
+          camera={camera}
+          onCamera={(next) => setView({ page: page.id, camera: next })}
           onChange={change}
         />
       </Whiteboard>

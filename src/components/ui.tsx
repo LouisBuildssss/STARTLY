@@ -11,13 +11,14 @@ import {
   type ButtonHTMLAttributes,
   type CSSProperties,
   type InputHTMLAttributes,
+  type MouseEvent,
   type ReactNode,
   type RefObject,
   type TextareaHTMLAttributes,
 } from "react";
 import { useDragControls } from "motion/react";
 import { LaurelWreath } from "@/components/LaurelWreath";
-import { AnimatePresence, m } from "@/components/motion";
+import { AnimatePresence, InkBlock, m } from "@/components/motion";
 import { playTick, tapVibration } from "@/lib/alarmSound";
 
 type Variant = "primary" | "secondary" | "ghost" | "inverse" | "stage" | "stageOutline";
@@ -489,6 +490,47 @@ export function Switch({
   );
 }
 
+/** Am Computer bleibt ein offenes Schreibfeld offen, wenn man so einen Knopf drückt. */
+export const keepFocus = (e: { preventDefault: () => void }) => e.preventDefault();
+
+/** Eins von mehreren: ein grüner Block gleitet hinter das Gewählte. "wide" = volle Breite, mit Beschriftung. */
+export function Choice({
+  options,
+  index,
+  onPick,
+  faded = false,
+  wide = false,
+}: {
+  options: { label: string; icon: ReactNode }[];
+  index: number;
+  onPick: (index: number, e: MouseEvent<HTMLButtonElement>) => void;
+  faded?: boolean;
+  wide?: boolean;
+}) {
+  return (
+    <div className={`relative isolate bg-canvas transition-opacity ${faded ? "opacity-50" : ""} ${wide ? "border border-ink" : ""}`}>
+      <InkBlock index={index} count={options.length} />
+      <div className="invert-layer flex">
+        {options.map((x, i) => (
+          <button
+            key={x.label}
+            type="button"
+            aria-label={x.label}
+            aria-pressed={!faded && index === i}
+            onMouseDown={keepFocus}
+            onClick={(e) => onPick(i, e)}
+            className={`press flex items-center justify-center ${wide ? "h-12 flex-1 gap-2 text-[15px] font-medium" : "h-11 w-11"}`}
+          >
+            {x.icon}
+            {wide && x.label}
+          </button>
+        ))}
+      </div>
+      <InkBlock tint index={index} count={options.length} />
+    </div>
+  );
+}
+
 /** Großes einzelnes Symbol über einer Überschrift (statt Emojis). */
 export function IconBadge({ children }: { children: ReactNode }) {
   return (
@@ -573,4 +615,9 @@ export const icons = {
   undo: "M8 5L4 9l4 4M4 9h10a5.5 5.5 0 010 11h-3",
   trash: "M5 7h14M10 7V4.5h4V7M7 7l1 12.5h8L17 7",
   download: "M12 4v11M8 11l4 4 4-4M5 19.5h14",
+  sun: "M12 16a4 4 0 100-8 4 4 0 000 8zM12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6L7 7M17 17l1.4 1.4M18.4 5.6L17 7M7 17l-1.4 1.4",
+  moon: "M20 14.2A8 8 0 019.8 4 8 8 0 1020 14.2z",
+  /** Halb gefüllter Kreis = halb hell, halb dunkel. */
+  auto: "M12 20a8 8 0 100-16 8 8 0 000 16zM12 4v16M13.5 4.2v15.6M15 4.6v14.8M16.5 5.4v13.2M18 6.8v10.4M19.2 8.6v6.8",
+  chevronRight: "M9 6l6 6-6 6",
 };

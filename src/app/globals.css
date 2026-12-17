@@ -37,28 +37,37 @@
   --ease-spring: cubic-bezier(0.3, 1.7, 0.5, 1); /* federt leicht über */
 }
 
-/* Dunkler Modus: dasselbe umgekehrt – weiße Schrift auf schwarzem Papier. */
-@media (prefers-color-scheme: dark) {
-  :root {
-    --color-canvas: #000000;
-    --color-subtle: #191919;
-    --color-line: #444444;
-    --color-line-soft: #262626;
-    --color-ink: #ffffff;
-    --color-ink-soft: #b3b3b3;
-    --color-ink-faint: #8c8c8c;
-    --color-primary: #ffffff;
-    --color-primary-hover: #d6d6d6;
-    --color-on-primary: #000000;
-    --color-leaf: #4cc98a;
-    --color-on-leaf: #000000;
-    --color-leaf-flip: #1b7a4a;
-  }
+/*
+  Dunkler Modus: dasselbe umgekehrt – weiße Schrift auf schwarzem Papier. Ob hell oder dunkel gilt,
+  entscheidet src/lib/theme.ts (Wahl in den Einstellungen, sonst wie das Handy).
+*/
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --color-canvas: #000000;
+  --color-subtle: #191919;
+  --color-line: #444444;
+  --color-line-soft: #262626;
+  --color-ink: #ffffff;
+  --color-ink-soft: #b3b3b3;
+  --color-ink-faint: #8c8c8c;
+  --color-primary: #ffffff;
+  --color-primary-hover: #d6d6d6;
+  --color-on-primary: #000000;
+  --color-leaf: #4cc98a;
+  --color-on-leaf: #000000;
+  --color-leaf-flip: #1b7a4a;
+}
+
+/* Umschalten hell/dunkel: Das neue Bild läuft als Kreis über das alte (theme.ts), kein Überblenden. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
 }
 
 html {
   -webkit-tap-highlight-color: transparent;
-  color-scheme: light dark;
+  color-scheme: light;
   /* Chrome schiebt die Seite sonst nach unten, wenn weiter oben etwas nachlädt. */
   overflow-anchor: none;
 }
@@ -83,6 +92,10 @@ input,
 select,
 textarea {
   accent-color: var(--color-ink);
+}
+/* Das iPhone setzt Uhrzeiten sonst in die Mitte. */
+input::-webkit-date-and-time-value {
+  text-align: left;
 }
 select {
   appearance: none;
@@ -119,10 +132,8 @@ select {
     background: var(--color-leaf);
     mix-blend-mode: screen;
   }
-  @media (prefers-color-scheme: dark) {
-    .leaf-tint {
-      mix-blend-mode: multiply;
-    }
+  html[data-theme="dark"] .leaf-tint {
+    mix-blend-mode: multiply;
   }
 
   /*
@@ -193,11 +204,9 @@ select {
       translate 0.4s var(--ease-spring),
       rotate 0.4s var(--ease-spring);
   }
-  @media (prefers-color-scheme: dark) {
-    .board-wall {
-      --wall: #26282a;
-      background: radial-gradient(130% 80% at 50% 15%, #45484a, var(--wall));
-    }
+  html[data-theme="dark"] .board-wall {
+    --wall: #26282a;
+    background: radial-gradient(130% 80% at 50% 15%, #45484a, var(--wall));
   }
 
   /* Durchstreichen: Der Strich zieht sich von Zeile zu Zeile durch den Text. */

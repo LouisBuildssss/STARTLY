@@ -1,7 +1,8 @@
 "use client";
-// Einstellungen: Uhrzeiten, Zeitzone, Nachhaken, Mitteilungen, Konto, Rechtliches.
+// Einstellungen: lauter kurze Zeilen – links, was es ist, rechts der Wert, den man gleich dort ändert.
+// Seltenes (Passwort, Codes, Export, Löschen) steckt im Fenster "Account".
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useSession } from "@/components/AppShell";
@@ -9,16 +10,23 @@ import { FeedbackSheet } from "@/components/FeedbackSheet";
 import { InstallGuide } from "@/components/InstallGuide";
 import { RecoveryCodes } from "@/components/RecoveryCodes";
 import { Unfold } from "@/components/motion";
-import { Button, Display, ErrorText, Field, Icon, Notice, Section, SelectField, Sheet, Switch, Toast } from "@/components/ui";
+import { Button, Choice, Display, ErrorText, Field, Icon, Notice, Section, Sheet, Switch, Toast, icons, inputBase } from "@/components/ui";
 import { startAlarmSound, unlockAlarmSound } from "@/lib/alarmSound";
 import { MIN_PASSWORD_LENGTH } from "@/lib/auth/username";
 import { enablePush, getPushState, type PushState } from "@/lib/push/client";
 import { createClient } from "@/lib/supabase/client";
+import { chooseTheme, useTheme, type ThemeChoice } from "@/lib/theme";
 import type { Profile } from "@/lib/types";
 import { t } from "@/messages/en";
 
 const INTERVALS = [5, 10, 15, 30];
 const MAXES = [3, 5, 10];
+
+const THEMES: ThemeChoice[] = ["light", "dark", "auto"];
+const themeIcons: Record<ThemeChoice, string> = { light: icons.sun, dark: icons.moon, auto: icons.auto };
+
+/** Alles rechts ist gleich breit – so entsteht eine ruhige Spalte. */
+const control = "w-[104px] shrink-0";
 
 /** Auswahl-Liste, die auch einen älteren, nicht mehr angebotenen Wert enthält. */
 function withCurrent(list: number[], current: number) {
@@ -34,6 +42,7 @@ function timeZones(current: string): string[] {
 export default function SettingsPage() {
   const router = useRouter();
   const { userId, profile, setProfile, alarmEnabled, setAlarmEnabled, displayName, setDisplayName } = useSession();
+  const theme = useTheme();
   const [alarmBusy, setAlarmBusy] = useState(false);
   const [previewing, setPreviewing] = useState(false);
   const stopPreview = useRef<(() => void) | null>(null);
@@ -42,7 +51,7 @@ export default function SettingsPage() {
   const [push, setPush] = useState<PushState | null>(null);
   const [pushBusy, setPushBusy] = useState(false);
   const [pushNote, setPushNote] = useState<string | null>(null);
-  const [sheet, setSheet] = useState<null | "install" | "password" | "codes" | "delete" | "feedback">(null);
+  const [sheet, setSheet] = useState<null | "account" | "install" | "password" | "codes" | "delete" | "feedback">(null);
   const zones = useMemo(() => timeZones(profile.timezone), [profile.timezone]);
 
   useEffect(() => {
@@ -176,156 +185,128 @@ export default function SettingsPage() {
     router.replace("/welcome");
   }
 
+  const themeIndex = THEMES.indexOf(theme);
+  const pushProblem = push === "denied" ? t.notify.denied : push === "unsupported" ? t.notify.unsupported : null;
+
   return (
-    <div className="page space-y-10">
+    <div className="page space-y-8">
       <Display>{t.settings.title}</Display>
       <ErrorText>{error}</ErrorText>
 
-      <Section title={t.settings.you}>
-        <div id="name" className="scroll-mt-24">
-          <Field
-            label={t.settings.name}
-            placeholder={t.settings.namePlaceholder}
-            hint={t.settings.nameHint}
-            defaultValue={displayName}
-            maxLength={30}
-            autoComplete="given-name"
-            onBlur={(e) => saveName(e.target.value)}
-          />
-        </div>
+      <Section title={t.settings.look}>
+        <Choice
+          wide
+          options={THEMES.map((x) => ({ label: t.settings.themes[x], icon: <Icon d={themeIcons[x]} /> }))}
+          index={themeIndex}
+          onPick={(i, e) => {
+            const box = e.currentTarget.getBoundingClientRect();
+            chooseTheme(THEMES[i], { x: e.clientX || box.left + box.width / 2, y: e.clientY || box.top + box.height / 2 });
+          }}
+        />
+        <p className="mt-3 text-[13px] text-ink-faint">{t.settings.themeHint}</p>
       </Section>
 
       <Section title={t.settings.reminders}>
-        <div className="space-y-6">
-          <div className="grid grid-cols-2 gap-5">
-            <Field
-              label={t.settings.planningTime}
-              type="time"
-              defaultValue={profile.planning_time.slice(0, 5)}
-              onBlur={(e) =>
-                e.target.value && e.target.value !== profile.planning_time.slice(0, 5) && save({ planning_time: e.target.value })
-              }
-            />
-            <Field
-              label={t.settings.reviewTime}
-              type="time"
-              defaultValue={profile.review_time.slice(0, 5)}
-              onBlur={(e) => e.target.value && e.target.value !== profile.review_time.slice(0, 5) && save({ review_time: e.target.value })}
-            />
+        <Row
+          label={t.settings.notifications}
+          hint={push === "on" ? t.notify.on : push === "denied" ? t.notify.blocked : push ? t.notify.off : undefined}
+        >
+          {push === "on" && (
+            <Button variant="secondary" size="sm" className={control} onClick={sendTest}>
+              {t.settings.test}
+            </Button>
+          )}
+          {push === "off" && (
+            <Button size="sm" className={control} disabled={pushBusy} onClick={turnOnPush}>
+              {t.settings.turnOn}
+            </Button>
+          )}
+          {push === "needs-install" && (
+            <Button size="sm" className={control} onClick={() => setSheet("install")}>
+              {t.settings.install}
+            </Button>
+          )}
+        </Row>
+        {(pushBusy || pushNote || pushProblem || push === "needs-install") && (
+          <div className="py-2">
+            <Notice>{pushBusy ? t.notify.waiting : (pushNote ?? pushProblem ?? t.notify.needsInstall)}</Notice>
           </div>
-          {/* Was die beiden Uhrzeiten bedeuten (Louis wusste es nicht – andere dann auch nicht) */}
-          <div className="-mt-2 space-y-1 text-[13px] leading-relaxed text-ink-faint">
-            <p>
-              <span className="font-medium text-ink-soft">{t.settings.planningTime}:</span> {t.settings.planningHint}
-            </p>
-            <p>
-              <span className="font-medium text-ink-soft">{t.settings.reviewTime}:</span> {t.settings.reviewHint}
-            </p>
-          </div>
-          <SelectField
-            label={t.settings.timezone}
+        )}
+        <Row label={t.settings.alarm} hint={t.settings.alarmSwitchHint}>
+          <Switch checked={alarmEnabled} onChange={saveAlarm} label={t.settings.alarm} disabled={alarmBusy} />
+        </Row>
+        <Unfold open={alarmEnabled}>
+          <Row label={t.settings.alarmSound} hint={t.settings.alarmSoundHint}>
+            <Button variant="secondary" size="sm" className={control} onClick={toggleSoundPreview}>
+              {previewing ? t.settings.stopAlarm : t.settings.hearAlarm}
+            </Button>
+          </Row>
+        </Unfold>
+        <Row as="label" label={alarmEnabled ? t.settings.nagInterval : t.settings.nagIntervalGentle} hint={t.settings.nagHint}>
+          <Select
+            value={String(profile.nag_interval_minutes)}
+            options={withCurrent(INTERVALS, profile.nag_interval_minutes).map((n) => ({ value: String(n), label: t.settings.minutes(n) }))}
+            onChange={(v) => save({ nag_interval_minutes: Number(v) })}
+          />
+        </Row>
+        <Row as="label" label={t.settings.nagMax} hint={t.settings.nagMaxHint}>
+          <Select
+            value={String(profile.nag_max)}
+            options={withCurrent(MAXES, profile.nag_max).map((n) => ({ value: String(n), label: t.settings.times(n) }))}
+            onChange={(v) => save({ nag_max: Number(v) })}
+          />
+        </Row>
+      </Section>
+
+      <Section title={t.settings.dailyTimes}>
+        <Row as="label" label={t.settings.planningTime} hint={t.settings.planningHint}>
+          <input
+            type="time"
+            className={`${inputBase} h-10 ${control}`}
+            defaultValue={profile.planning_time.slice(0, 5)}
+            onBlur={(e) =>
+              e.target.value && e.target.value !== profile.planning_time.slice(0, 5) && save({ planning_time: e.target.value })
+            }
+          />
+        </Row>
+        <Row as="label" label={t.settings.reviewTime} hint={t.settings.reviewHint}>
+          <input
+            type="time"
+            className={`${inputBase} h-10 ${control}`}
+            defaultValue={profile.review_time.slice(0, 5)}
+            onBlur={(e) => e.target.value && e.target.value !== profile.review_time.slice(0, 5) && save({ review_time: e.target.value })}
+          />
+        </Row>
+        <Row as="label" label={t.settings.timezone}>
+          <Select
+            wide
             value={profile.timezone}
             options={zones.map((z) => ({ value: z, label: z.replace(/_/g, " ") }))}
             onChange={(v) => save({ timezone: v })}
           />
-          <div className="flex items-start justify-between gap-5">
-            <div className="min-w-0">
-              <p className="font-display text-[21px] leading-tight">{t.settings.alarm}</p>
-              <p className="mt-1 text-[13px] leading-relaxed text-ink-faint">{t.settings.alarmSwitchHint}</p>
-            </div>
-            <Switch checked={alarmEnabled} onChange={saveAlarm} label={t.settings.alarm} disabled={alarmBusy} />
-          </div>
-          <Unfold open={alarmEnabled}>
-            <Button variant="secondary" size="sm" onClick={toggleSoundPreview}>
-              {previewing ? t.settings.stopAlarm : t.settings.hearAlarm}
-            </Button>
-          </Unfold>
-          <div className="grid grid-cols-2 gap-5">
-            <SelectField
-              label={alarmEnabled ? t.settings.nagInterval : t.settings.nagIntervalGentle}
-              value={String(profile.nag_interval_minutes)}
-              options={withCurrent(INTERVALS, profile.nag_interval_minutes).map((n) => ({
-                value: String(n),
-                label: t.settings.minutes(n),
-              }))}
-              onChange={(v) => save({ nag_interval_minutes: Number(v) })}
+        </Row>
+      </Section>
+
+      <Section title={t.settings.you}>
+        <div id="name" className="scroll-mt-24">
+          <Row as="label" label={t.settings.name} hint={t.settings.nameHint}>
+            <input
+              className={`${inputBase} h-10 w-40 shrink-0`}
+              placeholder={t.settings.namePlaceholder}
+              defaultValue={displayName}
+              maxLength={30}
+              autoComplete="given-name"
+              onBlur={(e) => saveName(e.target.value)}
             />
-            <SelectField
-              label={t.settings.nagMax}
-              value={String(profile.nag_max)}
-              options={withCurrent(MAXES, profile.nag_max).map((n) => ({ value: String(n), label: t.settings.times(n) }))}
-              onChange={(v) => save({ nag_max: Number(v) })}
-            />
-          </div>
-          <p className="text-[13px] leading-relaxed text-ink-faint">
-            {alarmEnabled ? t.settings.alarmHint(profile.nag_interval_minutes) : t.settings.gentleHint(profile.nag_interval_minutes)}
-          </p>
-          {alarmEnabled && <p className="text-[13px] leading-relaxed text-ink-faint">{t.settings.closedNote}</p>}
+          </Row>
         </div>
+        <RowButton label={t.settings.account} hint={t.settings.accountHint} value={profile.username} onClick={() => setSheet("account")} />
       </Section>
 
-      <Section title={t.settings.notifications}>
-        <div className="space-y-3">
-          {push === "on" && (
-            <p className="flex items-center gap-2.5 text-[15px]">
-              <Icon d="M4.5 12.5l5 5L20 7" className="h-5 w-5" />
-              {t.notify.on}
-            </p>
-          )}
-          {push === "off" && <p className="text-[15px] text-ink-soft">{t.notify.off}</p>}
-          {push === "denied" && <Notice>{t.notify.denied}</Notice>}
-          {push === "unsupported" && <Notice>{t.notify.unsupported}</Notice>}
-          {push === "needs-install" && <Notice>{t.notify.needsInstall}</Notice>}
-          {pushBusy && <Notice>{t.notify.waiting}</Notice>}
-          {!pushBusy && pushNote && <Notice>{pushNote}</Notice>}
-          {push === "off" && (
-            <Button className="w-full" disabled={pushBusy} onClick={turnOnPush}>
-              {pushBusy ? t.notify.turningOn : t.settings.turnOn}
-            </Button>
-          )}
-          {push === "on" && (
-            <Button variant="secondary" className="w-full" onClick={sendTest}>
-              {t.notify.test}
-            </Button>
-          )}
-          <Button variant="ghost" className="w-full" onClick={() => setSheet("install")}>
-            {t.settings.installApp}
-          </Button>
-        </div>
-      </Section>
-
-      <Section title={t.settings.account}>
-        <div className="space-y-2">
-          <p className="pb-2 text-[14px] text-ink-soft">{t.settings.signedInAs(profile.username)}</p>
-          <Button variant="secondary" className="w-full" onClick={() => setSheet("password")}>
-            {t.settings.changePassword}
-          </Button>
-          <Button variant="secondary" className="w-full" onClick={() => window.confirm(t.settings.newCodesConfirm) && setSheet("codes")}>
-            {t.settings.newCodes}
-          </Button>
-          <Button variant="secondary" className="w-full" onClick={exportData}>
-            {t.settings.export}
-          </Button>
-          <Button variant="secondary" className="w-full" onClick={logout}>
-            {t.settings.logout}
-          </Button>
-          <Button variant="ghost" className="w-full" onClick={() => setSheet("delete")}>
-            {t.settings.deleteAccount}
-          </Button>
-        </div>
-      </Section>
-
-      <Section title={t.settings.feedback}>
-        <div className="space-y-3">
-          <p className="text-[14px] text-ink-soft">{t.feedback.settingsHint}</p>
-          <Button variant="secondary" className="w-full" onClick={() => setSheet("feedback")}>
-            {t.feedback.settingsButton}
-          </Button>
-        </div>
-      </Section>
-
-      <Section title={t.settings.legal}>
-        <div className="flex gap-6 text-[14px]">
+      <Section title={t.app.name}>
+        <RowButton label={t.settings.installApp} onClick={() => setSheet("install")} />
+        <RowButton label={t.feedback.settingsButton} hint={t.feedback.settingsHint} onClick={() => setSheet("feedback")} />
+        <div className="mt-4 flex gap-6 text-[14px]">
           <Link href="/privacy" className="text-ink underline decoration-line underline-offset-4 hover:decoration-ink">
             {t.settings.privacy}
           </Link>
@@ -335,6 +316,20 @@ export default function SettingsPage() {
         </div>
       </Section>
 
+      <Sheet open={sheet === "account"} onClose={() => setSheet(null)} title={t.settings.account}>
+        <p className="-mt-2 pb-3 text-[14px] text-ink-soft">{t.settings.signedInAs(profile.username)}</p>
+        <RowButton label={t.settings.changePassword} onClick={() => setSheet("password")} />
+        <RowButton
+          label={t.settings.newCodes}
+          hint={t.settings.newCodesHint}
+          onClick={() => window.confirm(t.settings.newCodesConfirm) && setSheet("codes")}
+        />
+        <RowButton label={t.settings.export} hint={t.settings.exportHint} onClick={exportData} />
+        <RowButton label={t.settings.deleteAccount} onClick={() => setSheet("delete")} />
+        <Button variant="secondary" className="mt-5 w-full" onClick={logout}>
+          {t.settings.logout}
+        </Button>
+      </Sheet>
       <Sheet open={sheet === "install"} onClose={() => setSheet(null)} title={t.settings.installApp}>
         <InstallGuide />
       </Sheet>
@@ -353,6 +348,69 @@ export default function SettingsPage() {
 
       <Toast message={toast} onDone={() => setToast(null)} />
     </div>
+  );
+}
+
+/** Eine Zeile: links Name und kurze Erklärung, rechts der Wert. as="label" → Antippen links öffnet das Feld. */
+function Row({ as: Tag = "div", label, hint, children }: { as?: "div" | "label"; label: string; hint?: string; children?: ReactNode }) {
+  return (
+    <Tag className="flex min-h-14 items-center justify-between gap-4 py-2">
+      <RowText label={label} hint={hint} />
+      {children}
+    </Tag>
+  );
+}
+
+/** Eine Zeile, die etwas öffnet. Die Tinte läuft über die ganze Breite. */
+function RowButton({ label, hint, value, onClick }: { label: string; hint?: string; value?: string; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      data-ink="click"
+      onClick={onClick}
+      className="-mx-5 flex min-h-14 w-[calc(100%+2.5rem)] items-center justify-between gap-4 bg-canvas px-5 py-2 text-left"
+    >
+      <RowText label={label} hint={hint} />
+      <span className="flex min-w-0 shrink-0 items-center gap-1.5 text-[15px] text-ink-soft">
+        {value && <span className="max-w-32 truncate">{value}</span>}
+        <Icon d={icons.chevronRight} />
+      </span>
+    </button>
+  );
+}
+
+function RowText({ label, hint }: { label: string; hint?: string }) {
+  return (
+    <span className="min-w-0">
+      <span className="block font-display text-[21px] leading-[1.15]">{label}</span>
+      {hint && <span className="mt-0.5 block text-[13px] leading-snug text-ink-faint">{hint}</span>}
+    </span>
+  );
+}
+
+function Select({
+  value,
+  options,
+  onChange,
+  wide = false,
+}: {
+  value: string;
+  options: { value: string; label: string }[];
+  onChange: (value: string) => void;
+  wide?: boolean;
+}) {
+  return (
+    <select
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      className={`${inputBase} h-10 truncate pr-5 ${wide ? "w-40 shrink-0" : control}`}
+    >
+      {options.map((o) => (
+        <option key={o.value} value={o.value}>
+          {o.label}
+        </option>
+      ))}
+    </select>
   );
 }
 

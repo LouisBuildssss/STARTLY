@@ -24,7 +24,7 @@ export const privacy: Record<"en" | "de", PrivacyText> = {
   en: {
     title: "Privacy policy",
     heading: "Privacy policy",
-    lastUpdated: "Last updated: 15 December 2026",
+    lastUpdated: "Last updated: 17 December 2026",
     otherLanguage: "Deutsche Version",
     controllerHeading: "1. Who is responsible?",
     controllerIntro: "The controller responsible for processing your data in this app is:",
@@ -84,7 +84,7 @@ export const privacy: Record<"en" | "de", PrivacyText> = {
           {
             title: "3.5 Storage on your device",
             text: [
-              "The app stores on your device that you are logged in and, while a timer or counter is open, its current state. It also installs a “service worker” (a small helper program of the browser that shows notifications). This is strictly necessary for the app to work (§ 25(2) No. 2 TDDDG). No cookies are used for advertising or tracking.",
+              "The app stores on your device that you are logged in, whether you chose light or dark and, while a timer or counter is open, its current state. It also installs a “service worker” (a small helper program of the browser that shows notifications). This is strictly necessary for the app to work (§ 25(2) No. 2 TDDDG). No cookies are used for advertising or tracking.",
             ],
           },
           {
@@ -234,7 +234,7 @@ export const privacy: Record<"en" | "de", PrivacyText> = {
   de: {
     title: "Datenschutzerklärung",
     heading: "Datenschutz­erklärung",
-    lastUpdated: "Stand: 15. Dezember 2026",
+    lastUpdated: "Stand: 17. Dezember 2026",
     otherLanguage: "English version",
     controllerHeading: "1. Wer ist verantwortlich?",
     controllerIntro: "Verantwortlich für die Verarbeitung deiner Daten in dieser App ist:",
@@ -294,7 +294,7 @@ export const privacy: Record<"en" | "de", PrivacyText> = {
           {
             title: "3.5 Speicherung auf deinem Gerät",
             text: [
-              "Die App speichert auf deinem Gerät, dass du angemeldet bist, und – solange ein Timer oder Zähler offen ist – dessen aktuellen Stand. Außerdem installiert sie einen „Service Worker“ (ein kleines Hilfsprogramm des Browsers, das Mitteilungen anzeigt). Das ist für die App unbedingt nötig (§ 25 Abs. 2 Nr. 2 TDDDG). Es werden keine Cookies für Werbung oder Tracking verwendet.",
+              "Die App speichert auf deinem Gerät, dass du angemeldet bist, ob du hell oder dunkel gewählt hast, und – solange ein Timer oder Zähler offen ist – dessen aktuellen Stand. Außerdem installiert sie einen „Service Worker“ (ein kleines Hilfsprogramm des Browsers, das Mitteilungen anzeigt). Das ist für die App unbedingt nötig (§ 25 Abs. 2 Nr. 2 TDDDG). Es werden keine Cookies für Werbung oder Tracking verwendet.",
             ],
           },
           {

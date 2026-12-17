@@ -5,7 +5,7 @@
 // Ein echtes Whiteboard ist immer weiß, deshalb sind die Farben hier in beiden Modi gleich.
 
 import { useId, type ReactNode } from "react";
-import { InkBlock } from "@/components/motion";
+import { keepFocus } from "@/components/ui";
 import type { BoardColor } from "@/lib/docs";
 import { t } from "@/messages/en";
 
@@ -30,44 +30,6 @@ export function Whiteboard({ children, tray, controls }: { children: ReactNode; 
     </div>
   );
 }
-
-/** Kleine Auswahl unter dem Board: ein grüner Block gleitet hinter das Gewählte. */
-export function Choice({
-  options,
-  index,
-  onPick,
-  faded = false,
-}: {
-  options: { label: string; icon: ReactNode }[];
-  index: number;
-  onPick: (index: number) => void;
-  faded?: boolean;
-}) {
-  return (
-    <div className={`relative isolate bg-canvas transition-opacity ${faded ? "opacity-50" : ""}`}>
-      <InkBlock index={index} count={options.length} />
-      <div className="invert-layer flex">
-        {options.map((x, i) => (
-          <button
-            key={x.label}
-            type="button"
-            aria-label={x.label}
-            aria-pressed={!faded && index === i}
-            onMouseDown={keepFocus}
-            onClick={() => onPick(i)}
-            className="press flex h-11 w-11 items-center justify-center"
-          >
-            {x.icon}
-          </button>
-        ))}
-      </div>
-      <InkBlock tint index={index} count={options.length} />
-    </div>
-  );
-}
-
-/** Am Computer bleibt das Schreibfeld offen, wenn man mitten im Schreiben Stift oder Größe wechselt. */
-const keepFocus = (e: { preventDefault: () => void }) => e.preventDefault();
 
 /** Ablage mit drei Stiften und Schwamm. */
 export function Tray({

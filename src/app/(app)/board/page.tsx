@@ -6,8 +6,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useSession } from "@/components/AppShell";
 import { BoardCanvas, MAX_ZOOM, type BoardHandle } from "@/components/BoardCanvas";
-import { Button, Display, ErrorText, Icon, Spinner, icons } from "@/components/ui";
-import { Choice, Tray, Whiteboard } from "@/components/Whiteboard";
+import { Button, Choice, Display, ErrorText, Icon, Spinner, icons } from "@/components/ui";
+import { Tray, Whiteboard } from "@/components/Whiteboard";
 import { boardPdf, shareOrDownload } from "@/lib/boardPdf";
 import { deleteBoardPage, fetchBoardPages, saveBoardPage, type BoardColor, type BoardContent, type BoardPage } from "@/lib/docs";
 import { todayKey } from "@/lib/time";

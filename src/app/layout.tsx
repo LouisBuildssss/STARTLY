@@ -3,6 +3,7 @@ import { Inter, Instrument_Serif } from "next/font/google";
 import { InkPress } from "@/components/InkPress";
 import { InstallPromptListener } from "@/components/InstallPromptListener";
 import { MotionProvider } from "@/components/motion";
+import { themeScript } from "@/lib/themeScript";
 import { t } from "@/messages/en";
 import "./globals.css";
 
@@ -35,16 +36,16 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
-    { media: "(prefers-color-scheme: dark)", color: "#000000" },
-  ],
 };
 
 // Das "Grundgerüst", das um jede Seite der App herum liegt.
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${inter.variable} ${instrument.variable} h-full antialiased`}>
+    // suppressHydrationWarning: Das Skript setzt data-theme, bevor React startet.
+    <html lang="en" className={`${inter.variable} ${instrument.variable} h-full antialiased`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+      </head>
       <body className="flex min-h-full flex-col bg-canvas font-sans text-ink">
         <InstallPromptListener />
         <InkPress />

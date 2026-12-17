@@ -5,6 +5,7 @@
 // Ein echtes Whiteboard ist immer weiß, deshalb sind die Farben hier in beiden Modi gleich.
 
 import { useId, type ReactNode } from "react";
+import { InkBlock } from "@/components/motion";
 import type { BoardColor } from "@/lib/docs";
 import { t } from "@/messages/en";
 
@@ -14,9 +15,9 @@ const pens: BoardColor[] = ["ink", "gold", "red"];
 /** Wand, Rahmen und Ablage. "controls" = die Knöpfe unter dem Board. */
 export function Whiteboard({ children, tray, controls }: { children: ReactNode; tray: ReactNode; controls: ReactNode }) {
   return (
-    <div className="board-wall -mx-5 px-3 pb-3 pt-4">
+    <div className="board-wall -mx-5 px-3 pb-2 pt-3">
       {/* So groß, dass die Ablage noch auf den Bildschirm passt – aber nie so klein, dass die Schrift unter 16px fällt. */}
-      <div className="relative mx-auto max-w-[max(318px,calc((100dvh-344px-env(safe-area-inset-top)-env(safe-area-inset-bottom))*0.707+20px))]">
+      <div className="relative mx-auto max-w-[max(318px,calc((100dvh-368px-env(safe-area-inset-top)-env(safe-area-inset-bottom))*0.707+20px))]">
         <div className="board-frame relative isolate rounded-[4px] px-[10px] pb-[14px] pt-[10px]">
           {corners.map((at) => (
             <span key={at} aria-hidden="true" className={`board-cap absolute h-6 w-6 rounded-[4px] ${at}`} />
@@ -29,6 +30,44 @@ export function Whiteboard({ children, tray, controls }: { children: ReactNode; 
     </div>
   );
 }
+
+/** Kleine Auswahl unter dem Board: ein grüner Block gleitet hinter das Gewählte. */
+export function Choice({
+  options,
+  index,
+  onPick,
+  faded = false,
+}: {
+  options: { label: string; icon: ReactNode }[];
+  index: number;
+  onPick: (index: number) => void;
+  faded?: boolean;
+}) {
+  return (
+    <div className={`relative isolate bg-canvas transition-opacity ${faded ? "opacity-50" : ""}`}>
+      <InkBlock index={index} count={options.length} />
+      <div className="invert-layer flex">
+        {options.map((x, i) => (
+          <button
+            key={x.label}
+            type="button"
+            aria-label={x.label}
+            aria-pressed={!faded && index === i}
+            onMouseDown={keepFocus}
+            onClick={() => onPick(i)}
+            className="press flex h-11 w-11 items-center justify-center"
+          >
+            {x.icon}
+          </button>
+        ))}
+      </div>
+      <InkBlock tint index={index} count={options.length} />
+    </div>
+  );
+}
+
+/** Am Computer bleibt das Schreibfeld offen, wenn man mitten im Schreiben Stift oder Größe wechselt. */
+const keepFocus = (e: { preventDefault: () => void }) => e.preventDefault();
 
 /** Ablage mit drei Stiften und Schwamm. */
 export function Tray({
@@ -63,6 +102,7 @@ function TrayItem({ label, held, onClick, children }: { label: string; held: boo
       type="button"
       aria-label={label}
       aria-pressed={held}
+      onMouseDown={keepFocus}
       onClick={onClick}
       className="pointer-events-auto relative h-11 w-[72px] focus-visible:outline-2 focus-visible:outline-leaf-dark"
     >

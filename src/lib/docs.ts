@@ -13,10 +13,13 @@ const table = () => createClient().from("questionnaire_answers");
 // ---------- Whiteboard ----------
 
 export type BoardColor = "ink" | "gold" | "red";
-/** Alle Maße beziehen sich auf eine Seite mit 1000 × 1414 (A4 hochkant). */
-export type BoardText = { id: string; x: number; y: number; text: string; color: BoardColor };
+/**
+ * Alle Maße beziehen sich auf eine Seite mit 1000 × 1414 (A4 hochkant).
+ * size: wie groß geschrieben bzw. wie dick gemalt (1 = normal; fehlt bei Seiten von vor dem Zoom).
+ */
+export type BoardText = { id: string; x: number; y: number; text: string; color: BoardColor; size?: number };
 /** points: x1, y1, x2, y2, … */
-export type BoardStroke = { id: string; color: BoardColor; points: number[] };
+export type BoardStroke = { id: string; color: BoardColor; points: number[]; size?: number };
 export type BoardContent = { texts: BoardText[]; strokes: BoardStroke[] };
 /** order: Zeitpunkt des Anlegens – danach wird sortiert. */
 export type BoardPage = BoardContent & { id: string; order: number };
@@ -52,10 +55,7 @@ export type TaskTarget = { target: Target; secs: number; count: number };
 
 export async function fetchTargets(taskIds: string[]): Promise<Record<string, TaskTarget>> {
   if (taskIds.length === 0) return {};
-  const { data, error } = await table()
-    .select("answers")
-    .in("answers->>kind", ["target", "focus"])
-    .in("answers->>taskId", taskIds);
+  const { data, error } = await table().select("answers").in("answers->>kind", ["target", "focus"]).in("answers->>taskId", taskIds);
   if (error) throw error;
   const rows = (data as { answers: { kind: string; taskId: string; target?: Target } & Partial<FocusEntry> }[]).map((r) => r.answers);
   const result: Record<string, TaskTarget> = {};

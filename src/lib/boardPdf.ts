@@ -23,6 +23,7 @@ export const MARKER_PAD = 0.12;
 // Auf Papier immer die hellen Farben (siehe globals.css), auch im dunklen Modus.
 const PAPER_COLORS: Record<BoardColor, string> = { ink: "#000000", gold: "#1b7a4a", red: "#000000" };
 const SCALE = 1.7; // ≈ 200 dpi auf A4
+const FINE_SCALE = 2.6; // ≈ 300 dpi, wenn klein geschrieben wurde (reingezoomt)
 
 /** Weiche Linie durch die Punkte – dieselbe Form wie auf dem Bildschirm (SVG-Pfad). */
 export function strokePath(p: number[]): string {
@@ -63,34 +64,36 @@ function wrap(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): st
 
 function drawPage(page: BoardContent, fontFamily: string): HTMLCanvasElement {
   const canvas = document.createElement("canvas");
-  canvas.width = Math.round(BOARD_W * SCALE);
-  canvas.height = Math.round(BOARD_H * SCALE);
+  const scale = [...page.texts, ...page.strokes].some((x) => (x.size ?? 1) < 0.7) ? FINE_SCALE : SCALE;
+  canvas.width = Math.round(BOARD_W * scale);
+  canvas.height = Math.round(BOARD_H * scale);
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("no canvas");
   ctx.fillStyle = "#ffffff";
   ctx.fillRect(0, 0, canvas.width, canvas.height);
-  ctx.scale(SCALE, SCALE);
+  ctx.scale(scale, scale);
 
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
   for (const stroke of page.strokes) {
     ctx.strokeStyle = PAPER_COLORS[stroke.color];
-    ctx.lineWidth = STROKE_WIDTH[stroke.color];
+    ctx.lineWidth = STROKE_WIDTH[stroke.color] * (stroke.size ?? 1);
     ctx.stroke(new Path2D(strokePath(stroke.points)));
   }
 
-  ctx.font = `${TEXT_SIZE}px ${fontFamily}`;
   ctx.textBaseline = "alphabetic";
-  const metrics = ctx.measureText("Hg");
-  const ascent = metrics.fontBoundingBoxAscent;
-  const lineHeight = TEXT_SIZE * TEXT_LINE;
-  const baseline = (lineHeight - ascent - metrics.fontBoundingBoxDescent) / 2 + ascent;
   for (const item of page.texts) {
+    const size = TEXT_SIZE * (item.size ?? 1);
+    ctx.font = `${size}px ${fontFamily}`;
+    const metrics = ctx.measureText("Hg");
+    const ascent = metrics.fontBoundingBoxAscent;
+    const lineHeight = size * TEXT_LINE;
+    const baseline = (lineHeight - ascent - metrics.fontBoundingBoxDescent) / 2 + ascent;
     wrap(ctx, item.text, BOARD_W - item.x - TEXT_MARGIN).forEach((line, i) => {
       const y = item.y + i * lineHeight + baseline;
       ctx.fillStyle = PAPER_COLORS[item.color];
       if (item.color === "red" && line.trim()) {
-        const pad = TEXT_SIZE * MARKER_PAD;
+        const pad = size * MARKER_PAD;
         ctx.fillRect(item.x - pad, y - ascent, ctx.measureText(line.trimEnd()).width + 2 * pad, ascent + metrics.fontBoundingBoxDescent);
         ctx.fillStyle = "#ffffff";
       }

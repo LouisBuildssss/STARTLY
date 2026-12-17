@@ -5,10 +5,9 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useSession } from "@/components/AppShell";
-import { InkBlock } from "@/components/motion";
-import { BoardCanvas } from "@/components/BoardCanvas";
+import { BoardCanvas, MAX_ZOOM, type BoardHandle } from "@/components/BoardCanvas";
 import { Button, Display, ErrorText, Icon, Spinner, icons } from "@/components/ui";
-import { Tray, Whiteboard } from "@/components/Whiteboard";
+import { Choice, Tray, Whiteboard } from "@/components/Whiteboard";
 import { boardPdf, shareOrDownload } from "@/lib/boardPdf";
 import { deleteBoardPage, fetchBoardPages, saveBoardPage, type BoardColor, type BoardContent, type BoardPage } from "@/lib/docs";
 import { todayKey } from "@/lib/time";
@@ -24,9 +23,15 @@ const isEmpty = (p: BoardContent) => p.texts.length === 0 && p.strokes.length ==
 
 /** Tippen oder malen. Der Schwamm liegt auf der Ablage und gilt, bis man wieder einen Stift nimmt. */
 const modes = [
-  { id: "text", label: t.board.text, icon: icons.text },
-  { id: "pen", label: t.board.pen, icon: icons.pen },
+  { id: "text", label: t.board.text, icon: <Icon d={icons.text} /> },
+  { id: "pen", label: t.board.pen, icon: <Icon d={icons.pen} /> },
 ] as const;
+
+/** Drei Größen, beim Schreiben als "A", beim Malen und Wischen als Punkt. Noch kleiner geht mit Zoomen. */
+const sizes = [1, 1.8, 3.2];
+const letters = ["text-[17px]", "text-[25px]", "text-[35px]"];
+const dots = ["h-1.5 w-1.5", "h-2.5 w-2.5", "h-[18px] w-[18px]"];
+const zoomSteps = [1, 1.5, 2, 3, 4, MAX_ZOOM];
 
 export default function BoardScreen() {
   const { profile } = useSession();
@@ -36,6 +41,9 @@ export default function BoardScreen() {
   const [mode, setMode] = useState<"text" | "pen">("text");
   const [erasing, setErasing] = useState(false);
   const [color, setColor] = useState<BoardColor>("ink");
+  const [size, setSize] = useState(0);
+  const [zoom, setZoom] = useState(1);
+  const canvas = useRef<BoardHandle>(null);
   const [undo, setUndo] = useState<BoardPage[]>([]);
   const [status, setStatus] = useState<"idle" | "saving" | "saved" | "failed">("idle");
   const [error, setError] = useState<string | null>(null);
@@ -130,9 +138,15 @@ export default function BoardScreen() {
     put(last);
   }
 
+  /** Andere Seite zeigen – immer zuerst im Ganzen. */
+  function goTo(next: number) {
+    setIndex(next);
+    setZoom(1);
+  }
+
   function addPage() {
     setPages([...pages!, newPage()]);
-    setIndex(pages!.length);
+    goTo(pages!.length);
     setErasing(false); // auf einer leeren Seite gibt es nichts zu wischen
   }
 
@@ -143,7 +157,7 @@ export default function BoardScreen() {
       await deleteBoardPage(page.id);
       const rest = pages!.filter((p) => p.id !== page.id);
       setPages(rest.length > 0 ? rest : [newPage()]);
-      setIndex(Math.max(0, current - 1));
+      goTo(Math.max(0, current - 1));
       setError(null);
     } catch {
       setError(t.common.error);
@@ -194,92 +208,139 @@ export default function BoardScreen() {
             onPen={(c) => {
               setColor(c);
               setErasing(false);
+              canvas.current?.restyle({ color: c });
             }}
             onEraser={() => setErasing(true)}
           />
         }
         controls={
-          <div className="mt-2 flex items-center justify-between">
-            <div className={`relative isolate bg-canvas transition-opacity ${erasing ? "opacity-50" : ""}`}>
-              <InkBlock index={mode === "text" ? 0 : 1} count={2} />
-              <div className="invert-layer flex">
-                {modes.map((x) => (
-                  <button
-                    key={x.id}
-                    type="button"
-                    aria-label={x.label}
-                    aria-pressed={!erasing && mode === x.id}
-                    onClick={() => {
-                      setMode(x.id);
-                      setErasing(false);
-                    }}
-                    className="press flex h-11 w-11 items-center justify-center"
-                  >
-                    <Icon d={x.icon} />
-                  </button>
-                ))}
-              </div>
-              <InkBlock tint index={mode === "text" ? 0 : 1} count={2} />
+          <div className="mt-2">
+            <div className="flex items-center justify-between">
+              <Choice
+                options={[...modes]}
+                index={mode === "text" ? 0 : 1}
+                faded={erasing}
+                onPick={(i) => {
+                  setMode(modes[i].id);
+                  setErasing(false);
+                }}
+              />
+              <Choice
+                options={b.sizes.map((label, i) => ({
+                  label,
+                  icon:
+                    mode === "text" && !erasing ? (
+                      <span className={`font-display leading-none ${letters[i]}`}>A</span>
+                    ) : (
+                      <span className={`rounded-full bg-current ${dots[i]}`} />
+                    ),
+                }))}
+                index={size}
+                onPick={(i) => {
+                  setSize(i);
+                  canvas.current?.restyle({ factor: sizes[i] });
+                }}
+              />
+              <button
+                type="button"
+                aria-label={b.undo}
+                onClick={undoLast}
+                disabled={!undo.some((p) => p.id === page.id)}
+                className={iconButton}
+              >
+                <Icon d={icons.undo} />
+              </button>
             </div>
-            <button
-              type="button"
-              aria-label={b.undo}
-              onClick={undoLast}
-              disabled={!undo.some((p) => p.id === page.id)}
-              className={iconButton}
-            >
-              <Icon d={icons.undo} />
-            </button>
-            {pages.length > 1 && (
+            <div className="mt-1 flex items-center justify-between">
               <div className="flex items-center">
                 <button
                   type="button"
-                  aria-label={b.prevPage}
-                  onClick={() => setIndex(current - 1)}
-                  disabled={current === 0}
+                  aria-label={b.zoomOut}
+                  onClick={() => canvas.current?.zoomTo(zoomSteps.findLast((z) => z < zoom - 0.01) ?? 1)}
+                  disabled={zoom <= 1}
                   className={iconButton}
                 >
-                  <Icon d="M15 6l-6 6 6 6" />
+                  <Icon d={icons.zoomOut} />
                 </button>
-                <span className="min-w-9 text-center text-[13px] font-medium tabular-nums text-ink">
-                  <span className="sr-only">{b.page(current + 1, pages.length)}</span>
-                  <span aria-hidden="true">{b.pageShort(current + 1, pages.length)}</span>
-                </span>
                 <button
                   type="button"
-                  aria-label={b.nextPage}
-                  onClick={() => setIndex(current + 1)}
-                  disabled={current === pages.length - 1}
+                  aria-label={b.zoomReset}
+                  onClick={() => canvas.current?.zoomTo(1)}
+                  className="press h-11 w-11 text-center text-[13px] font-medium tabular-nums text-ink"
+                >
+                  {b.zoomLevel(zoom)}
+                </button>
+                <button
+                  type="button"
+                  aria-label={b.zoomIn}
+                  onClick={() => canvas.current?.zoomTo(zoomSteps.find((z) => z > zoom + 0.01) ?? MAX_ZOOM)}
+                  disabled={zoom >= MAX_ZOOM}
                   className={iconButton}
                 >
-                  <Icon d="M9 6l6 6-6 6" />
+                  <Icon d={icons.zoomIn} />
                 </button>
               </div>
-            )}
-            <div className="flex">
-              <button
-                type="button"
-                aria-label={b.newPage}
-                onClick={addPage}
-                disabled={isEmpty(pages[pages.length - 1])}
-                className={iconButton}
-              >
-                <Icon d="M12 5v14M5 12h14" />
-              </button>
-              <button
-                type="button"
-                aria-label={b.deletePage}
-                onClick={removePage}
-                disabled={pages.length === 1 && isEmpty(page)}
-                className={iconButton}
-              >
-                <Icon d={icons.trash} />
-              </button>
+              {pages.length > 1 && (
+                <div className="flex items-center">
+                  <button
+                    type="button"
+                    aria-label={b.prevPage}
+                    onClick={() => goTo(current - 1)}
+                    disabled={current === 0}
+                    className={iconButton}
+                  >
+                    <Icon d="M15 6l-6 6 6 6" />
+                  </button>
+                  <span className="min-w-9 text-center text-[13px] font-medium tabular-nums text-ink">
+                    <span className="sr-only">{b.page(current + 1, pages.length)}</span>
+                    <span aria-hidden="true">{b.pageShort(current + 1, pages.length)}</span>
+                  </span>
+                  <button
+                    type="button"
+                    aria-label={b.nextPage}
+                    onClick={() => goTo(current + 1)}
+                    disabled={current === pages.length - 1}
+                    className={iconButton}
+                  >
+                    <Icon d="M9 6l6 6-6 6" />
+                  </button>
+                </div>
+              )}
+              <div className="flex">
+                <button
+                  type="button"
+                  aria-label={b.newPage}
+                  onClick={addPage}
+                  disabled={isEmpty(pages[pages.length - 1])}
+                  className={iconButton}
+                >
+                  <Icon d="M12 5v14M5 12h14" />
+                </button>
+                <button
+                  type="button"
+                  aria-label={b.deletePage}
+                  onClick={removePage}
+                  disabled={pages.length === 1 && isEmpty(page)}
+                  className={iconButton}
+                >
+                  <Icon d={icons.trash} />
+                </button>
+              </div>
             </div>
           </div>
         }
       >
-        <BoardCanvas key={page.id} content={page} tool={erasing ? "eraser" : mode} color={color} onChange={change} />
+        <BoardCanvas
+          key={page.id}
+          ref={canvas}
+          content={page}
+          tool={erasing ? "eraser" : mode}
+          color={color}
+          factor={sizes[size]}
+          zoom={zoom}
+          onZoom={setZoom}
+          onChange={change}
+        />
       </Whiteboard>
     </div>
   );

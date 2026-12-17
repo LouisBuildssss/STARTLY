@@ -21,7 +21,7 @@ function Logo() {
   return (
     <div className="flex items-center gap-2.5">
       <span className="flex h-9 w-9 items-center justify-center bg-primary text-on-primary">
-        <LaurelWreath className="h-8 w-8" strokeScale={1.3} />
+        <LaurelWreath className="h-8 w-8 text-leaf-flip" strokeScale={1.3} />
       </span>
       <span className="font-display text-[27px] leading-none">{t.app.name}</span>
     </div>

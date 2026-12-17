@@ -173,7 +173,7 @@ export function MonthCalendar({ tz, refreshKey }: { tz: string; refreshKey?: unk
         ) : dayTasks.length === 0 ? (
           <p className="pb-4 text-ink-soft">{t.calendar.nothing}</p>
         ) : (
-          <ul className="divide-y divide-line-soft pb-4">
+          <ul className="pb-4">
             {dayTasks.map((task) => (
               <li key={task.id} className="flex items-center gap-3 py-3">
                 <TaskStatusIcon status={task.status} />

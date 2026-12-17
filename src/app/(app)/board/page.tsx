@@ -1,12 +1,14 @@
 "use client";
 // "Board": ein Whiteboard für alles, was einem einfällt – schreiben, malen, als PDF speichern.
+// Sieht aus wie ein echtes (Whiteboard.tsx), gezeichnet wird in BoardCanvas.tsx.
 // Speichert von selbst kurz nach jeder Änderung (pro Seite eine Zeile, siehe src/lib/docs.ts).
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useSession } from "@/components/AppShell";
 import { InkBlock } from "@/components/motion";
-import { BoardCanvas, boardColorClass, type BoardTool } from "@/components/BoardCanvas";
+import { BoardCanvas } from "@/components/BoardCanvas";
 import { Button, Display, ErrorText, Icon, Spinner, icons } from "@/components/ui";
+import { Tray, Whiteboard } from "@/components/Whiteboard";
 import { boardPdf, shareOrDownload } from "@/lib/boardPdf";
 import { deleteBoardPage, fetchBoardPages, saveBoardPage, type BoardColor, type BoardContent, type BoardPage } from "@/lib/docs";
 import { todayKey } from "@/lib/time";
@@ -20,19 +22,19 @@ const MAX_UNDO = 60;
 const newPage = (): BoardPage => ({ id: crypto.randomUUID(), order: Date.now(), texts: [], strokes: [] });
 const isEmpty = (p: BoardContent) => p.texts.length === 0 && p.strokes.length === 0;
 
-const tools: { id: BoardTool; label: string; icon: string }[] = [
+/** Tippen oder malen. Der Schwamm liegt auf der Ablage und gilt, bis man wieder einen Stift nimmt. */
+const modes = [
   { id: "text", label: t.board.text, icon: icons.text },
   { id: "pen", label: t.board.pen, icon: icons.pen },
-  { id: "eraser", label: t.board.eraser, icon: icons.eraser },
-];
-const colors: BoardColor[] = ["ink", "gold", "red"];
+] as const;
 
 export default function BoardScreen() {
   const { profile } = useSession();
   const b = t.board;
   const [pages, setPages] = useState<BoardPage[] | null>(null);
   const [index, setIndex] = useState(0);
-  const [tool, setTool] = useState<BoardTool>("text");
+  const [mode, setMode] = useState<"text" | "pen">("text");
+  const [erasing, setErasing] = useState(false);
   const [color, setColor] = useState<BoardColor>("ink");
   const [undo, setUndo] = useState<BoardPage[]>([]);
   const [status, setStatus] = useState<"idle" | "saving" | "saved" | "failed">("idle");
@@ -131,6 +133,7 @@ export default function BoardScreen() {
   function addPage() {
     setPages([...pages!, newPage()]);
     setIndex(pages!.length);
+    setErasing(false); // auf einer leeren Seite gibt es nichts zu wischen
   }
 
   async function removePage() {
@@ -158,7 +161,7 @@ export default function BoardScreen() {
     }
   }
 
-  const iconButton = "press flex h-11 w-11 shrink-0 items-center justify-center bg-canvas text-ink disabled:opacity-25";
+  const iconButton = "press flex h-11 w-10 shrink-0 items-center justify-center text-ink disabled:opacity-25";
 
   return (
     <div className="page space-y-4">
@@ -183,87 +186,101 @@ export default function BoardScreen() {
 
       <ErrorText>{error}</ErrorText>
 
-      {/* Werkzeuge | Farben | Rückgängig */}
-      <div className="flex items-center justify-between border border-ink bg-canvas">
-        <div className="relative isolate bg-canvas">
-          <InkBlock index={tools.findIndex((x) => x.id === tool)} count={tools.length} />
-          <div className="invert-layer flex">
-            {tools.map((x) => (
-              <button
-                key={x.id}
-                type="button"
-                aria-label={x.label}
-                aria-pressed={tool === x.id}
-                onClick={() => setTool(x.id)}
-                className="press flex h-12 w-12 items-center justify-center"
-              >
-                <Icon d={x.icon} />
-              </button>
-            ))}
-          </div>
-          <InkBlock tint index={tools.findIndex((x) => x.id === tool)} count={tools.length} />
-        </div>
-        <div className={`flex transition-opacity ${tool === "eraser" ? "pointer-events-none opacity-30" : ""}`}>
-          {colors.map((c) => (
+      <Whiteboard
+        tray={
+          <Tray
+            color={color}
+            erasing={erasing}
+            onPen={(c) => {
+              setColor(c);
+              setErasing(false);
+            }}
+            onEraser={() => setErasing(true)}
+          />
+        }
+        controls={
+          <div className="mt-2 flex items-center justify-between">
+            <div className={`relative isolate bg-canvas transition-opacity ${erasing ? "opacity-50" : ""}`}>
+              <InkBlock index={mode === "text" ? 0 : 1} count={2} />
+              <div className="invert-layer flex">
+                {modes.map((x) => (
+                  <button
+                    key={x.id}
+                    type="button"
+                    aria-label={x.label}
+                    aria-pressed={!erasing && mode === x.id}
+                    onClick={() => {
+                      setMode(x.id);
+                      setErasing(false);
+                    }}
+                    className="press flex h-11 w-11 items-center justify-center"
+                  >
+                    <Icon d={x.icon} />
+                  </button>
+                ))}
+              </div>
+              <InkBlock tint index={mode === "text" ? 0 : 1} count={2} />
+            </div>
             <button
-              key={c}
               type="button"
-              aria-label={b.colors[c]}
-              aria-pressed={color === c}
-              onClick={() => setColor(c)}
-              className="press flex h-12 w-10 items-center justify-center text-ink"
+              aria-label={b.undo}
+              onClick={undoLast}
+              disabled={!undo.some((p) => p.id === page.id)}
+              className={iconButton}
             >
-              <span
-                className={`flex h-7 w-7 items-center justify-center border transition-colors duration-200 ${color === c ? "border-ink" : "border-transparent"}`}
-              >
-                {/* kurzer Strich, so dick und hell wie der Stift */}
-                <span className={`w-4 -rotate-45 bg-current ${c === "red" ? "h-2" : "h-[2.5px]"} ${boardColorClass[c]}`} />
-              </span>
+              <Icon d={icons.undo} />
             </button>
-          ))}
-        </div>
-        <button type="button" aria-label={b.undo} onClick={undoLast} disabled={!undo.some((p) => p.id === page.id)} className={iconButton}>
-          <Icon d={icons.undo} />
-        </button>
-      </div>
-
-      <BoardCanvas key={page.id} content={page} tool={tool} color={color} onChange={change} />
-
-      <div className="flex items-center justify-between">
-        <button
-          type="button"
-          aria-label={b.deletePage}
-          onClick={removePage}
-          disabled={pages.length === 1 && isEmpty(page)}
-          className={iconButton}
-        >
-          <Icon d={icons.trash} />
-        </button>
-        <div className="flex items-center gap-1">
-          <button
-            type="button"
-            aria-label={b.prevPage}
-            onClick={() => setIndex(current - 1)}
-            disabled={current === 0}
-            className={iconButton}
-          >
-            <Icon d="M15 6l-6 6 6 6" />
-          </button>
-          <span className="min-w-[88px] text-center text-[13px] tabular-nums text-ink-soft">{b.page(current + 1, pages.length)}</span>
-          <button
-            type="button"
-            aria-label={b.nextPage}
-            onClick={() => setIndex(current + 1)}
-            disabled={current === pages.length - 1}
-            className={iconButton}
-          >
-            <Icon d="M9 6l6 6-6 6" />
-          </button>
-        </div>
-        <button type="button" aria-label={b.newPage} onClick={addPage} disabled={isEmpty(pages[pages.length - 1])} className={iconButton}>
-          <Icon d="M12 5v14M5 12h14" />
-        </button>
-      </div>
+            {pages.length > 1 && (
+              <div className="flex items-center">
+                <button
+                  type="button"
+                  aria-label={b.prevPage}
+                  onClick={() => setIndex(current - 1)}
+                  disabled={current === 0}
+                  className={iconButton}
+                >
+                  <Icon d="M15 6l-6 6 6 6" />
+                </button>
+                <span className="min-w-9 text-center text-[13px] font-medium tabular-nums text-ink">
+                  <span className="sr-only">{b.page(current + 1, pages.length)}</span>
+                  <span aria-hidden="true">{b.pageShort(current + 1, pages.length)}</span>
+                </span>
+                <button
+                  type="button"
+                  aria-label={b.nextPage}
+                  onClick={() => setIndex(current + 1)}
+                  disabled={current === pages.length - 1}
+                  className={iconButton}
+                >
+                  <Icon d="M9 6l6 6-6 6" />
+                </button>
+              </div>
+            )}
+            <div className="flex">
+              <button
+                type="button"
+                aria-label={b.newPage}
+                onClick={addPage}
+                disabled={isEmpty(pages[pages.length - 1])}
+                className={iconButton}
+              >
+                <Icon d="M12 5v14M5 12h14" />
+              </button>
+              <button
+                type="button"
+                aria-label={b.deletePage}
+                onClick={removePage}
+                disabled={pages.length === 1 && isEmpty(page)}
+                className={iconButton}
+              >
+                <Icon d={icons.trash} />
+              </button>
+            </div>
+          </div>
+        }
+      >
+        <BoardCanvas key={page.id} content={page} tool={erasing ? "eraser" : mode} color={color} onChange={change} />
+      </Whiteboard>
     </div>
   );
 }

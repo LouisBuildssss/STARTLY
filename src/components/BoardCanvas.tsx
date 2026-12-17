@@ -14,8 +14,8 @@ import { t } from "@/messages/en";
 
 export type BoardTool = "text" | "pen" | "eraser";
 
-/** Farbe der Stifte; "red" ist der Marker (siehe boardPdf.ts). */
-export const boardColorClass: Record<BoardColor, string> = { ink: "text-ink", gold: "text-leaf", red: "text-ink" };
+/** Farbe der Stifte; "red" ist der Marker (siehe boardPdf.ts). Das Board ist immer weiß, also in beiden Modi gleich. */
+const boardColorClass: Record<BoardColor, string> = { ink: "text-stage", gold: "text-leaf-dark", red: "text-stage" };
 
 const MAX_TEXT = 800;
 const ERASER_RADIUS = 26;
@@ -26,7 +26,9 @@ const place = (x: number, y: number) => ({ left: `${(x / BOARD_W) * 100}%`, top:
 
 /** Striche neu zu zeichnen kostet Zeit – nur, wenn sich wirklich einer geändert hat. */
 const Strokes = memo(function Strokes({ strokes }: { strokes: BoardStroke[] }) {
-  return strokes.map((s) => <path key={s.id} d={strokePath(s.points)} strokeWidth={STROKE_WIDTH[s.color]} className={boardColorClass[s.color]} />);
+  return strokes.map((s) => (
+    <path key={s.id} d={strokePath(s.points)} strokeWidth={STROKE_WIDTH[s.color]} className={boardColorClass[s.color]} />
+  ));
 });
 
 /** Berührt der Radierer (kleiner Kreis) diesen Strich? */
@@ -236,7 +238,7 @@ export function BoardCanvas({
       onPointerUp={up}
       onPointerCancel={up}
       onClick={clickBoard}
-      className={`relative w-full select-none overflow-hidden border border-ink bg-canvas [-webkit-touch-callout:none] ${tool === "text" ? "cursor-text" : "cursor-crosshair"}`}
+      className={`relative w-full select-none board-surface overflow-hidden text-stage [-webkit-touch-callout:none] ${tool === "text" ? "cursor-text" : "cursor-crosshair"}`}
       style={{ aspectRatio: `${BOARD_W} / ${BOARD_H}`, containerType: "inline-size", touchAction: tool === "text" ? "pan-y" : "none" }}
     >
       <svg
@@ -277,8 +279,8 @@ export function BoardCanvas({
           >
             {item.color === "red" ? (
               <span
-                className="bg-ink box-decoration-clone text-canvas"
-                style={{ boxShadow: `${MARKER_PAD}em 0 0 var(--color-ink), -${MARKER_PAD}em 0 0 var(--color-ink)` }}
+                className="bg-stage box-decoration-clone text-on-stage"
+                style={{ boxShadow: `${MARKER_PAD}em 0 0 var(--color-stage), -${MARKER_PAD}em 0 0 var(--color-stage)` }}
               >
                 {item.text}
               </span>
@@ -301,13 +303,13 @@ export function BoardCanvas({
           onKeyDown={(e) => e.key === "Escape" && editorRef.current?.blur()}
           onPointerDown={(e) => e.stopPropagation()}
           onClick={(e) => e.stopPropagation()}
-          className={`${textClass} block resize-none select-text overflow-hidden rounded-none border-0 bg-transparent p-0 caret-ink shadow-[0_1px_0_0_var(--color-ink)] outline-none ${boardColorClass[editing.color]}`}
+          className={`${textClass} block resize-none select-text overflow-hidden rounded-none border-0 bg-transparent p-0 caret-stage shadow-[0_1px_0_0_var(--color-stage)] outline-none ${boardColorClass[editing.color]}`}
           style={{ ...place(editing.x, editing.y), ...textStyle, width: `${((BOARD_W - editing.x - TEXT_MARGIN) / BOARD_W) * 100}%` }}
         />
       )}
 
       {empty && (
-        <p className="pointer-events-none absolute inset-x-0 top-[38%] px-8 text-center font-display text-[26px] italic text-ink-faint">
+        <p className="pointer-events-none absolute inset-x-0 top-[38%] px-8 text-center font-display text-[26px] italic text-stage/50">
           {tool === "pen" ? t.board.hintPen : t.board.hint}
         </p>
       )}

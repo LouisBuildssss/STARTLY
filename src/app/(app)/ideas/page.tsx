@@ -130,7 +130,7 @@ export default function IdeasPage() {
             <p className="font-display text-[28px] leading-tight">{ideas.month_goal}</p>
           </Section>
           <Section title={t.questionnaire.weekGoals}>
-            <ul className="divide-y divide-line-soft">
+            <ul>
               {ideas.week_goals.map((g) => (
                 <li key={g} className="py-2.5 font-display text-[21px] leading-[26px] first:pt-0 last:pb-0">
                   {g}
@@ -139,7 +139,7 @@ export default function IdeasPage() {
             </ul>
           </Section>
           <Section title={t.questionnaire.dailyTasks}>
-            <ul className="divide-y divide-line-soft">
+            <ul>
               {ideas.daily_tasks.map((task) => (
                 <li key={task.title} className="flex gap-4 py-2.5 font-display text-[21px] leading-[26px] first:pt-0 last:pb-0">
                   <span className="w-12 shrink-0 text-[13px] font-medium tabular-nums">{task.time}</span>

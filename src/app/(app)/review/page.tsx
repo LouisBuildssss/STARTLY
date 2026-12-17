@@ -80,7 +80,7 @@ export default function ReviewPage() {
                   <span className="text-[24px]">{t.review.streakUnit(streak)}</span>
                 </dd>
               </div>
-              <div className="border-l border-line pl-5">
+              <div>
                 <dt className="text-[13px] text-ink-soft">{t.review.done}</dt>
                 <dd className="mt-1 font-display text-[88px] leading-[0.95] tabular-nums">
                   <CountUp value={done.length} />
@@ -103,7 +103,7 @@ export default function ReviewPage() {
             <>
               {open.length > 0 && (
                 <Section title={t.review.notDone}>
-                  <ul className="divide-y divide-line-soft">
+                  <ul className="space-y-3">
                     {open.map((task) => (
                       <li key={task.id} className="space-y-3 py-4 first:pt-0 last:pb-0">
                         <p className="flex gap-4 font-display text-[21px] leading-[26px]">

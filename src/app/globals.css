@@ -6,7 +6,7 @@
   - Jede Farbe hat EINE Aufgabe: Grün ("leaf") = geschafft oder gerade aktiv (Haken, Kranz, Serie, volle Tage,
     aktiver Tab, Schalter an, gewähltes Werkzeug). Schwarz = wichtig oder noch offen. Drei Grautöne für leisen Text
     und feine Linien. Keine weiteren Farben.
-  - Keine Kästen mit runden Ecken. Bereiche trennt eine feine schwarze Linie (Klasse "rule").
+  - Keine Kästen mit runden Ecken und keine Trennlinien: Bereiche trennt nur Abstand und eine große Überschrift.
   - Wichtiges wird nicht bunt, sondern UMGEKEHRT (weiß auf schwarz): Hauptknöpfe,
     verspätete Uhrzeit, Statusfläche. Auch Berührungen kehren um (siehe "Tinte" unten).
   Alle Bildschirme benutzen nur diese Namen (z. B. bg-canvas, text-ink), nie direkte Farben.
@@ -95,19 +95,6 @@ select {
 }
 
 @layer components {
-  /* Feine schwarze Linie über einem Bereich. Sie zeichnet sich beim Öffnen von links nach rechts. */
-  .rule {
-    position: relative;
-  }
-  .rule::before {
-    content: "";
-    position: absolute;
-    inset: 0 0 auto;
-    height: 1px;
-    background: var(--color-ink);
-    transform-origin: left;
-  }
-
   /* Schraffur wie im Druck: "geplant, aber weniger als die Hälfte geschafft". */
   .hatch {
     background-image: repeating-linear-gradient(135deg, currentColor 0 1px, transparent 1px 5px);
@@ -163,6 +150,56 @@ select {
     mix-blend-mode: normal;
   }
 
+  /*
+    Whiteboard (Whiteboard.tsx) nach Louis' Foto: die einzige Stelle mit Licht, Schatten und Verläufen.
+    Rahmen = vier Alu-Leisten als Hintergrund, die schwarzen Ecken liegen darüber, die weiße Fläche zuoberst.
+  */
+  .board-wall {
+    --wall: #b4b7b9;
+    background: radial-gradient(130% 80% at 50% 15%, #d3d5d6, var(--wall));
+    box-shadow: 0 50vh 0 var(--wall); /* die Wand geht bis zur Leiste unten weiter */
+  }
+  .board-frame {
+    background:
+      linear-gradient(to bottom, #ffffff, #d3d6d8 55%, #9a9ea2) top / 100% 10px no-repeat,
+      linear-gradient(to bottom, #f3f4f5, #c6cacd 60%, #8e9296) bottom / 100% 14px no-repeat,
+      linear-gradient(to right, #ffffff, #d3d6d8 55%, #9a9ea2) left / 10px 100% no-repeat,
+      linear-gradient(to left, #ffffff, #d3d6d8 55%, #9a9ea2) right / 10px 100% no-repeat,
+      #ffffff;
+    box-shadow:
+      0 1px 2px rgb(0 0 0 / 0.35),
+      5px 14px 26px rgb(0 0 0 / 0.3);
+  }
+  .board-cap {
+    background: linear-gradient(135deg, #55585b, #232527 45%, #17181a);
+  }
+  .board-surface {
+    background: linear-gradient(112deg, #ffffff 30%, #f7f8f8 44%, #ffffff 58%);
+    box-shadow:
+      0 0 0 1px rgb(0 0 0 / 0.28),
+      inset 0 2px 7px rgb(0 0 0 / 0.13);
+  }
+  .board-tray {
+    border-radius: 2px;
+    background:
+      linear-gradient(#232527, #232527) left / 5px 100% no-repeat,
+      linear-gradient(#232527, #232527) right / 5px 100% no-repeat,
+      linear-gradient(to bottom, #ffffff, #cdd1d4 45%, #868b8f);
+    box-shadow: 0 5px 8px rgb(0 0 0 / 0.35);
+  }
+  .board-item {
+    filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.4));
+    transition:
+      translate 0.4s var(--ease-spring),
+      rotate 0.4s var(--ease-spring);
+  }
+  @media (prefers-color-scheme: dark) {
+    .board-wall {
+      --wall: #26282a;
+      background: radial-gradient(130% 80% at 50% 15%, #45484a, var(--wall));
+    }
+  }
+
   /* Durchstreichen: Der Strich zieht sich von Zeile zu Zeile durch den Text. */
   .strike {
     background: linear-gradient(currentColor, currentColor) no-repeat 0 56% / 0% 1px;
@@ -186,9 +223,9 @@ select {
   }
 
   /*
-    Seite öffnen: Linien zeichnen sich, Überschriften steigen hinter einer Kante hoch, der Rest
-    rückt nach – alles gestaffelt. Beim Tab-Wechsel kommt es von der Seite, zu der man geht
-    (html[data-dir], gesetzt in BottomNav). Next.js hält alte Seiten im Hintergrund bereit;
+    Seite öffnen: Überschriften steigen hinter einer Kante hoch, der Rest rückt gestaffelt nach.
+    Beim Tab-Wechsel ist es ruhiger: alles gleitet zusammen und kurz von der Seite herein, zu der
+    man geht (html[data-dir], gesetzt in BottomNav). Next.js hält alte Seiten im Hintergrund bereit;
     CSS-Animationen starten trotzdem jedes Mal neu, weil die Seite dabei neu eingeblendet wird.
   */
   .page > * {
@@ -212,9 +249,6 @@ select {
   .page > :not([data-float], [data-own-motion]) {
     animation: page-in 0.6s var(--ease-ink) var(--d) backwards;
   }
-  .rule::before {
-    animation: rule-in 0.9s var(--ease-ink) var(--d, 0ms) backwards;
-  }
   .reveal {
     animation: reveal 0.8s var(--ease-ink) calc(var(--d, 0ms) + var(--i, 0) * 70ms) backwards;
   }
@@ -231,6 +265,13 @@ select {
   }
   .slide-x {
     animation: slide-x 0.45s var(--ease-ink) backwards;
+  }
+  html[data-dir] .page > * {
+    --d: 0ms;
+  }
+  html[data-dir] .page > :not([data-float], [data-own-motion]),
+  html[data-dir] .page :is(.reveal, .unroll, .wipe) {
+    animation-duration: 0.4s;
   }
   .nav-in {
     animation: nav-in 0.5s var(--ease-ink) backwards;
@@ -284,11 +325,11 @@ select {
 }
 
 html[data-dir="next"] {
-  --from-x: 36px;
+  --from-x: 20px;
   --from-y: 0px;
 }
 html[data-dir="prev"] {
-  --from-x: -36px;
+  --from-x: -20px;
   --from-y: 0px;
 }
 
@@ -301,11 +342,6 @@ html[data-dir="prev"] {
   from {
     opacity: 0;
     transform: translate3d(var(--from-x, 0px), var(--from-y, 16px), 0);
-  }
-}
-@keyframes rule-in {
-  from {
-    transform: scaleX(0);
   }
 }
 @keyframes reveal {

@@ -7,7 +7,7 @@
 // - Android → Ein-Tipp-Knopf "Install Laurive" (wenn der Browser es anbietet), sonst Schritte
 // - Computer → Link aufs Handy holen
 
-import { useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
+import { useState, useSyncExternalStore, type ReactNode } from "react";
 import { Words } from "@/components/motion";
 import { Button, Notice } from "@/components/ui";
 import { promptInstall, useCanPromptInstall } from "@/lib/installPrompt";
@@ -129,7 +129,7 @@ function Steps({ steps, icons }: { steps: readonly string[]; icons: (ReactNode |
   return (
     <ol>
       {steps.map((step, i) => (
-        <li key={step} className="rule flex items-center gap-4 py-4" style={{ "--d": `${150 + i * 110}ms` } as CSSProperties}>
+        <li key={step} className="flex items-center gap-4 py-4">
           <span className="w-7 shrink-0 font-display text-[36px] leading-none">{i + 1}</span>
           <span className="flex-1 text-[15px] leading-snug">{step}</span>
           {icons[i] && (

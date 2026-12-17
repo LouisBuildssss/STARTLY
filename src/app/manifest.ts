@@ -16,9 +16,9 @@ export default function manifest(): MetadataRoute.Manifest {
     theme_color: "#000000",
     icons: [
       // Lorbeerkranz mit "Laurive". Neue Dateinamen, damit Handys das neue Symbol holen.
-      { src: "/icons/laurive-black-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
-      { src: "/icons/laurive-black-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
-      { src: "/icons/laurive-black-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+      { src: "/icons/laurive-leaf-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
+      { src: "/icons/laurive-leaf-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
+      { src: "/icons/laurive-leaf-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
   };
 }

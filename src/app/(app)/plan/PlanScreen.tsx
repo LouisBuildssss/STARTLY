@@ -272,7 +272,7 @@ export function PlanScreen({ aiEnabled }: { aiEnabled: boolean }) {
       </section>
 
       {aiEnabled && (
-        <section className="rule space-y-4 pt-6">
+        <section className="space-y-4 pt-6">
           <label htmlFor="plan-text" className="block text-[15px] font-medium text-ink">
             {t.plan.aiHeading}
           </label>

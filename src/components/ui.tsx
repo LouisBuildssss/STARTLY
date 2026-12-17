@@ -207,7 +207,7 @@ export function Section({
   className?: string;
 }) {
   return (
-    <section className={`rule pt-4 ${className}`}>
+    <section className={`pt-4 ${className}`}>
       {title && (
         <div className="mb-4 flex min-h-9 items-center justify-between gap-3">
           <h2 className="font-display text-[30px] leading-none">{title}</h2>

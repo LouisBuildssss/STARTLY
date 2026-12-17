@@ -92,7 +92,7 @@ export function GoalSection({
       )}
 
       {goals.length > 0 && (
-        <ul className="mb-4 divide-y divide-line-soft">
+        <ul className="mb-4">
           <AnimatePresence initial={false}>
             {goals.map((goal) => {
               const parent = parentOptions.find((p) => p.id === goal.parent_goal_id);

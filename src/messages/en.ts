@@ -256,6 +256,7 @@ export const en = {
     undo: "Undo",
     colors: { ink: "Black", gold: "Green", red: "Marker" },
     page: (n: number, total: number) => `Page ${n} of ${total}`,
+    pageShort: (n: number, total: number) => `${n} / ${total}`,
     prevPage: "Previous page",
     nextPage: "Next page",
     newPage: "New page",

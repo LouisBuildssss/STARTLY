@@ -197,7 +197,7 @@ function Today() {
         <p className="text-[13px] text-ink-faint">{t.today.planHint}</p>
       </div>
 
-      <Link href="/goals" data-ink="click" className="rule group block bg-canvas py-5">
+      <Link href="/goals" data-ink="click" className="group block bg-canvas py-5">
         {goals.week.length === 0 && !goals.month ? (
           <span className="flex items-center justify-between font-display text-[21px]">
             {t.today.noGoals}

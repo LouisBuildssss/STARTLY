@@ -81,7 +81,7 @@ export default function WeekPage() {
         {last.goals.length > 0 && (
           <div className="mt-5 space-y-3">
             <h3 className="text-[13px] font-medium text-ink-faint">{t.week.lastGoals}</h3>
-            <ul className="divide-y divide-line-soft">
+            <ul>
               {last.goals.map((g) => (
                 <li key={g.id} className="flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0">
                   <span className="font-display text-[21px] leading-[26px]">

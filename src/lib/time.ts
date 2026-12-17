@@ -60,6 +60,17 @@ export function weekdayShort(key: string): string {
   return new Intl.DateTimeFormat("en", { weekday: "short" }).format(new Date(y, m - 1, d));
 }
 
+/** Kurzer Monat, z. B. "Dec". */
+export function monthShort(key: string): string {
+  const [y, m, d] = key.split("-").map(Number);
+  return new Intl.DateTimeFormat("en", { month: "short" }).format(new Date(y, m - 1, d));
+}
+
+/** Tag im Monat, z. B. 27. */
+export function dayOfMonth(key: string): number {
+  return Number(key.slice(8));
+}
+
 /** Datum lesbar, z. B. "Friday, Nov 27". */
 export function formatDayLong(key: string): string {
   const [y, m, d] = key.split("-").map(Number);
@@ -91,6 +102,13 @@ export function nextQuarterHour(tz: string): string {
   const now = nowIn(tz);
   const minutes = now.getHours() * 60 + now.getMinutes();
   const next = Math.min(Math.ceil((minutes + 1) / 15) * 15, 23 * 60 + 45);
+  return `${String(Math.floor(next / 60)).padStart(2, "0")}:${String(next % 60).padStart(2, "0")}`;
+}
+
+/** Eine Stunde nach "HH:mm", spätestens 23:45 (Vorschlag für die nächste Aufgabe). */
+export function hourAfter(time: string): string {
+  const [h, m] = time.split(":").map(Number);
+  const next = Math.min(h * 60 + m + 60, 23 * 60 + 45);
   return `${String(Math.floor(next / 60)).padStart(2, "0")}:${String(next % 60).padStart(2, "0")}`;
 }
 

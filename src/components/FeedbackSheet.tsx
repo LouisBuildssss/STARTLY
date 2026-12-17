@@ -10,7 +10,7 @@ import { Button, ErrorText, Sheet, Toast, inputBase } from "@/components/ui";
 import { createClient } from "@/lib/supabase/client";
 import { t } from "@/messages/en";
 
-const label = "mb-1 block text-[13px] text-ink-soft";
+const label = "mb-1 block text-[15px] text-ink-soft";
 
 function Star({ filled }: { filled: boolean }) {
   return (
@@ -55,7 +55,7 @@ export function FeedbackSheet({ onClose, onSent }: { onClose: () => void; onSent
   return (
     <Sheet open onClose={onClose} title={f.title}>
       <div className="space-y-5">
-        <p className="text-[14px] leading-relaxed text-ink-soft">{f.intro}</p>
+        <p className="text-[15px] leading-relaxed text-ink-soft">{f.intro}</p>
 
         <div>
           <span className={label}>{f.ratingLabel}</span>
@@ -87,7 +87,7 @@ export function FeedbackSheet({ onClose, onSent }: { onClose: () => void; onSent
             className={`${inputBase} block w-full resize-none py-2 leading-relaxed`}
           />
         </label>
-        <p className="text-[13px] text-ink-faint">{f.anonymous}</p>
+        <p className="text-[15px] text-ink-faint">{f.anonymous}</p>
 
         <ErrorText>{error}</ErrorText>
         <div className="space-y-1">

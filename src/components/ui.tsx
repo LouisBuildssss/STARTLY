@@ -38,7 +38,7 @@ const variants: Record<Variant, string> = {
 };
 
 const sizes: Record<Size, string> = {
-  sm: "h-10 px-4 text-[13px]",
+  sm: "h-10 px-4 text-[15px]",
   md: "h-12 px-5 text-[15px]",
   lg: "h-[60px] px-6 text-[17px]",
   /** Quadratischer Knopf nur mit Symbol (z. B. "+"). */
@@ -100,12 +100,12 @@ export function Field({
 }: InputHTMLAttributes<HTMLInputElement> & { label: string; hint?: string; error?: string | null }) {
   return (
     <label className={`block ${className}`}>
-      <span className="block text-[13px] text-ink-soft">{label}</span>
+      <span className="block text-[15px] text-ink-soft">{label}</span>
       <input className={inputClass} {...props} />
       {error ? (
-        <span className="mt-2 block text-[13px] font-medium text-ink">{error}</span>
+        <span className="mt-2 block text-[15px] font-medium text-ink">{error}</span>
       ) : hint ? (
-        <span className="mt-2 block text-[13px] leading-relaxed text-ink-faint">{hint}</span>
+        <span className="mt-2 block text-[15px] leading-relaxed text-ink-faint">{hint}</span>
       ) : null}
     </label>
   );
@@ -183,7 +183,7 @@ export function SelectField({
 }) {
   return (
     <label className="block">
-      <span className="block text-[13px] text-ink-soft">{label}</span>
+      <span className="block text-[15px] text-ink-soft">{label}</span>
       <select value={value} onChange={(e) => onChange(e.target.value)} className={`${inputClass} truncate pr-5`}>
         {options.map((o) => (
           <option key={o.value} value={o.value}>
@@ -211,7 +211,7 @@ export function Section({
     <section className={`pt-4 ${className}`}>
       {title && (
         <div className="mb-4 flex min-h-9 items-center justify-between gap-3">
-          <h2 className="font-display text-[30px] leading-none">{title}</h2>
+          <h2 className="font-display text-[25px] leading-none">{title}</h2>
           {right}
         </div>
       )}
@@ -224,7 +224,7 @@ export function Section({
 export function ErrorText({ children }: { children: ReactNode }) {
   if (!children) return null;
   return (
-    <p role="alert" className="wipe bg-primary px-4 py-3 text-[14px] leading-relaxed text-on-primary">
+    <p role="alert" className="wipe bg-primary px-4 py-3 text-[15px] leading-relaxed text-on-primary">
       {children}
     </p>
   );
@@ -232,7 +232,7 @@ export function ErrorText({ children }: { children: ReactNode }) {
 
 /** Hinweis: kräftiger Strich links. */
 export function Notice({ children }: { children: ReactNode }) {
-  return <p className="border-l-[3px] border-ink py-0.5 pl-4 text-[14px] leading-relaxed text-ink">{children}</p>;
+  return <p className="border-l-[3px] border-ink py-0.5 pl-4 text-[15px] leading-relaxed text-ink">{children}</p>;
 }
 
 /** Ladezeichen: der Lorbeerkranz, dessen Blätter reihum aufleuchten. Erscheint erst nach einem kurzen Moment. */
@@ -246,7 +246,7 @@ export function Spinner({ label }: { label?: string }) {
 }
 
 /** Große Überschrift in der eleganten Serifenschrift, steigt beim Öffnen hinter einer Kante hoch. */
-export function Display({ children, size = "text-[56px]", className = "" }: { children: ReactNode; size?: string; className?: string }) {
+export function Display({ children, size = "text-[42px]", className = "" }: { children: ReactNode; size?: string; className?: string }) {
   return (
     <h1 className={`pb-[0.1em] font-display font-normal leading-[0.95] tracking-[-0.015em] text-balance ${size} ${className}`}>
       <span className="reveal block">{children}</span>
@@ -354,7 +354,7 @@ function SheetPanel({ onClose, title, children }: { onClose: () => void; title: 
         <div className="-mx-5 mb-5 cursor-grab touch-none px-5 pt-3 active:cursor-grabbing" onPointerDown={(e) => drag.start(e)}>
           <div className="mx-auto mb-5 h-[3px] w-9 bg-ink sm:hidden" aria-hidden="true" />
           <div className="flex items-start justify-between gap-4">
-            <h2 className="pt-1 font-display text-[36px] leading-none">{title}</h2>
+            <h2 className="pt-1 font-display text-[28px] leading-none">{title}</h2>
             <button
               type="button"
               onClick={onClose}
@@ -393,7 +393,7 @@ export function Toast({ message, onDone }: { message: string | null; onDone: () 
             animate={{ y: 0 }}
             exit={{ y: "110%" }}
             transition={{ type: "spring", stiffness: 420, damping: 36 }}
-            className="w-full max-w-md border border-canvas bg-primary px-5 py-3.5 text-center text-[14px] font-medium text-on-primary"
+            className="w-full max-w-md border border-canvas bg-primary px-5 py-3.5 text-center text-[15px] font-medium text-on-primary"
           >
             {message}
           </m.div>
@@ -556,7 +556,7 @@ export function Bars({
       <div className="flex h-36 items-end gap-2 border-b border-ink">
         {bars.map((b, i) => (
           <div key={b.key} className="relative flex h-full flex-1 flex-col justify-end" style={{ "--i": i } as CSSProperties}>
-            <span className="mb-1.5 text-center text-[11px] tabular-nums text-ink-soft">{b.top}</span>
+            <span className="mb-1.5 text-center text-[13px] tabular-nums text-ink-soft">{b.top}</span>
             <div className="relative" style={{ height: `${Math.max(b.outline ?? 0, b.fill) * 78}%` }}>
               {b.outline ? <div className="grow-y absolute inset-0 border border-b-0 border-ink" /> : null}
               {b.fill > 0 && (
@@ -571,7 +571,7 @@ export function Bars({
       </div>
       <div className="mt-2 flex gap-2">
         {bars.map((b) => (
-          <span key={b.key} className={`flex-1 text-center text-[11px] ${b.today ? "font-semibold text-ink" : "text-ink-faint"}`}>
+          <span key={b.key} className={`flex-1 text-center text-[13px] ${b.today ? "font-semibold text-ink" : "text-ink-faint"}`}>
             {b.bottom}
           </span>
         ))}
@@ -620,4 +620,6 @@ export const icons = {
   /** Halb gefüllter Kreis = halb hell, halb dunkel. */
   auto: "M12 20a8 8 0 100-16 8 8 0 000 16zM12 4v16M13.5 4.2v15.6M15 4.6v14.8M16.5 5.4v13.2M18 6.8v10.4M19.2 8.6v6.8",
   chevronRight: "M9 6l6 6-6 6",
+  calendar: "M4.5 6.5h15v13h-15zM4.5 10.5h15M8.5 4v4.5M15.5 4v4.5",
+  repeat: "M5 11V9.5A2.5 2.5 0 017.5 7H19M16 4l3 3-3 3M19 13v1.5a2.5 2.5 0 01-2.5 2.5H5M8 20l-3-3 3-3",
 };

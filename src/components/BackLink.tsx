@@ -10,7 +10,7 @@ export function BackLink() {
     <button
       type="button"
       onClick={() => (window.history.length > 1 ? router.back() : router.push("/"))}
-      className="text-[14px] text-ink-soft hover:text-ink"
+      className="text-[15px] text-ink-soft hover:text-ink"
     >
       ← {t.common.back}
     </button>

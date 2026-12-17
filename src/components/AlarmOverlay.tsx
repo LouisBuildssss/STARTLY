@@ -14,6 +14,7 @@ import { playTick, startAlarmSound, startAlarmVibration, unlockAlarmSound, useAl
 import { fetchTasksForDay, moveTaskToNextDay, updateTask } from "@/lib/data";
 import { isAlarming } from "@/lib/dayStatus";
 import { fetchTargets, type TaskTarget } from "@/lib/docs";
+import { isHabitTask } from "@/lib/habit";
 import { formatTime, todayKey } from "@/lib/time";
 import type { Task } from "@/lib/types";
 import { usePageData } from "@/lib/useOnForeground";
@@ -205,7 +206,7 @@ export function AlarmOverlay() {
                 <Words text={task.title} start={4} />
               </h2>
               <p className="text-[15px] opacity-80">{t.alarm.late(minutesLate)}</p>
-              {alarming.length > 1 && <p className="text-[13px] opacity-60">{t.alarm.more(alarming.length - 1)}</p>}
+              {alarming.length > 1 && <p className="text-[15px] opacity-60">{t.alarm.more(alarming.length - 1)}</p>}
             </div>
             {!soundReady && (
               <Button variant="stageOutline" size="sm" onClick={() => unlockAlarmSound()}>
@@ -217,7 +218,7 @@ export function AlarmOverlay() {
 
         <div className="shrink-0 space-y-2.5">
           {error && (
-            <p role="alert" className="pb-1 text-center text-[14px]">
+            <p role="alert" className="pb-1 text-center text-[15px]">
               {error}
             </p>
           )}
@@ -260,10 +261,11 @@ export function AlarmOverlay() {
           <button
             type="button"
             disabled={busy}
-            onClick={() => act(() => moveTaskToNextDay(task))}
+            // Eine Gewohnheit kommt morgen sowieso wieder – sie wird nur für heute ausgelassen.
+            onClick={() => act(() => (isHabitTask(task.id) ? updateTask(task.id, { status: "dropped" }) : moveTaskToNextDay(task)))}
             className="press flex h-11 w-full items-center justify-center text-[15px] underline underline-offset-4 disabled:opacity-40"
           >
-            {t.alarm.tomorrow}
+            {isHabitTask(task.id) ? t.habits.skip : t.alarm.tomorrow}
           </button>
         </div>
       </div>

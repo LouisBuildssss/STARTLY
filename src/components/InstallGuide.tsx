@@ -55,7 +55,7 @@ export function InstallGuide({ beforeSignup = false }: { beforeSignup?: boolean 
             steps={variant === "ios-safari" ? t.install.iosStepsNew : t.install.iosStepsOld}
             icons={variant === "ios-safari" ? [<DotsIcon key="d" />, <ShareIcon key="s" />, <AddIcon key="a" />, null] : [<ShareIcon key="s" />, <AddIcon key="a" />, null]}
           />
-          <p className="text-[13px] leading-relaxed text-ink-faint">{t.install.iosHelp}</p>
+          <p className="text-[15px] leading-relaxed text-ink-faint">{t.install.iosHelp}</p>
           {beforeSignup && <Notice>{t.install.iosFirstHint}</Notice>}
         </Guide>
       );
@@ -104,7 +104,7 @@ function AndroidGuide() {
       ) : (
         <>
           <Steps steps={t.install.androidSteps} icons={[<MenuIcon key="m" />, null, null]} />
-          <p className="text-[13px] leading-relaxed text-ink-faint">{t.install.androidOtherBrowser}</p>
+          <p className="text-[15px] leading-relaxed text-ink-faint">{t.install.androidOtherBrowser}</p>
         </>
       )}
     </Guide>
@@ -115,7 +115,7 @@ function Guide({ title, text, children }: { title: string; text: string; childre
   return (
     <div className="space-y-6">
       <div className="space-y-3">
-        <h2 className="font-display text-[44px] leading-[0.95] tracking-[-0.01em]">
+        <h2 className="font-display text-[36px] leading-[0.95] tracking-[-0.01em]">
           <Words text={title} />
         </h2>
         <p className="text-[15px] leading-relaxed text-ink-soft">{text}</p>
@@ -130,7 +130,7 @@ function Steps({ steps, icons }: { steps: readonly string[]; icons: (ReactNode |
     <ol>
       {steps.map((step, i) => (
         <li key={step} className="flex items-center gap-4 py-4">
-          <span className="w-7 shrink-0 font-display text-[36px] leading-none">{i + 1}</span>
+          <span className="w-7 shrink-0 font-display text-[28px] leading-none">{i + 1}</span>
           <span className="flex-1 text-[15px] leading-snug">{step}</span>
           {icons[i] && (
             <span className="flex h-10 w-10 shrink-0 items-center justify-center bg-primary text-on-primary" aria-hidden="true">

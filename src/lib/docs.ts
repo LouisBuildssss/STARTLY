@@ -1,5 +1,5 @@
-// Kleine "Dokumente" eines Kontos: Whiteboard-Seiten, Ziele pro Aufgabe (Dauer/Anzahl)
-// und Fokus-Zeiten.
+// Kleine "Dokumente" eines Kontos: Whiteboard-Seiten, Ziele pro Aufgabe (Dauer/Anzahl),
+// Fokus-Zeiten und Gewohnheiten (die stehen in habits.ts).
 //
 // Sie liegen in der Tabelle questionnaire_answers. Die hat ein freies Feld (jsonb "answers"),
 // und jeder sieht dort nur die eigenen Zeilen (RLS). Das Feld "kind" sagt, was es ist;

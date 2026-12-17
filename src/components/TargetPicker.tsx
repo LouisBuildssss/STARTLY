@@ -41,7 +41,7 @@ export function TargetPicker({ value, onChange }: { value: Target | null; onChan
               onChange(active ? null : { type: o.type, amount: START[o.type] });
             }}
             data-ink=""
-            className={`press flex h-10 items-center gap-1.5 border pl-2.5 pr-3.5 text-[13px] font-medium ${
+            className={`press flex h-10 items-center gap-1.5 border pl-2.5 pr-3.5 text-[15px] font-medium ${
               active ? "border-leaf bg-leaf text-on-leaf" : "border-ink bg-canvas text-ink"
             }`}
           >
@@ -82,7 +82,7 @@ export function TargetPicker({ value, onChange }: { value: Target | null; onChan
               style={{ width: `${Math.max(2, String(draft ?? value.amount).length)}ch` }}
               className="bg-transparent text-right font-display text-[22px] text-ink outline-none"
             />
-            <span className="text-[13px] text-ink-soft">{value.type === "time" ? t.target.minutesUnit : t.target.countUnit}</span>
+            <span className="text-[15px] text-ink-soft">{value.type === "time" ? t.target.minutesUnit : t.target.countUnit}</span>
           </label>
           <button
             type="button"

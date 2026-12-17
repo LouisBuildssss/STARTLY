@@ -120,7 +120,7 @@ export function SetupScreen({ aiEnabled }: { aiEnabled: boolean }) {
               onChange={(e) => setReview(e.target.value)}
               required
             />
-            <p className="text-[13px] text-ink-faint">{t.setup.timezone(profile.timezone)}</p>
+            <p className="text-[15px] text-ink-faint">{t.setup.timezone(profile.timezone)}</p>
             <ErrorText>{error}</ErrorText>
           </div>
           <Button size="lg" className="w-full" disabled={busy || !planning || !review} onClick={saveTimes}>

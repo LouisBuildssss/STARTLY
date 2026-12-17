@@ -347,7 +347,7 @@ export function FocusTimer() {
                 <p role="timer" className={`font-display leading-none tabular-nums ${left >= 3600 ? "text-[76px]" : "text-[104px]"}`}>
                   {formatClock(Math.ceil(left))}
                 </p>
-                <p className="mt-2 h-5 text-[14px] text-on-stage/60">{run.since === null && !busy ? f.paused : ""}</p>
+                <p className="mt-2 h-5 text-[15px] text-on-stage/60">{run.since === null && !busy ? f.paused : ""}</p>
               </div>
             )}
           </div>
@@ -360,7 +360,7 @@ export function FocusTimer() {
 
         <div className="shrink-0 space-y-3" {...noCount}>
           {error && (
-            <p role="alert" className="text-center text-[14px]">
+            <p role="alert" className="text-center text-[15px]">
               {error}
             </p>
           )}

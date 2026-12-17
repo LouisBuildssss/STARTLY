@@ -14,7 +14,7 @@ export function PrivacyPolicy({ lang }: { lang: "en" | "de" }) {
   return (
     <LegalPage title={tx.heading} showPlaceholder={false} lang={lang}>
       <div lang={lang} className="space-y-8 text-[15px] leading-relaxed text-ink-soft">
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-[13px] text-ink-faint">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-[15px] text-ink-faint">
           <span>{tx.lastUpdated}</span>
           <Link href={lang === "en" ? "/privacy/de" : "/privacy"} className={`text-ink-soft ${linkClass}`}>
             {tx.otherLanguage}

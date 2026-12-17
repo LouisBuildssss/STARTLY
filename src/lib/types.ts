@@ -45,6 +45,15 @@ export type Task = {
 /** Ziel einer Aufgabe: Dauer (amount = Minuten) oder Anzahl (amount = z. B. 30 Liegestütze). */
 export type Target = { type: "time" | "count"; amount: number };
 
+/** Eine Gewohnheit: steht ab "from" jeden Tag auf Today und erinnert (siehe src/lib/habit.ts). */
+export type Habit = {
+  id: string;
+  title: string;
+  time: string; // "18:00", Ortszeit
+  from: string; // erster Tag, "2026-12-18"
+  target: Target | null;
+};
+
 /** Eine gemessene Fokus-Zeit (Timer oder Zähler zu einer Aufgabe). */
 export type FocusEntry = {
   taskId: string;

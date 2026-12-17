@@ -1,16 +1,17 @@
 "use client";
-// "Plan my day": mehrere Aufgaben auf einmal eintragen, für heute oder morgen.
+// "Plan my day": mehrere Aufgaben auf einmal eintragen, für heute oder einen anderen Tag.
 // Zuerst kommt die normale Eingabe (Titel + Uhrzeit). Nur wenn die KI eingeschaltet ist,
 // gibt es darunter zusätzlich das Freitext-Feld, das die KI in Aufgaben verwandelt.
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useSession } from "@/components/AppShell";
-import { AnimatePresence, InkBlock, m } from "@/components/motion";
+import { DayStrip } from "@/components/DayStrip";
+import { AnimatePresence, m } from "@/components/motion";
 import { AutoTextarea, Button, ErrorText, Icon, Notice, PageHeader, icons, inputBase, taskInputBase } from "@/components/ui";
 import { addTasks, fetchCurrentGoals } from "@/lib/data";
 import { splitSpokenTasks } from "@/lib/spokenTask";
-import { nextQuarterHour, nowIn, shiftDateKey, timeValue, todayKey } from "@/lib/time";
+import { hourAfter, nextQuarterHour, nowIn, shiftDateKey, timeValue, todayKey } from "@/lib/time";
 import type { DraftTask, Goal } from "@/lib/types";
 import { speechLang, useSpeech } from "@/lib/useSpeech";
 import { t } from "@/messages/en";
@@ -28,10 +29,17 @@ export function PlanScreen({ aiEnabled }: { aiEnabled: boolean }) {
   const { profile } = useSession();
   const tz = profile.timezone;
 
-  const [forTomorrow, setForTomorrow] = useState(() => eveningNow(tz));
+  const today = todayKey(tz);
+  // Vorschlag: der Tag, den man auf Today gewählt hatte (…/plan?day=…), sonst heute, abends morgen.
+  const param = useSearchParams().get("day");
+  const suggested = param && /^\d{4}-\d{2}-\d{2}$/.test(param) ? param : eveningNow(tz) ? shiftDateKey(today, 1) : today;
+  const [picked, setPicked] = useState({ param, day: suggested });
+  if (picked.param !== param) setPicked({ param, day: suggested });
+  const dayKey = picked.day < today ? today : picked.day; // Seite über Mitternacht offen gelassen
+  const pickDay = (day: string) => setPicked({ param, day });
   const [text, setText] = useState("");
   const [drafts, setDrafts] = useState<DraftTask[]>(() => [
-    { key: newKey(), title: "", time: eveningNow(tz) ? "08:00" : nextQuarterHour(tz), goal_id: null },
+    { key: newKey(), title: "", time: suggested === today ? nextQuarterHour(tz) : "08:00", goal_id: null },
   ]);
   const [weekGoals, setWeekGoals] = useState<Goal[]>([]);
   const [aiState, setAiState] = useState<"idle" | "working">("idle");
@@ -53,7 +61,6 @@ export function PlanScreen({ aiEnabled }: { aiEnabled: boolean }) {
   const [voiceNote, setVoiceNote] = useState<string | null>(null);
   const taskSpeech = useSpeech({ onPartial: setLive, onFinal: addSpoken });
 
-  const dayKey = forTomorrow ? shiftDateKey(todayKey(tz), 1) : todayKey(tz);
   const nowTime = timeValue(new Date(), tz);
   const filled = useMemo(() => drafts.filter((d) => d.title.trim()), [drafts]);
 
@@ -62,30 +69,28 @@ export function PlanScreen({ aiEnabled }: { aiEnabled: boolean }) {
   }
 
   /** Uhrzeit für eine neue Zeile: eine Stunde nach der letzten (oder die nächste Viertelstunde). */
-  function timeAfter(last: string | undefined, tomorrow: boolean) {
-    if (!last) return tomorrow ? "08:00" : nextQuarterHour(tz);
-    const [h, m] = last.split(":").map(Number);
-    const next = Math.min(h * 60 + m + 60, 23 * 60 + 45);
-    return `${String(Math.floor(next / 60)).padStart(2, "0")}:${String(next % 60).padStart(2, "0")}`;
+  function timeAfter(last: string | undefined, day: string) {
+    if (last) return hourAfter(last);
+    return day === today ? nextQuarterHour(tz) : "08:00";
   }
 
   function addRow() {
-    const time = timeAfter(drafts[drafts.length - 1]?.time, forTomorrow);
+    const time = timeAfter(drafts[drafts.length - 1]?.time, dayKey);
     setDrafts((list) => [...list, { key: newKey(), title: "", time, goal_id: null }]);
   }
 
   function addSpoken(spoken: string) {
     setLive("");
     const now = nowIn(tz);
-    const tasks = splitSpokenTasks(spoken, now.getHours() * 60 + now.getMinutes(), speechLang());
+    const tasks = splitSpokenTasks(spoken, now.getHours() * 60 + now.getMinutes(), today, speechLang());
     if (tasks.length === 0) return;
-    const tomorrow = forTomorrow || tasks.some((x) => x.tomorrow);
-    if (tomorrow) setForTomorrow(true);
+    const day = tasks.find((x) => x.day)?.day ?? dayKey;
+    pickDay(day);
     setDrafts((list) => {
       const kept = list.filter((d) => d.title.trim());
       let last = kept[kept.length - 1]?.time;
       const added = tasks.map((x) => {
-        const time = x.time ?? timeAfter(last, tomorrow);
+        const time = x.time ?? timeAfter(last, day);
         last = time;
         return { key: newKey(), title: x.title, time, goal_id: null };
       });
@@ -120,7 +125,7 @@ export function PlanScreen({ aiEnabled }: { aiEnabled: boolean }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           text,
-          day: forTomorrow ? "tomorrow" : "today",
+          day: dayKey === today ? "today" : "tomorrow",
           weekGoals: weekGoals.map((g) => ({ id: g.id, title: g.title })),
         }),
       });
@@ -153,7 +158,7 @@ export function PlanScreen({ aiEnabled }: { aiEnabled: boolean }) {
     setError(null);
     try {
       await addTasks(filled, dayKey, tz);
-      router.push("/today");
+      router.push(dayKey === today ? "/today" : `/today?day=${dayKey}`);
     } catch {
       setError(t.common.error);
       setSaving(false);
@@ -164,28 +169,12 @@ export function PlanScreen({ aiEnabled }: { aiEnabled: boolean }) {
     <div className="page space-y-8">
       <PageHeader title={t.plan.title} back="/today" />
 
-      <div className="relative isolate border border-ink bg-canvas">
-        <InkBlock index={forTomorrow ? 1 : 0} count={2} />
-        <div className="invert-layer grid grid-cols-2" role="tablist">
-          {[false, true].map((tomorrow) => (
-            <button
-              key={String(tomorrow)}
-              role="tab"
-              aria-selected={forTomorrow === tomorrow}
-              onClick={() => setForTomorrow(tomorrow)}
-              className="press h-12 text-[15px] font-medium focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-current"
-            >
-              {tomorrow ? t.plan.forTomorrow : t.plan.forToday}
-            </button>
-          ))}
-        </div>
-        <InkBlock tint index={forTomorrow ? 1 : 0} count={2} />
-      </div>
+      <DayStrip today={today} value={dayKey} onChange={pickDay} />
 
       <section className="space-y-4">
         <div className="space-y-1.5">
-          <h2 className="font-display text-[30px] leading-none">{t.plan.prompt}</h2>
-          <p className="text-[14px] leading-relaxed text-ink-soft">{t.plan.manualHint}</p>
+          <h2 className="font-display text-[25px] leading-none">{t.plan.prompt}</h2>
+          <p className="text-[15px] leading-relaxed text-ink-soft">{t.plan.manualHint}</p>
         </div>
         <ul>
           <AnimatePresence initial={false}>
@@ -240,8 +229,8 @@ export function PlanScreen({ aiEnabled }: { aiEnabled: boolean }) {
                       ))}
                     </select>
                   )}
-                  {!forTomorrow && d.title.trim() && d.time < nowTime && (
-                    <p className="mt-2 text-[13px] text-ink-soft">{t.plan.pastTime}</p>
+                  {dayKey === today && d.title.trim() && d.time < nowTime && (
+                    <p className="mt-2 text-[15px] text-ink-soft">{t.plan.pastTime}</p>
                   )}
                 </div>
               </m.li>
@@ -249,7 +238,7 @@ export function PlanScreen({ aiEnabled }: { aiEnabled: boolean }) {
           </AnimatePresence>
         </ul>
         {taskSpeech.listening && (
-          <p className="border-l-[3px] border-ink py-0.5 pl-4 text-[14px] leading-relaxed text-ink" aria-live="polite">
+          <p className="border-l-[3px] border-ink py-0.5 pl-4 text-[15px] leading-relaxed text-ink" aria-live="polite">
             {live || t.voice.planHint}
           </p>
         )}
@@ -267,7 +256,7 @@ export function PlanScreen({ aiEnabled }: { aiEnabled: boolean }) {
             {t.plan.addRow}
           </Button>
         </div>
-        {voiceHint && <p className="text-[13px] leading-relaxed text-ink-soft">{voiceHint}</p>}
+        {voiceHint && <p className="text-[15px] leading-relaxed text-ink-soft">{voiceHint}</p>}
         {voiceNote && <Notice>{voiceNote}</Notice>}
       </section>
 

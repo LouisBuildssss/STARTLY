@@ -98,7 +98,7 @@ export default function IdeasPage() {
                       type="button"
                       onClick={() => setAnswers((a) => ({ ...a, [q.id]: option }))}
                       data-ink=""
-                      className={`press h-11 border px-4 text-[14px] ${answers[q.id] === option ? "border-leaf bg-leaf text-on-leaf" : "border-ink bg-canvas text-ink"}`}
+                      className={`press h-11 border px-4 text-[15px] ${answers[q.id] === option ? "border-leaf bg-leaf text-on-leaf" : "border-ink bg-canvas text-ink"}`}
                     >
                       {option}
                     </button>
@@ -142,7 +142,7 @@ export default function IdeasPage() {
             <ul>
               {ideas.daily_tasks.map((task) => (
                 <li key={task.title} className="flex gap-4 py-2.5 font-display text-[21px] leading-[26px] first:pt-0 last:pb-0">
-                  <span className="w-12 shrink-0 text-[13px] font-medium tabular-nums">{task.time}</span>
+                  <span className="w-12 shrink-0 text-[15px] font-medium tabular-nums">{task.time}</span>
                   {task.title}
                 </li>
               ))}

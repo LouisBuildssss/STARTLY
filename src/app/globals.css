@@ -124,6 +124,20 @@ select {
     mix-blend-mode: difference;
   }
 
+  /* Datumsfeld, das unsichtbar über einem Symbol liegt (DayStrip): überall antippbar, nicht nur am kleinen Pfeil. */
+  .date-cover {
+    appearance: none;
+  }
+  .date-cover::-webkit-calendar-picker-indicator {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    cursor: pointer;
+  }
+
   /*
     Färbt den schwarzen Block (InkBlock) grün und lässt die weiße Schrift darauf weiß. Liegt ÜBER der
     invert-layer. Im dunklen Modus umgekehrt: weißer Block wird grün, schwarze Schrift bleibt schwarz.

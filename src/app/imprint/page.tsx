@@ -13,7 +13,7 @@ export default function ImprintPage() {
       {op && (
         <section data-imprint className="space-y-6 text-[15px] leading-relaxed">
           <div className="space-y-2">
-            <p className="text-[13px] text-ink-faint">{tx.lawNote}</p>
+            <p className="text-[15px] text-ink-faint">{tx.lawNote}</p>
             <address className="not-italic text-ink">
               {[op.name, op.street, op.city, op.country]
                 .filter(Boolean)
@@ -26,7 +26,7 @@ export default function ImprintPage() {
           </div>
 
           <div className="space-y-1">
-            <p className="text-[13px] text-ink-faint">{tx.contact}</p>
+            <p className="text-[15px] text-ink-faint">{tx.contact}</p>
             <p className="text-ink">
               {tx.email}:{" "}
               <a href={`mailto:${op.email}`} className="underline decoration-line underline-offset-4 hover:decoration-ink">

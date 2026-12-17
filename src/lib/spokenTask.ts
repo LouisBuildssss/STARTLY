@@ -2,13 +2,20 @@
 //   "Erinnere mich heute um halb fünf an Mathe"  →  Titel "Mathe", 16:30
 //   "Remind me to call grandma at 6pm"            →  "Call grandma", 18:00
 //   "Morgen um 7 joggen"                          →  "Joggen", 07:00, für morgen
+//   "Am Montag um 16 Uhr Zahnarzt"                →  "Zahnarzt", 16:00, für den nächsten Montag
+//   "Jeden Tag um 18 Uhr Liegestütze"             →  "Liegestütze", 18:00, als Gewohnheit
 // Versteht Deutsch und Englisch. Reine Funktionen ohne Browser-Zugriff (gut testbar).
+
+import { shiftDateKey } from "@/lib/time";
 
 export type SpokenTask = {
   title: string;
   /** "HH:MM" oder null, wenn keine Uhrzeit genannt wurde */
   time: string | null;
-  tomorrow: boolean;
+  /** "2026-12-21", wenn ein anderer Tag als heute genannt wurde, sonst null */
+  day: string | null;
+  /** "jeden Tag" / "every day" */
+  daily: boolean;
 };
 
 type Part = "morning" | "noon" | "afternoon" | "evening" | "night";
@@ -18,15 +25,76 @@ const B = "(?<![\\p{L}\\d])";
 const E = "(?![\\p{L}\\d])";
 
 const WORDS: Record<string, number> = {
-  ein: 1, eins: 1, eine: 1, einer: 1, einem: 1, einen: 1, one: 1, a: 1, an: 1,
-  zwei: 2, two: 2, drei: 3, three: 3, vier: 4, four: 4, fünf: 5, five: 5,
-  sechs: 6, six: 6, sieben: 7, seven: 7, acht: 8, eight: 8, neun: 9, nine: 9,
-  zehn: 10, ten: 10, elf: 11, eleven: 11, zwölf: 12, twelve: 12,
-  fünfzehn: 15, fifteen: 15, zwanzig: 20, twenty: 20, dreißig: 30, thirty: 30,
-  vierzig: 40, forty: 40, fünfundvierzig: 45, fünfzig: 50, fifty: 50,
+  ein: 1,
+  eins: 1,
+  eine: 1,
+  einer: 1,
+  einem: 1,
+  einen: 1,
+  one: 1,
+  a: 1,
+  an: 1,
+  zwei: 2,
+  two: 2,
+  drei: 3,
+  three: 3,
+  vier: 4,
+  four: 4,
+  fünf: 5,
+  five: 5,
+  sechs: 6,
+  six: 6,
+  sieben: 7,
+  seven: 7,
+  acht: 8,
+  eight: 8,
+  neun: 9,
+  nine: 9,
+  zehn: 10,
+  ten: 10,
+  elf: 11,
+  eleven: 11,
+  zwölf: 12,
+  twelve: 12,
+  fünfzehn: 15,
+  fifteen: 15,
+  zwanzig: 20,
+  twenty: 20,
+  dreißig: 30,
+  thirty: 30,
+  vierzig: 40,
+  forty: 40,
+  fünfundvierzig: 45,
+  fünfzig: 50,
+  fifty: 50,
 };
-const HOUR_WORDS = ["eins", "ein", "zwei", "drei", "vier", "fünf", "sechs", "sieben", "acht", "neun", "zehn", "elf", "zwölf",
-  "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
+const HOUR_WORDS = [
+  "eins",
+  "ein",
+  "zwei",
+  "drei",
+  "vier",
+  "fünf",
+  "sechs",
+  "sieben",
+  "acht",
+  "neun",
+  "zehn",
+  "elf",
+  "zwölf",
+  "one",
+  "two",
+  "three",
+  "four",
+  "five",
+  "six",
+  "seven",
+  "eight",
+  "nine",
+  "ten",
+  "eleven",
+  "twelve",
+];
 const AMOUNT_WORDS = Object.keys(WORDS).sort((x, y) => y.length - x.length);
 
 const H = `(\\d{1,2}|${HOUR_WORDS.join("|")})`;
@@ -65,7 +133,9 @@ function timePatterns(lang: string): { rx: RegExp; read: (m: RegExpMatchArray) =
     },
     // in einer halben Stunde / in half an hour / in einer Viertelstunde
     {
-      rx: re(`${B}in\\s+(?:(?:einer\\s+)?(halben)\\s+stunde|(half)\\s+an\\s+hour|(?:einer\\s+)?(viertelstunde)|a\\s+(quarter)\\s+of\\s+an\\s+hour)${E}`),
+      rx: re(
+        `${B}in\\s+(?:(?:einer\\s+)?(halben)\\s+stunde|(half)\\s+an\\s+hour|(?:einer\\s+)?(viertelstunde)|a\\s+(quarter)\\s+of\\s+an\\s+hour)${E}`,
+      ),
       read: (m) => ({ h: 0, m: 0, explicit: true, relative: m[1] || m[2] ? 30 : 15 }),
     },
     // halb fünf (= 4:30) / half past four
@@ -143,10 +213,46 @@ const PARTS: [RegExp, Part][] = [
 ];
 const PART_DEFAULT: Record<Part, number> = { morning: 8, noon: 12, afternoon: 15, evening: 19, night: 21 };
 const TOMORROW = re(`(?<!heute\\s)(?<!guten\\s)${B}(?:morgen|tomorrow)${E}`);
+const DAILY = re(`${B}(?:tagtäglich|täglich|jeden\\s+tag|every\\s+(?:single\\s+)?day|everyday|each\\s+day)${E}`);
+const DAILY_PART: [RegExp, Part][] = [
+  [re(`${B}(?:jeden\\s+morgen|every\\s+morning)${E}`), "morning"],
+  [re(`${B}(?:jeden\\s+mittag)${E}`), "noon"],
+  [re(`${B}(?:jeden\\s+nachmittag|every\\s+afternoon)${E}`), "afternoon"],
+  [re(`${B}(?:jeden\\s+abend|every\\s+evening|every\\s+night)${E}`), "evening"],
+];
+
+const IN_TWO_DAYS = re(`${B}(?:übermorgen|(?:the\\s+)?day\\s+after\\s+tomorrow)${E}`);
+const IN_DAYS = re(`${B}in\\s+(\\d{1,3}|${AMOUNT_WORDS.join("|")})\\s*(tagen|tag|days|day|wochen|woche|weeks|week)${E}`);
+// Sonntag = 0, wie bei Date.getDay()
+const WEEKDAYS = [
+  "sonntag|sunday",
+  "montag|monday",
+  "dienstag|tuesday",
+  "mittwoch|wednesday",
+  "donnerstag|thursday",
+  "freitag|friday",
+  "samstag|sonnabend|saturday",
+];
+const WEEKDAY = `(${WEEKDAYS.join("|")})`;
+const DAY_PARTS: [RegExp, Part][] = [
+  [re("^(?:morgen|früh|vormittag|morning)$"), "morning"],
+  [re("^mittag$"), "noon"],
+  [re("^(?:nachmittag|afternoon)$"), "afternoon"],
+  [re("^(?:abend|evening)$"), "evening"],
+  [re("^(?:nacht|night)$"), "night"],
+];
+/** "am Montag", "nächsten Freitagabend", "on Monday morning" – nur mit so einem Wort davor … */
+const ON_WEEKDAY = re(
+  `${B}(?:am\\s+(?:nächsten\\s+|kommenden\\s+)?|diesen\\s+|nächsten\\s+|kommenden\\s+|on\\s+(?:next\\s+)?|this\\s+|next\\s+)${WEEKDAY}(?:\\s*(vormittag|nachmittag|mittag|morgen|abend|nacht|früh|morning|afternoon|evening|night))?${E}`,
+);
+/** … oder ganz am Anfang direkt vor einer Uhrzeit: "Montag um 16 Uhr Mathe". */
+const WEEKDAY_FIRST = re(`^\\s*${WEEKDAY}()(?=\\s+(?:um|gegen|ab|at|around|\\d|halb|viertel))`);
+/** "am 24.12." */
+const ON_DATE = re(`${B}am\\s+(\\d{1,2})\\.\\s?(\\d{1,2})\\.(?:\\s?(?:20)?\\d{2}(?!\\d))?(?![\\p{L}\\d])`);
 const TODAY = re(`${B}(?:noch\\s+heute|heute|today)${E}`);
 
 /** Mehrdeutige Stunde (z. B. "um 5") sinnvoll auf 24 Stunden bringen. */
-function to24(f: Found, part: Part | null, tomorrow: boolean, nowMin: number): number {
+function to24(f: Found, part: Part | null, otherDay: boolean, nowMin: number): number {
   let h = f.h;
   if (f.ampm) return (h % 12) + (f.ampm === "pm" ? 12 : 0);
   if (f.explicit || h === 0 || h > 12) return h;
@@ -155,7 +261,7 @@ function to24(f: Found, part: Part | null, tomorrow: boolean, nowMin: number): n
   if (part === "afternoon" || part === "evening") return h < 12 ? h + 12 : h;
   if (part === "night") return h >= 6 && h < 12 ? h + 12 : h === 12 ? 0 : h;
   if (h === 12) return 12;
-  if (tomorrow) return h < 7 ? h + 12 : h;
+  if (otherDay) return h < 7 ? h + 12 : h;
   // heute: die nächste passende Uhrzeit (z. B. um 14 Uhr gesagt "um 5" → 17:00)
   if (h * 60 + f.m >= nowMin - 30) return h;
   if ((h + 12) * 60 + f.m >= nowMin - 30) h += 12;
@@ -189,6 +295,44 @@ const INTENT = [
   re("^(?:i\\s+(?:need|have|want|got)\\s+to|i\\s+must|i\\s+should|i['’]ll|i\\s+will|i['’]m\\s+going\\s+to|i\\s+am\\s+going\\s+to)\\s+"),
 ];
 
+type SpokenDay = { text: string; day: string | null; part: Part | null };
+
+/** Wird ein anderer Tag genannt? Nimmt ihn aus dem Satz heraus. */
+function findDay(text: string, today: string): SpokenDay {
+  const without = (m: RegExpMatchArray) => cut(text, m.index ?? 0, (m.index ?? 0) + m[0].length);
+
+  let m = text.match(IN_TWO_DAYS);
+  if (m) return { text: without(m), day: shiftDateKey(today, 2), part: null };
+
+  m = text.match(IN_DAYS);
+  if (m) {
+    const days = num(m[1]) * (/^w/i.test(m[2]) ? 7 : 1);
+    if (days > 0 && days <= 366) return { text: without(m), day: shiftDateKey(today, days), part: null };
+  }
+
+  m = text.match(WEEKDAY_FIRST) ?? text.match(ON_WEEKDAY);
+  if (m) {
+    const name = m[1].toLowerCase();
+    const part = DAY_PARTS.find(([rx]) => rx.test(m![2] ?? ""))?.[1] ?? null;
+    const [y, mo, d] = today.split("-").map(Number);
+    const ahead = (WEEKDAYS.findIndex((w) => w.split("|").includes(name)) - new Date(y, mo - 1, d).getDay() + 7) % 7;
+    // Am Montag "am Montag" gesagt → der nächste, für heute sagt man "heute"
+    return { text: without(m), day: shiftDateKey(today, ahead || 7), part };
+  }
+
+  m = text.match(ON_DATE);
+  if (m) {
+    const key = (year: number) => `${year}-${pad(Number(m![2]))}-${pad(Number(m![1]))}`;
+    const year = Number(today.slice(0, 4));
+    const day = key(year) >= today ? key(year) : key(year + 1);
+    // Gibt es den Tag ("31.2." nicht)? Und ist er nicht gerade erst vorbei gewesen?
+    if (shiftDateKey(day, 0) === day && day > today && day < shiftDateKey(today, 300)) return { text: without(m), day, part: null };
+  }
+
+  const tm = cutAll(text, TOMORROW);
+  return { text: tm.text, day: tm.hit ? shiftDateKey(today, 1) : null, part: null };
+}
+
 /** Füllwörter weg, Satzzeichen glätten, erster Buchstabe groß. */
 export function cleanTitle(raw: string): string {
   let s = raw.replace(/\s+/g, " ").trim();
@@ -216,14 +360,30 @@ export function cleanTitle(raw: string): string {
 
 /**
  * Einen Satz in eine Aufgabe verwandeln.
- * nowMin = jetzige Uhrzeit in Minuten (in der Zeitzone des Nutzers), lang z. B. "de-DE".
+ * nowMin = jetzige Uhrzeit in Minuten, today = heutiger Tag (beides in der Zeitzone des Nutzers),
+ * lang z. B. "de-DE". fallbackDay gilt, wenn im Satz kein Tag vorkommt.
  */
-export function parseSpokenTask(text: string, nowMin: number, lang = "de"): SpokenTask {
+export function parseSpokenTask(text: string, nowMin: number, today: string, lang = "de", fallbackDay: string | null = null): SpokenTask {
   let rest = ` ${text.replace(/\s+/g, " ").trim()} `;
+
+  // Zuerst Tag und "jeden Tag": In "Montag Morgen" oder "jeden Morgen" heißt "Morgen" nicht "am nächsten Tag".
+  let part: Part | null = null;
+  let daily = false;
+  for (const [rx, p] of [...DAILY_PART, [DAILY, null] as const]) {
+    const r = cutAll(rest, rx);
+    if (!r.hit) continue;
+    daily = true;
+    part ??= p;
+    rest = r.text;
+  }
+  const spokenDay = findDay(rest, today);
+  rest = spokenDay.text;
+  part ??= spokenDay.part;
+  let day = spokenDay.day;
+
   const f = findTime(rest, lang);
   if (f) rest = cut(rest, f.start, f.end);
 
-  let part: Part | null = null;
   for (const [rx, p] of PARTS) {
     const r = cutAll(rest, rx);
     if (r.hit) {
@@ -231,27 +391,26 @@ export function parseSpokenTask(text: string, nowMin: number, lang = "de"): Spok
       rest = r.text;
     }
   }
-  const tm = cutAll(rest, TOMORROW);
-  rest = tm.text;
-  let tomorrow = tm.hit;
-  rest = cutAll(rest, TODAY).text;
+  const saysToday = cutAll(rest, TODAY);
+  rest = saysToday.text;
+  if (!day && !saysToday.hit) day = fallbackDay;
 
   let time: string | null = null;
   if (f?.relative !== undefined) {
     let total = nowMin + f.relative;
     if (total >= 24 * 60) {
-      tomorrow = true;
+      day = shiftDateKey(today, 1);
       total -= 24 * 60;
     }
     time = `${pad(Math.floor(total / 60))}:${pad(total % 60)}`;
   } else if (f) {
-    time = `${pad(to24(f, part, tomorrow, nowMin))}:${pad(f.m)}`;
+    time = `${pad(to24(f, part, day !== null || daily, nowMin))}:${pad(f.m)}`;
   } else if (part) {
     time = `${pad(PART_DEFAULT[part])}:00`;
   }
 
   const title = cleanTitle(rest) || cleanTitle(text) || text.trim();
-  return { title: title.slice(0, 200), time, tomorrow };
+  return { title: title.slice(0, 200), time, day, daily };
 }
 
 /** Verbindungswörter zwischen zwei Aufgaben ("Mathe um 4 und Joggen um 6"). */
@@ -261,11 +420,11 @@ const JOIN = re(`\\s*[,;.]?\\s*${B}(?:und\\s+dann|und\\s+danach|danach|und|dann|
  * Einen Satz mit evtl. mehreren Aufgaben zerlegen. Getrennt wird nur zwischen zwei
  * Uhrzeiten ("Mathe und Physik um 4" bleibt eine Aufgabe).
  */
-export function splitSpokenTasks(text: string, nowMin: number, lang = "de"): SpokenTask[] {
+export function splitSpokenTasks(text: string, nowMin: number, today: string, lang = "de"): SpokenTask[] {
   const clean = text.replace(/\s+/g, " ").trim();
   const times = findAllTimes(clean, lang);
   if (times.length < 2) {
-    const one = parseSpokenTask(clean, nowMin, lang);
+    const one = parseSpokenTask(clean, nowMin, today, lang);
     return one.title ? [one] : [];
   }
   const cuts: number[] = [];
@@ -276,7 +435,7 @@ export function splitSpokenTasks(text: string, nowMin: number, lang = "de"): Spo
     const before = clean.slice(segStart, a.start);
     // Uhrzeit vorne ("um 4 Mathe und um 6 Joggen") → am letzten "und" davor trennen,
     // Uhrzeit hinten ("Mathe um 4 und Joggen um 6") → am ersten "und" danach.
-    const timeFirst = cleanTitle(cutAll(cutAll(before, TOMORROW).text, TODAY).text) === "";
+    const timeFirst = cleanTitle(cutAll(findDay(before, today).text, TODAY).text) === "";
     const between = clean.slice(a.end, b.start);
     const joins = [...between.matchAll(new RegExp(JOIN.source, "giu"))];
     let at: number;
@@ -298,12 +457,7 @@ export function splitSpokenTasks(text: string, nowMin: number, lang = "de"): Spo
   }
   segments.push(clean.slice(pos));
 
-  const tasks = segments.map((s) => parseSpokenTask(s, nowMin, lang)).filter((x) => x.title);
   // "Morgen Mathe um 4 und Joggen um 6": "morgen" gilt für alle
-  if (tasks.some((x) => x.tomorrow)) {
-    return segments
-      .map((s) => parseSpokenTask(/morgen|tomorrow/i.test(s) ? s : `morgen ${s}`, nowMin, lang))
-      .filter((x) => x.title);
-  }
-  return tasks;
+  const day = segments.map((s) => parseSpokenTask(s, nowMin, today, lang).day).find((d) => d !== null) ?? null;
+  return segments.map((s) => parseSpokenTask(s, nowMin, today, lang, day)).filter((x) => x.title);
 }

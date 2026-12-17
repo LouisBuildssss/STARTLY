@@ -10,6 +10,7 @@ import { CountUp } from "@/components/motion";
 import { Bars, Button, ButtonLink, Display, ErrorText, Section, Spinner, Strike } from "@/components/ui";
 import { computeStreak, dayCounts, fetchDayStats, fetchTasksForDay, moveTaskToNextDay, updateTask, type DayStat } from "@/lib/data";
 import { fetchFocusSince } from "@/lib/docs";
+import { isHabitTask } from "@/lib/habit";
 import { setBadge } from "@/lib/platform";
 import { formatTime, lastDays, nowIn, todayKey, weekdayShort } from "@/lib/time";
 import type { FocusEntry, Task } from "@/lib/types";
@@ -72,23 +73,23 @@ export default function ReviewPage() {
           <Section>
             <dl className="grid grid-cols-2">
               <div>
-                <dt className="text-[13px] text-ink-soft">{t.review.streakTitle}</dt>
+                <dt className="text-[15px] text-ink-soft">{t.review.streakTitle}</dt>
                 <dd
-                  className={`mt-1 flex items-baseline gap-2 font-display text-[88px] leading-[0.95] tabular-nums ${streak > 0 ? "text-leaf" : ""}`}
+                  className={`mt-1 flex items-baseline gap-2 font-display text-[60px] leading-[0.95] tabular-nums ${streak > 0 ? "text-leaf" : ""}`}
                 >
                   <CountUp value={streak} />
-                  <span className="text-[24px]">{t.review.streakUnit(streak)}</span>
+                  <span className="text-[21px]">{t.review.streakUnit(streak)}</span>
                 </dd>
               </div>
               <div>
-                <dt className="text-[13px] text-ink-soft">{t.review.done}</dt>
-                <dd className="mt-1 font-display text-[88px] leading-[0.95] tabular-nums">
+                <dt className="text-[15px] text-ink-soft">{t.review.done}</dt>
+                <dd className="mt-1 font-display text-[60px] leading-[0.95] tabular-nums">
                   <CountUp value={done.length} />
-                  <span className="text-[40px] text-ink-faint">/{tasks.length}</span>
+                  <span className="text-[30px] text-ink-faint">/{tasks.length}</span>
                 </dd>
               </div>
             </dl>
-            <p className="mt-4 text-[13px] leading-relaxed text-ink-faint">{t.review.streakHint}</p>
+            <p className="mt-4 text-[15px] leading-relaxed text-ink-faint">{t.review.streakHint}</p>
           </Section>
 
           <FocusStats entries={focus} days={stats.map((s) => s.key)} />
@@ -111,11 +112,19 @@ export default function ReviewPage() {
                           <span className="min-w-0 [overflow-wrap:anywhere]">{task.title}</span>
                         </p>
                         <div className="flex gap-2">
-                          <Button size="sm" variant="secondary" className="flex-1" onClick={() => act(task, "move")}>
-                            {t.review.moveTomorrow}
-                          </Button>
-                          <Button size="sm" variant="ghost" onClick={() => act(task, "drop")}>
-                            {t.review.drop}
+                          {/* Gewohnheiten kommen morgen von selbst wieder, die verschiebt man nicht. */}
+                          {!isHabitTask(task.id) && (
+                            <Button size="sm" variant="secondary" className="flex-1" onClick={() => act(task, "move")}>
+                              {t.review.moveTomorrow}
+                            </Button>
+                          )}
+                          <Button
+                            size="sm"
+                            variant={isHabitTask(task.id) ? "secondary" : "ghost"}
+                            className={isHabitTask(task.id) ? "flex-1" : ""}
+                            onClick={() => act(task, "drop")}
+                          >
+                            {isHabitTask(task.id) ? t.habits.skip : t.review.drop}
                           </Button>
                         </div>
                       </li>

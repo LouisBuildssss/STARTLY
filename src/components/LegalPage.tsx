@@ -17,11 +17,11 @@ export function LegalPage({
   return (
     <main className="mx-auto w-full max-w-md flex-1 space-y-5 px-6 pb-12 pt-[calc(2.25rem+env(safe-area-inset-top))]">
       <BackLink />
-      <h1 lang={lang} className="hyphens-auto break-words font-display text-[44px] font-normal leading-[0.95]">
+      <h1 lang={lang} className="hyphens-auto break-words font-display text-[36px] font-normal leading-[0.95]">
         {title}
       </h1>
       {showPlaceholder && (
-        <p className="border-l-[3px] border-ink py-0.5 pl-4 text-[14px] leading-relaxed">{t.legal.placeholder}</p>
+        <p className="border-l-[3px] border-ink py-0.5 pl-4 text-[15px] leading-relaxed">{t.legal.placeholder}</p>
       )}
       {children}
     </main>

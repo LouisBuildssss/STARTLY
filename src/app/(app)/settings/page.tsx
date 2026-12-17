@@ -159,7 +159,7 @@ export default function SettingsPage() {
       db.from("tasks").select("*"),
       db.from("questionnaire_answers").select("*"),
     ]);
-    // In questionnaire_answers liegen auch Board, Timer/Zähler und Fokus-Zeiten (siehe src/lib/docs.ts).
+    // In questionnaire_answers liegen auch Board, Gewohnheiten, Timer/Zähler und Fokus-Zeiten (siehe src/lib/docs.ts).
     const docs = (answers.data ?? []) as { answers: { kind?: string } }[];
     const ofKind = (kind?: string) => docs.filter((d) => d.answers.kind === kind);
     const data = {
@@ -167,6 +167,7 @@ export default function SettingsPage() {
       profile: profileRes.data,
       goals: goals.data,
       tasks: tasks.data,
+      habits: ofKind("habit"),
       questionnaire_answers: ofKind(undefined),
       board: ofKind("board"),
       timers_and_counters: ofKind("target"),
@@ -203,7 +204,7 @@ export default function SettingsPage() {
             chooseTheme(THEMES[i], { x: e.clientX || box.left + box.width / 2, y: e.clientY || box.top + box.height / 2 });
           }}
         />
-        <p className="mt-3 text-[13px] text-ink-faint">{t.settings.themeHint}</p>
+        <p className="mt-3 text-[15px] text-ink-faint">{t.settings.themeHint}</p>
       </Section>
 
       <Section title={t.settings.reminders}>
@@ -306,7 +307,7 @@ export default function SettingsPage() {
       <Section title={t.app.name}>
         <RowButton label={t.settings.installApp} onClick={() => setSheet("install")} />
         <RowButton label={t.feedback.settingsButton} hint={t.feedback.settingsHint} onClick={() => setSheet("feedback")} />
-        <div className="mt-4 flex gap-6 text-[14px]">
+        <div className="mt-4 flex gap-6 text-[15px]">
           <Link href="/privacy" className="text-ink underline decoration-line underline-offset-4 hover:decoration-ink">
             {t.settings.privacy}
           </Link>
@@ -317,7 +318,7 @@ export default function SettingsPage() {
       </Section>
 
       <Sheet open={sheet === "account"} onClose={() => setSheet(null)} title={t.settings.account}>
-        <p className="-mt-2 pb-3 text-[14px] text-ink-soft">{t.settings.signedInAs(profile.username)}</p>
+        <p className="-mt-2 pb-3 text-[15px] text-ink-soft">{t.settings.signedInAs(profile.username)}</p>
         <RowButton label={t.settings.changePassword} onClick={() => setSheet("password")} />
         <RowButton
           label={t.settings.newCodes}
@@ -383,7 +384,7 @@ function RowText({ label, hint }: { label: string; hint?: string }) {
   return (
     <span className="min-w-0">
       <span className="block font-display text-[21px] leading-[1.15]">{label}</span>
-      {hint && <span className="mt-0.5 block text-[13px] leading-snug text-ink-faint">{hint}</span>}
+      {hint && <span className="mt-0.5 block text-[15px] leading-snug text-ink-faint">{hint}</span>}
     </span>
   );
 }

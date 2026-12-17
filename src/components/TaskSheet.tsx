@@ -1,12 +1,16 @@
 "use client";
-// Fenster zum Bearbeiten einer Aufgabe: Titel, Uhrzeit, Timer/Zähler, Ziel, erledigt, löschen.
+// Fenster zum Bearbeiten einer Aufgabe: Titel, Tag, Uhrzeit, Timer/Zähler, Ziel, erledigt, löschen.
+// Gehört sie zu einer Gewohnheit, gilt alles hier nur für heute (kein anderer Tag, "Skip today" statt Löschen).
 
 import { useState } from "react";
+import Link from "next/link";
+import { DayStrip } from "@/components/DayStrip";
 import { TargetPicker } from "@/components/TargetPicker";
 import { AutoTextarea, Button, ErrorText, Field, SelectField, Sheet, taskInputBase } from "@/components/ui";
 import { deleteTask, updateTask } from "@/lib/data";
 import { setTarget as saveTarget } from "@/lib/docs";
-import { dateKey, timeValue, toUtcIso } from "@/lib/time";
+import { isHabitTask } from "@/lib/habit";
+import { dateKey, timeValue, toUtcIso, todayKey } from "@/lib/time";
 import type { Goal, Target, Task } from "@/lib/types";
 import { t } from "@/messages/en";
 
@@ -27,6 +31,9 @@ export function TaskSheet({
 }) {
   const [title, setTitle] = useState(task.title);
   const [time, setTime] = useState(timeValue(task.scheduled_at, tz));
+  const [day, setDay] = useState(dateKey(task.scheduled_at, tz));
+  const today = todayKey(tz);
+  const isHabit = isHabitTask(task.id);
   const [target, setTarget] = useState(oldTarget);
   const [goalId, setGoalId] = useState(task.goal_id ?? "");
   const [error, setError] = useState<string | null>(null);
@@ -50,7 +57,7 @@ export function TaskSheet({
     run(async () => {
       await updateTask(task.id, {
         title: title.trim().slice(0, 200) || task.title,
-        scheduled_at: toUtcIso(dateKey(task.scheduled_at, tz), time, tz),
+        scheduled_at: toUtcIso(day, time, tz),
         goal_id: goalId || null,
       });
       if (target?.type !== oldTarget?.type || target?.amount !== oldTarget?.amount) await saveTarget(task.id, target);
@@ -63,11 +70,22 @@ export function TaskSheet({
     run(() => deleteTask(task.id));
   };
 
+  // Nicht löschen: Sonst würde die Gewohnheit die Aufgabe für heute gleich wieder anlegen.
+  const skip = () => run(() => updateTask(task.id, { status: "dropped" }));
+
   return (
     <Sheet open onClose={onClose} title={t.today.editTitle}>
       <div className="space-y-6">
+        {isHabit && (
+          <p className="text-[15px] leading-relaxed text-ink-soft">
+            {t.habits.onlyToday}{" "}
+            <Link href="/goals" className="text-ink underline underline-offset-4">
+              {t.habits.editAll}
+            </Link>
+          </p>
+        )}
         <label className="block">
-          <span className="block text-[13px] text-ink-soft">{t.today.titleLabel}</span>
+          <span className="block text-[15px] text-ink-soft">{t.today.titleLabel}</span>
           <AutoTextarea
             value={title}
             onValue={setTitle}
@@ -77,9 +95,15 @@ export function TaskSheet({
             className={`${taskInputBase} w-full`}
           />
         </label>
+        {!isHabit && day >= today && (
+          <div>
+            <span className="mb-2 block text-[15px] text-ink-soft">{t.today.dayLabel}</span>
+            <DayStrip today={today} value={day} onChange={setDay} />
+          </div>
+        )}
         <Field label={t.today.timeLabel} type="time" value={time} onChange={(e) => setTime(e.target.value)} />
         <div>
-          <span className="mb-2 block text-[13px] text-ink-soft">{t.target.label}</span>
+          <span className="mb-2 block text-[15px] text-ink-soft">{t.target.label}</span>
           <TargetPicker value={target} onChange={setTarget} />
         </div>
         {weekGoals.length > 0 && (
@@ -98,8 +122,8 @@ export function TaskSheet({
           <Button variant="secondary" className="flex-1" disabled={busy} onClick={toggleDone}>
             {task.status === "done" ? t.today.markOpen : t.today.markDone}
           </Button>
-          <Button variant="ghost" disabled={busy} onClick={remove}>
-            {t.common.delete}
+          <Button variant="ghost" disabled={busy} onClick={isHabit ? skip : remove}>
+            {isHabit ? t.habits.skip : t.common.delete}
           </Button>
         </div>
       </div>

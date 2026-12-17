@@ -71,16 +71,16 @@ export function GoalSection({
     <Section
       title={
         <>
-          {title} {badge ? <span className="font-sans text-[13px] text-ink-faint">{badge}</span> : null}
+          {title} {badge ? <span className="font-sans text-[15px] text-ink-faint">{badge}</span> : null}
         </>
       }
       right={
         level === "week" && goals.length > 0 ? (
-          <span className="text-[13px] tabular-nums text-ink-soft">{t.goals.progress(done, goals.length)}</span>
+          <span className="text-[15px] tabular-nums text-ink-soft">{t.goals.progress(done, goals.length)}</span>
         ) : null
       }
     >
-      <p className="-mt-3 mb-4 text-[13px] text-ink-faint">{hint}</p>
+      <p className="-mt-3 mb-4 text-[15px] text-ink-faint">{hint}</p>
 
       {level === "week" && goals.length > 0 && (
         <div className="mb-3 h-[6px] border border-ink">
@@ -117,7 +117,7 @@ export function GoalSection({
                         <Strike on={goal.status === "done"}>{goal.title}</Strike>
                       </span>
                       {parent && (
-                        <span className="mt-0.5 block truncate text-[12px] text-ink-faint">
+                        <span className="mt-0.5 block truncate text-[14px] text-ink-faint">
                           {t.goals.partOf}: {parent.title}
                         </span>
                       )}
@@ -151,7 +151,7 @@ export function GoalSection({
           </Button>
         </form>
       ) : level === "week" ? (
-        <p className="text-[13px] text-ink-faint">{t.goals.maxWeek}</p>
+        <p className="text-[15px] text-ink-faint">{t.goals.maxWeek}</p>
       ) : null}
 
       <div className="mt-3">

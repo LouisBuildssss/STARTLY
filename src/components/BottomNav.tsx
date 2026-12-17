@@ -77,7 +77,7 @@ export function BottomNav() {
                 href={item.href}
                 aria-current={i === active ? "page" : undefined}
                 onClick={() => go(i)}
-                className="press flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-medium focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-current"
+                className="press flex h-16 flex-col items-center justify-center gap-1 text-[12px] font-medium focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-current"
               >
                 <svg
                   viewBox="0 0 24 24"

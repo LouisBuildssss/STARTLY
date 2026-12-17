@@ -32,10 +32,10 @@ export function RecoveryCodes({ codes, username, onConfirmed }: { codes: string[
   return (
     <div className="space-y-6">
       <div className="space-y-3">
-        <Display size="text-[44px]">{t.codes.title}</Display>
+        <Display size="text-[36px]">{t.codes.title}</Display>
         <p className="text-[15px] leading-relaxed text-ink-soft">{t.codes.text}</p>
       </div>
-      <ul className="grid grid-cols-2 gap-x-2 gap-y-3 border border-ink px-3 py-5 font-mono text-[13px] tracking-wide sm:text-[15px]">
+      <ul className="grid grid-cols-2 gap-x-2 gap-y-3 border border-ink px-3 py-5 font-mono text-[15px] tracking-wide sm:text-[15px]">
         {codes.map((code) => (
           <li key={code} className="select-all whitespace-nowrap text-center">
             {code}

@@ -750,7 +750,7 @@ export function BoardCanvas({
       {blank && !editing && !live && (
         <div className="pointer-events-none absolute inset-x-0 top-[38%] px-8 text-center text-stage/60">
           <p className="font-display text-[26px] italic leading-tight">{tool === "pen" ? t.board.hintPen : t.board.hint}</p>
-          <p className="mt-2 text-balance text-[13px]">{t.board.hintZoom}</p>
+          <p className="mt-2 text-balance text-[15px]">{t.board.hintZoom}</p>
         </div>
       )}
 
@@ -760,7 +760,7 @@ export function BoardCanvas({
           type="button"
           data-ink
           onClick={showAll}
-          className="absolute bottom-9 left-1/2 h-11 -translate-x-1/2 animate-[show_0.3s_both] whitespace-nowrap bg-stage px-5 text-[14px] font-semibold text-on-stage"
+          className="absolute bottom-9 left-1/2 h-11 -translate-x-1/2 animate-[show_0.3s_both] whitespace-nowrap bg-stage px-5 text-[15px] font-semibold text-on-stage"
         >
           {t.board.back}
         </button>

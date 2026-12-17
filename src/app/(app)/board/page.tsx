@@ -183,7 +183,7 @@ export default function BoardScreen() {
         <div className="flex items-center gap-3">
           <span
             aria-live="polite"
-            className={`text-right text-[12px] leading-tight ${status === "failed" ? "font-semibold text-ink" : "text-ink-faint"}`}
+            className={`text-right text-[14px] leading-tight ${status === "failed" ? "font-semibold text-ink" : "text-ink-faint"}`}
           >
             {status === "failed" ? b.notSaved : status === "saving" ? b.saving : status === "saved" ? b.saved : ""}
           </span>
@@ -193,7 +193,7 @@ export default function BoardScreen() {
           </Button>
         </div>
       </header>
-      <p className="text-[14px] leading-snug text-ink-soft">{b.intro}</p>
+      <p className="text-[15px] leading-snug text-ink-soft">{b.intro}</p>
 
       <ErrorText>{error}</ErrorText>
 
@@ -263,7 +263,7 @@ export default function BoardScreen() {
                   type="button"
                   aria-label={b.showAll}
                   onClick={() => canvas.current?.showAll()}
-                  className="press h-11 w-11 text-center text-[13px] font-medium tabular-nums text-ink"
+                  className="press h-11 w-11 text-center text-[15px] font-medium tabular-nums text-ink"
                 >
                   {b.zoomLevel(camera.zoom)}
                 </button>
@@ -288,7 +288,7 @@ export default function BoardScreen() {
                   >
                     <Icon d="M15 6l-6 6 6 6" />
                   </button>
-                  <span className="min-w-9 text-center text-[13px] font-medium tabular-nums text-ink">
+                  <span className="min-w-9 text-center text-[15px] font-medium tabular-nums text-ink">
                     <span className="sr-only">{b.page(current + 1, pages.length)}</span>
                     <span aria-hidden="true">{b.pageShort(current + 1, pages.length)}</span>
                   </span>

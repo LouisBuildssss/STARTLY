@@ -80,7 +80,7 @@ export default function WeekPage() {
         </p>
         {last.goals.length > 0 && (
           <div className="mt-5 space-y-3">
-            <h3 className="text-[13px] font-medium text-ink-faint">{t.week.lastGoals}</h3>
+            <h3 className="text-[15px] font-medium text-ink-faint">{t.week.lastGoals}</h3>
             <ul>
               {last.goals.map((g) => (
                 <li key={g.id} className="flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0">
@@ -89,7 +89,7 @@ export default function WeekPage() {
                   </span>
                   {g.status === "active" &&
                     (kept.has(g.id) || thisWeekTitles.has(g.title) ? (
-                      <span className="text-[13px] text-ink-faint">{t.week.kept}</span>
+                      <span className="text-[15px] text-ink-faint">{t.week.kept}</span>
                     ) : (
                       current.week.length < 5 && (
                         <Button size="sm" variant="secondary" onClick={() => keep(g)}>

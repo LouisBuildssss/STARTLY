@@ -1,4 +1,5 @@
 import { timingSafeEqual } from "node:crypto";
+import { createHabitTasks } from "@/lib/habitsServer";
 import { loadSubscriptions, sendToSubscriptions, type PushPayload } from "@/lib/push/server";
 import { cleanupRateLimits, createAdminClient } from "@/lib/supabase/admin";
 import { t } from "@/messages/en";
@@ -8,7 +9,8 @@ import { t } from "@/messages/en";
 //    eingestellten Abstand (Standard 5 Min) noch offen, kommt ein ALARM, der wieder
 //    mehrmals klingelt – und danach nach jedem Abstand, bis zum Maximum.
 //    Wer den Alarm in den Einstellungen ausgeschaltet hat, bekommt stattdessen leise Erinnerungen.
-// 2. Planungs-, Wochen-, Monats- und Rückblick-Mitteilungen nach Ortszeit
+// 2. Gewohnheiten: alle 5 Minuten nachsehen, ob die Aufgaben für heute schon angelegt sind.
+// 3. Planungs-, Wochen-, Monats- und Rückblick-Mitteilungen nach Ortszeit
 // Geschützt mit einem geheimen Passwort (CRON_SECRET), damit nicht jeder sie auslösen kann.
 
 // Ein Alarm klingelt mehrmals – das Klingeln dauert ein paar Sekunden.
@@ -122,6 +124,17 @@ export async function POST(request: Request) {
 
   const admin = createAdminClient();
 
+  // Vor den Erinnerungen, damit eine Gewohnheit um Mitternacht gleich mitzählt.
+  // Klappt es nicht, sollen die normalen Erinnerungen trotzdem rausgehen.
+  let habits = 0;
+  if (new Date().getUTCMinutes() % 5 === 0) {
+    try {
+      habits = await createHabitTasks(admin);
+    } catch (error) {
+      console.error("cron: habits failed", error);
+    }
+  }
+
   const [{ data: reminders, error: rErr }, { data: scheduled, error: sErr }] = await Promise.all([
     admin.rpc("claim_due_reminders"),
     admin.rpc("claim_scheduled_notifications"),
@@ -188,5 +201,5 @@ export async function POST(request: Request) {
   // Einmal pro Stunde alte Versuchs-Zähler löschen (Datensparsamkeit).
   if (new Date().getUTCMinutes() === 0) await cleanupRateLimits();
 
-  return Response.json({ reminders: due.length, alarms, scheduled: planned.length, sent });
+  return Response.json({ reminders: due.length, alarms, scheduled: planned.length, sent, habits });
 }

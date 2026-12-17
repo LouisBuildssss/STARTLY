@@ -32,19 +32,19 @@ export function FocusStats({ entries, days }: { entries: FocusEntry[]; days: str
   return (
     <Section title={r.focusTitle}>
       {entries.length === 0 ? (
-        <p className="text-[14px] leading-relaxed text-ink-soft">{r.focusEmpty}</p>
+        <p className="text-[15px] leading-relaxed text-ink-soft">{r.focusEmpty}</p>
       ) : (
         <>
           <dl className="grid grid-cols-2">
             <div>
-              <dt className="text-[13px] text-ink-soft">{r.focusToday}</dt>
-              <dd className="mt-1 whitespace-nowrap font-display text-[38px] leading-none tabular-nums">
+              <dt className="text-[15px] text-ink-soft">{r.focusToday}</dt>
+              <dd className="mt-1 whitespace-nowrap font-display text-[30px] leading-none tabular-nums">
                 <CountUp value={perDay[perDay.length - 1]?.secs ?? 0} format={formatDuration} />
               </dd>
             </div>
             <div>
-              <dt className="text-[13px] text-ink-soft">{r.focusWeek}</dt>
-              <dd className="mt-1 whitespace-nowrap font-display text-[38px] leading-none tabular-nums">
+              <dt className="text-[15px] text-ink-soft">{r.focusWeek}</dt>
+              <dd className="mt-1 whitespace-nowrap font-display text-[30px] leading-none tabular-nums">
                 <CountUp value={week} format={formatDuration} />
               </dd>
             </div>
@@ -68,7 +68,7 @@ export function FocusStats({ entries, days }: { entries: FocusEntry[]; days: str
               {[...byTask.values()].map((e) => (
                 <li key={e.taskId} className="flex items-baseline justify-between gap-4 py-2.5 last:pb-0">
                   <span className="min-w-0 font-display text-[21px] leading-[26px] [overflow-wrap:anywhere]">{e.title}</span>
-                  <span className="shrink-0 text-[13px] tabular-nums text-ink-soft">
+                  <span className="shrink-0 text-[15px] tabular-nums text-ink-soft">
                     {e.type === "count" ? `${e.count}×, ` : ""}
                     {formatDuration(e.secs)}
                   </span>

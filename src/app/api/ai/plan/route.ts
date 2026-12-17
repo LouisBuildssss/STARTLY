@@ -10,6 +10,7 @@ import { formatDayLong, nextQuarterHour, shiftDateKey, timeValue, todayKey } fro
 
 const Body = z.object({
   text: z.string().min(1).max(2000),
+  // "tomorrow" steht auch für spätere Tage – für die KI zählt nur, ob schon Zeit vergangen ist.
   day: z.enum(["today", "tomorrow"]),
   weekGoals: z.array(z.object({ id: z.uuid(), title: z.string().max(200) })).max(5),
 });

@@ -24,7 +24,7 @@ export const privacy: Record<"en" | "de", PrivacyText> = {
   en: {
     title: "Privacy policy",
     heading: "Privacy policy",
-    lastUpdated: "Last updated: 17 December 2026",
+    lastUpdated: "Last updated: 18 December 2026",
     otherLanguage: "Deutsche Version",
     controllerHeading: "1. Who is responsible?",
     controllerIntro: "The controller responsible for processing your data in this app is:",
@@ -59,7 +59,7 @@ export const privacy: Record<"en" | "de", PrivacyText> = {
           {
             title: "3.2 Your goals, tasks and reviews",
             list: [
-              "Data: titles and times of your tasks, an optional timer or counter for a task and how long you focused or how far you counted, your weekly, monthly and yearly goals, whether something is done, your streak and statistics, and a record of which daily and weekly notifications were sent to you (so that you don't get them twice).",
+              "Data: titles, days and times of your tasks, things you want to do every day (title, time and on which days you did or skipped them), an optional timer or counter for a task and how long you focused or how far you counted, your weekly, monthly and yearly goals, whether something is done, your streak and statistics, and a record of which daily and weekly notifications were sent to you (so that you don't get them twice).",
               "Purpose: this is the core of the app.",
               "Legal basis: Art. 6(1)(b) GDPR.",
             ],
@@ -234,7 +234,7 @@ export const privacy: Record<"en" | "de", PrivacyText> = {
   de: {
     title: "Datenschutzerklärung",
     heading: "Datenschutz­erklärung",
-    lastUpdated: "Stand: 17. Dezember 2026",
+    lastUpdated: "Stand: 18. Dezember 2026",
     otherLanguage: "English version",
     controllerHeading: "1. Wer ist verantwortlich?",
     controllerIntro: "Verantwortlich für die Verarbeitung deiner Daten in dieser App ist:",
@@ -269,7 +269,7 @@ export const privacy: Record<"en" | "de", PrivacyText> = {
           {
             title: "3.2 Deine Ziele, Aufgaben und Rückblicke",
             list: [
-              "Daten: Titel und Uhrzeiten deiner Aufgaben, ein freiwilliger Timer oder Zähler zu einer Aufgabe und wie lange du fokussiert warst oder wie weit du gezählt hast, deine Wochen-, Monats- und Jahresziele, ob etwas erledigt ist, deine Serie (Streak) und Statistik sowie ein Protokoll, welche Tages- und Wochenmitteilungen du bekommen hast (damit du sie nicht doppelt bekommst).",
+              "Daten: Titel, Tage und Uhrzeiten deiner Aufgaben, Dinge, die du jeden Tag tun möchtest (Titel, Uhrzeit und an welchen Tagen du sie geschafft oder übersprungen hast), ein freiwilliger Timer oder Zähler zu einer Aufgabe und wie lange du fokussiert warst oder wie weit du gezählt hast, deine Wochen-, Monats- und Jahresziele, ob etwas erledigt ist, deine Serie (Streak) und Statistik sowie ein Protokoll, welche Tages- und Wochenmitteilungen du bekommen hast (damit du sie nicht doppelt bekommst).",
               "Zweck: Das ist der Kern der App.",
               "Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO.",
             ],

@@ -2,10 +2,10 @@
 // Kalender-Übersicht: ein ganzer Monat auf einen Blick. Jeder Tag zeigt, wie er lief:
 // grün = alles erledigt, grüner Rahmen = mindestens die Hälfte, grau = weniger.
 // Kommende Tage mit Aufgaben haben einen Punkt, heute ist unterstrichen.
-// Tag antippen → Aufgaben dieses Tages.
+// Tag antippen → Aufgaben dieses Tages. Heute und kommende Tage kann man von dort aus planen.
 
 import { useEffect, useState, type CSSProperties } from "react";
-import { Button, Icon, Section, Sheet, Spinner } from "@/components/ui";
+import { Button, ButtonLink, Icon, Section, Sheet, Spinner } from "@/components/ui";
 import { dayCounts, fetchDayStats, fetchTasksForDay, type DayStat } from "@/lib/data";
 import { formatDayLong, formatTime, shiftDateKey, todayKey, weekdayShort } from "@/lib/time";
 import type { Task } from "@/lib/types";
@@ -101,10 +101,10 @@ export function MonthCalendar({ tz, refreshKey }: { tz: string; refreshKey?: unk
         </div>
       }
     >
-      <p className="-mt-1 mb-4 text-[13px] text-ink-soft">{stats ? t.calendar.summary(good, planned) : " "}</p>
+      <p className="-mt-1 mb-4 text-[15px] text-ink-soft">{stats ? t.calendar.summary(good, planned) : " "}</p>
 
       {failed ? (
-        <p className="py-6 text-center text-[14px] text-ink-soft">{t.common.offline}</p>
+        <p className="py-6 text-center text-[15px] text-ink-soft">{t.common.offline}</p>
       ) : (
         <div
           key={month}
@@ -112,7 +112,7 @@ export function MonthCalendar({ tz, refreshKey }: { tz: string; refreshKey?: unk
           style={{ "--x": `${dir * 32}px` } as CSSProperties}
         >
           {WEEKDAYS.map((w) => (
-            <span key={w} className="pb-1.5 text-[11px] text-ink-faint">
+            <span key={w} className="pb-1.5 text-[13px] text-ink-faint">
               {w}
             </span>
           ))}
@@ -137,7 +137,7 @@ export function MonthCalendar({ tz, refreshKey }: { tz: string; refreshKey?: unk
                 onClick={() => openDay(key)}
                 aria-label={`${formatDayLong(key)}${p ? `, ${t.calendar.dayDone(d, p)}` : ""}`}
                 data-ink=""
-                className={`press relative flex aspect-square items-center justify-center text-[14px] tabular-nums ${look.includes("bg-") ? "" : "bg-canvas"} ${look}`}
+                className={`press relative flex aspect-square items-center justify-center text-[15px] tabular-nums ${look.includes("bg-") ? "" : "bg-canvas"} ${look}`}
               >
                 <span className={isToday ? "font-semibold underline decoration-2 underline-offset-4" : ""}>{Number(key.slice(8))}</span>
                 {upcoming && <span className="absolute bottom-1 h-1 w-1 bg-current" aria-hidden="true" />}
@@ -148,7 +148,7 @@ export function MonthCalendar({ tz, refreshKey }: { tz: string; refreshKey?: unk
       )}
 
       {/* Legende */}
-      <ul className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-[12px] text-ink-soft">
+      <ul className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-[14px] text-ink-soft">
         <li className="flex items-center gap-1.5">
           <span className="h-3 w-3 bg-leaf" aria-hidden="true" />
           {t.calendar.legendAll}
@@ -177,7 +177,7 @@ export function MonthCalendar({ tz, refreshKey }: { tz: string; refreshKey?: unk
             {dayTasks.map((task) => (
               <li key={task.id} className="flex items-center gap-3 py-3">
                 <TaskStatusIcon status={task.status} />
-                <span className="w-14 shrink-0 text-[13px] tabular-nums text-ink-faint">{formatTime(task.scheduled_at, tz)}</span>
+                <span className="w-14 shrink-0 text-[15px] tabular-nums text-ink-faint">{formatTime(task.scheduled_at, tz)}</span>
                 <span
                   className={`min-w-0 flex-1 font-display text-[21px] leading-[26px] [overflow-wrap:anywhere] ${task.status === "open" ? "" : "text-ink-faint"} ${
                     task.status === "dropped" ? "line-through" : ""
@@ -188,6 +188,11 @@ export function MonthCalendar({ tz, refreshKey }: { tz: string; refreshKey?: unk
               </li>
             ))}
           </ul>
+        )}
+        {selected && selected >= today && (
+          <ButtonLink href={selected === today ? "/today" : `/today?day=${selected}`} className="mt-2 w-full">
+            {selected === today ? t.calendar.openToday : t.calendar.planDay}
+          </ButtonLink>
         )}
       </Sheet>
     </Section>

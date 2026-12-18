@@ -12,6 +12,7 @@ import { TASKS_CHANGED } from "@/components/AlarmOverlay";
 import { useSession } from "@/components/AppShell";
 import { DayStrip } from "@/components/DayStrip";
 import { startFocus } from "@/components/FocusTimer";
+import { GoalLine, GoalPicker } from "@/components/GoalChain";
 import { LaurelWreath } from "@/components/LaurelWreath";
 import { AnimatePresence, Unfold, Words, m } from "@/components/motion";
 import { TargetPicker } from "@/components/TargetPicker";
@@ -33,15 +34,16 @@ import {
   taskInputBase,
 } from "@/components/ui";
 import { playTick, tapVibration } from "@/lib/alarmSound";
-import { addTasks, fetchCurrentGoals, fetchTask, fetchTasksForDay, updateTask, type CurrentGoals } from "@/lib/data";
+import { addTasks, fetchCurrentGoals, fetchGoalTree, fetchTask, fetchTasksForDay, updateTask, type CurrentGoals } from "@/lib/data";
 import { dayStatus, type DayStatus } from "@/lib/dayStatus";
 import { fetchTargets, type TaskTarget } from "@/lib/docs";
+import { goalChain, goalOptions, type GoalMap } from "@/lib/goalChain";
 import { MAX_HABITS, habitTask } from "@/lib/habit";
 import { addHabit, fetchToday, isOver } from "@/lib/habits";
 import { setBadge } from "@/lib/platform";
 import { parseSpokenTask } from "@/lib/spokenTask";
 import { formatDayLong, formatDuration, formatTime, hourAfter, nextQuarterHour, nowIn, shiftDateKey, todayKey } from "@/lib/time";
-import type { Habit, Target, Task } from "@/lib/types";
+import type { Goal, Habit, Target, Task } from "@/lib/types";
 import { usePageData } from "@/lib/useOnForeground";
 import { speechLang, useSpeech } from "@/lib/useSpeech";
 import { t } from "@/messages/en";
@@ -76,6 +78,8 @@ function Today() {
   const [tasks, setTasks] = useState<Task[] | null>(null);
   const [targets, setTargets] = useState<Record<string, TaskTarget>>({});
   const [goals, setGoals] = useState<CurrentGoals>({ week: [], month: null, year: null });
+  // Alle geladenen Ziele (auch ältere, an denen eine Aufgabe hängt) – für die Ziel-Kette unter den Aufgaben.
+  const [goalMap, setGoalMap] = useState<GoalMap>(() => new Map());
   const [editing, setEditing] = useState<Task | null>(null);
   const [focus, setFocus] = useState<Task | "missing" | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -106,7 +110,15 @@ function Today() {
       setNow(Date.now());
       setError(null);
       setBadge(list.filter((x) => x.status === "open").length);
-      setTargets(await fetchTargets(list.map((x) => x.id)));
+      const [found, tree] = await Promise.all([
+        fetchTargets(list.map((x) => x.id)),
+        fetchGoalTree(
+          list.map((x) => x.goal_id),
+          [...current.week, current.month, current.year],
+        ),
+      ]);
+      setTargets(found);
+      setGoalMap((map) => new Map([...map, ...tree]));
     } catch {
       setError(t.common.offline);
     }
@@ -118,7 +130,8 @@ function Today() {
     if (!other) return;
     try {
       const list = await fetchTasksForDay(shownDay, tz);
-      const found = await fetchTargets(list.map((x) => x.id));
+      const [found, tree] = await Promise.all([fetchTargets(list.map((x) => x.id)), fetchGoalTree(list.map((x) => x.goal_id))]);
+      setGoalMap((map) => new Map([...map, ...tree]));
       setOtherDays((days) => ({ ...days, [shownDay]: { tasks: list, targets: found } }));
     } catch {
       setError(t.common.offline);
@@ -196,6 +209,7 @@ function Today() {
 
   const part = partOfDay(nowIn(tz).getHours());
   const activeWeek = goals.week.filter((g) => g.status === "active");
+  const choices = goalOptions(goals);
 
   return (
     <div className="page space-y-7">
@@ -219,6 +233,7 @@ function Today() {
         day={shownDay}
         onDay={pickDay}
         canAddHabit={habits.length < MAX_HABITS}
+        goalOptions={choices}
         onAdded={async (note) => {
           await reload();
           if (note) setToast(note);
@@ -229,11 +244,20 @@ function Today() {
       <ErrorText>{error}</ErrorText>
 
       {other ? (
-        <OtherDay day={shownDay} data={otherDays[shownDay]} habits={habits} tz={tz} now={now} onToggle={toggle} onEdit={setEditing} />
+        <OtherDay
+          day={shownDay}
+          data={otherDays[shownDay]}
+          habits={habits}
+          goals={goalMap}
+          tz={tz}
+          now={now}
+          onToggle={toggle}
+          onEdit={setEditing}
+        />
       ) : tasks === null ? (
         <Spinner />
       ) : tasks.length === 0 ? null : (
-        <TaskTable tasks={tasks} targets={targets} tz={tz} now={now} onToggle={toggle} onEdit={setEditing} />
+        <TaskTable tasks={tasks} targets={targets} goals={goalMap} tz={tz} now={now} onToggle={toggle} onEdit={setEditing} />
       )}
 
       <div className="space-y-3 text-center">
@@ -276,7 +300,8 @@ function Today() {
           task={editing}
           target={(targets[editing.id] ?? otherDays[shownDay]?.targets[editing.id])?.target ?? null}
           tz={tz}
-          weekGoals={activeWeek}
+          goalOptions={choices}
+          goals={goalMap}
           onClose={() => setEditing(null)}
           onChanged={reload}
         />
@@ -401,6 +426,7 @@ function OtherDay({
   day: string;
   data: DayData | undefined;
   habits: Habit[];
+  goals: GoalMap;
   tz: string;
   now: number;
   onToggle: (task: Task) => void;
@@ -437,6 +463,7 @@ function QuickAdd({
   day,
   onDay,
   canAddHabit,
+  goalOptions,
   onAdded,
   onError,
 }: {
@@ -445,6 +472,7 @@ function QuickAdd({
   day: string;
   onDay: (day: string) => void;
   canAddHabit: boolean;
+  goalOptions: Goal[];
   onAdded: (note?: string) => Promise<void>;
   onError: () => void;
 }) {
@@ -456,6 +484,9 @@ function QuickAdd({
   const time = pickedTime ?? (day === today ? nextQuarterHour(tz) : "08:00");
   const [daily, setDaily] = useState(false);
   const [target, setTarget] = useState<Target | null>(null);
+  // Wofür ist die Aufgabe? Ein gestrichenes oder abgehaktes Ziel zählt nicht mehr als gewählt.
+  const [goalPick, setGoalPick] = useState("");
+  const goalId = goalOptions.some((g) => g.id === goalPick) ? goalPick : "";
   const [busy, setBusy] = useState(false);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
@@ -509,7 +540,7 @@ function QuickAdd({
         const from = await addHabit({ title: v.title, time: v.time, target, day: v.day }, tz);
         note = from === today ? t.habits.added : t.habits.addedFrom(formatDayLong(from));
       } else {
-        await addTasks([{ key: "quick", title: v.title, time: v.time, goal_id: null, target }], v.day, tz);
+        await addTasks([{ key: "quick", title: v.title, time: v.time, goal_id: goalId || null, target }], v.day, tz);
         if (v.day !== today) note = t.today.addedFor(formatDayLong(v.day));
       }
       setTitle("");
@@ -517,6 +548,7 @@ function QuickAdd({
       setPicked(v.day === today ? null : { time: hourAfter(v.time), day: v.day });
       setDaily(false);
       setTarget(null);
+      setGoalPick("");
       await onAdded(note);
     } catch {
       onError();
@@ -535,7 +567,7 @@ function QuickAdd({
           ? t.voice.keyboard
           : null;
 
-  const expanded = focused || title !== "" || day !== today || daily || target !== null || speech.listening;
+  const expanded = focused || title !== "" || day !== today || daily || target !== null || goalId !== "" || speech.listening;
 
   const timeAndAdd = (
     <>
@@ -626,6 +658,12 @@ function QuickAdd({
         <div className="pb-0.5 pt-3">
           <TargetPicker value={target} onChange={setTarget} />
         </div>
+        {/* Gewohnheiten gibt es jeden Tag, Wochenziele wechseln – deshalb nur bei einzelnen Aufgaben. */}
+        {goalOptions.length > 0 && !daily && (
+          <div className="flex pb-0.5 pt-2">
+            <GoalPicker value={goalId} options={goalOptions} onChange={setGoalPick} />
+          </div>
+        )}
       </Unfold>
       {isPast && <p className="mt-2 text-[15px] text-ink-soft">{daily ? t.habits.timeOver : t.plan.pastTime}</p>}
       {hint && (
@@ -680,6 +718,7 @@ function TaskTable({
   tasks,
   coming = [],
   targets,
+  goals,
   tz,
   now,
   onToggle,
@@ -688,6 +727,7 @@ function TaskTable({
   tasks: Task[];
   coming?: ReturnType<typeof habitTask>[];
   targets: Record<string, TaskTarget>;
+  goals: GoalMap;
   tz: string;
   now: number;
   onToggle: (task: Task) => void;
@@ -751,6 +791,7 @@ function TaskTable({
                     >
                       <Strike on={isDone}>{task.title}</Strike>
                     </button>
+                    <GoalLine chain={goalChain(task.goal_id, goals)} faint={isDone} className="mt-1" />
                     {targets[task.id] && <TargetLine task={task} progress={targets[task.id]} />}
                   </span>
                   <span role="cell" data-ink-stop="" className="flex justify-end pr-0.5 pt-px" onClick={(e) => e.stopPropagation()}>

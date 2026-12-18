@@ -6,11 +6,12 @@ import { useSession } from "@/components/AppShell";
 import { GoalSection } from "@/components/GoalSection";
 import { HabitSection, type HabitView } from "@/components/HabitSection";
 import { ButtonLink, Display, ErrorText, Icon, Spinner, icons } from "@/components/ui";
-import { fetchCurrentGoals, type CurrentGoals } from "@/lib/data";
+import { fetchCurrentGoals, fetchTasksBetween, type CurrentGoals } from "@/lib/data";
+import { countTowardGoals, type GoalMap } from "@/lib/goalChain";
 import { habitStreak } from "@/lib/habit";
 import { fetchHabitDays, fetchToday } from "@/lib/habits";
 import { setBadge } from "@/lib/platform";
-import { periodStart } from "@/lib/time";
+import { periodStart, shiftDateKey } from "@/lib/time";
 import { usePageData } from "@/lib/useOnForeground";
 import { t } from "@/messages/en";
 
@@ -19,11 +20,20 @@ export function GoalsScreen({ aiEnabled }: { aiEnabled: boolean }) {
   const tz = profile.timezone;
   const [goals, setGoals] = useState<CurrentGoals | null>(null);
   const [habits, setHabits] = useState<HabitView[]>([]);
+  // Wie viele Aufgaben dieser Woche zahlen auf jedes Ziel ein (Ziel-Kette)?
+  const [counts, setCounts] = useState<ReturnType<typeof countTowardGoals>>(() => new Map());
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     try {
-      const [current, today] = await Promise.all([fetchCurrentGoals(tz), fetchToday(tz)]);
+      const week = periodStart("week", tz);
+      const [current, today, weekTasks] = await Promise.all([
+        fetchCurrentGoals(tz),
+        fetchToday(tz),
+        fetchTasksBetween(week, shiftDateKey(week, 7), tz),
+      ]);
+      const known: GoalMap = new Map([...current.week, current.month, current.year].filter((g) => !!g).map((g) => [g.id, g]));
+      setCounts(countTowardGoals(weekTasks, known));
       const days = await Promise.all(today.habits.map((h) => fetchHabitDays(h, today.day)));
       setHabits(
         today.habits.map((habit, i) => ({
@@ -61,6 +71,7 @@ export function GoalsScreen({ aiEnabled }: { aiEnabled: boolean }) {
             goals={goals.week}
             periodStart={periodStart("week", tz)}
             parentOptions={goals.month ? [goals.month] : []}
+            counts={counts}
             onChanged={load}
           />
           <GoalSection
@@ -70,6 +81,7 @@ export function GoalsScreen({ aiEnabled }: { aiEnabled: boolean }) {
             goals={goals.month ? [goals.month] : []}
             periodStart={periodStart("month", tz)}
             parentOptions={goals.year ? [goals.year] : []}
+            counts={counts}
             onChanged={load}
           />
           <GoalSection
@@ -80,6 +92,7 @@ export function GoalsScreen({ aiEnabled }: { aiEnabled: boolean }) {
             goals={goals.year ? [goals.year] : []}
             periodStart={periodStart("year", tz)}
             parentOptions={[]}
+            counts={counts}
             onChanged={load}
           />
           {aiEnabled && (

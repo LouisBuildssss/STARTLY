@@ -7,9 +7,11 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useSession } from "@/components/AppShell";
 import { DayStrip } from "@/components/DayStrip";
+import { GoalPicker } from "@/components/GoalChain";
 import { AnimatePresence, m } from "@/components/motion";
 import { AutoTextarea, Button, ErrorText, Icon, Notice, PageHeader, icons, inputBase, taskInputBase } from "@/components/ui";
 import { addTasks, fetchCurrentGoals } from "@/lib/data";
+import { goalOptions } from "@/lib/goalChain";
 import { splitSpokenTasks } from "@/lib/spokenTask";
 import { hourAfter, nextQuarterHour, nowIn, shiftDateKey, timeValue, todayKey } from "@/lib/time";
 import type { DraftTask, Goal } from "@/lib/types";
@@ -41,7 +43,7 @@ export function PlanScreen({ aiEnabled }: { aiEnabled: boolean }) {
   const [drafts, setDrafts] = useState<DraftTask[]>(() => [
     { key: newKey(), title: "", time: suggested === today ? nextQuarterHour(tz) : "08:00", goal_id: null },
   ]);
-  const [weekGoals, setWeekGoals] = useState<Goal[]>([]);
+  const [goals, setGoals] = useState<Goal[]>([]); // wählbar: Ziele dieser Woche, dieses Monats, dieses Jahres
   const [aiState, setAiState] = useState<"idle" | "working">("idle");
   const [aiNote, setAiNote] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -49,7 +51,7 @@ export function PlanScreen({ aiEnabled }: { aiEnabled: boolean }) {
 
   useEffect(() => {
     fetchCurrentGoals(tz)
-      .then((g) => setWeekGoals(g.week.filter((x) => x.status === "active")))
+      .then((g) => setGoals(goalOptions(g)))
       .catch(() => {});
   }, [tz]);
 
@@ -126,7 +128,7 @@ export function PlanScreen({ aiEnabled }: { aiEnabled: boolean }) {
         body: JSON.stringify({
           text,
           day: dayKey === today ? "today" : "tomorrow",
-          weekGoals: weekGoals.map((g) => ({ id: g.id, title: g.title })),
+          weekGoals: goals.filter((g) => g.level === "week").map((g) => ({ id: g.id, title: g.title })),
         }),
       });
       const body = await res.json().catch(() => ({}));
@@ -214,20 +216,10 @@ export function PlanScreen({ aiEnabled }: { aiEnabled: boolean }) {
                       <Icon d="M6 6l12 12M18 6L6 18" className="h-4 w-4" />
                     </button>
                   </div>
-                  {weekGoals.length > 0 && (
-                    <select
-                      aria-label={t.today.goalLabel}
-                      value={d.goal_id ?? ""}
-                      onChange={(e) => updateDraft(d.key, { goal_id: e.target.value || null })}
-                      className="mt-1 h-10 w-full truncate bg-transparent pr-5 text-[16px] text-ink-soft outline-none"
-                    >
-                      <option value="">{t.today.noGoal}</option>
-                      {weekGoals.map((g) => (
-                        <option key={g.id} value={g.id}>
-                          {g.title}
-                        </option>
-                      ))}
-                    </select>
+                  {goals.length > 0 && (
+                    <div className="mt-2 flex">
+                      <GoalPicker value={d.goal_id ?? ""} options={goals} onChange={(id) => updateDraft(d.key, { goal_id: id || null })} />
+                    </div>
                   )}
                   {dayKey === today && d.title.trim() && d.time < nowTime && (
                     <p className="mt-2 text-[15px] text-ink-soft">{t.plan.pastTime}</p>

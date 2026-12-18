@@ -18,6 +18,7 @@ export function GoalSection({
   goals,
   periodStart,
   parentOptions,
+  counts,
   onChanged,
   badge,
 }: {
@@ -27,6 +28,7 @@ export function GoalSection({
   goals: Goal[];
   periodStart: string;
   parentOptions: Goal[]; // mögliche übergeordnete Ziele (Woche → Monat, Monat → Jahr)
+  counts?: Map<string, { done: number; total: number }>; // Aufgaben dieser Woche, die auf das Ziel einzahlen
   onChanged: () => void;
   badge?: string;
 }) {
@@ -96,6 +98,7 @@ export function GoalSection({
           <AnimatePresence initial={false}>
             {goals.map((goal) => {
               const parent = parentOptions.find((p) => p.id === goal.parent_goal_id);
+              const count = counts?.get(goal.id);
               return (
                 <m.li
                   key={goal.id}
@@ -119,6 +122,13 @@ export function GoalSection({
                       {parent && (
                         <span className="mt-0.5 block truncate text-[14px] text-ink-faint">
                           {t.goals.partOf}: {parent.title}
+                        </span>
+                      )}
+                      {count && count.total > 0 && (
+                        <span
+                          className={`mt-0.5 block text-[14px] tabular-nums ${count.done === count.total ? "text-leaf" : "text-ink-soft"}`}
+                        >
+                          {t.chain.tasks(count.done, count.total)}
                         </span>
                       )}
                     </button>

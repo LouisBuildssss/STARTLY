@@ -5,10 +5,12 @@
 import { useState } from "react";
 import Link from "next/link";
 import { DayStrip } from "@/components/DayStrip";
+import { GoalLine, goalOptionLabel } from "@/components/GoalChain";
 import { TargetPicker } from "@/components/TargetPicker";
 import { AutoTextarea, Button, ErrorText, Field, SelectField, Sheet, taskInputBase } from "@/components/ui";
 import { deleteTask, updateTask } from "@/lib/data";
 import { setTarget as saveTarget } from "@/lib/docs";
+import { goalChain, type GoalMap } from "@/lib/goalChain";
 import { isHabitTask } from "@/lib/habit";
 import { dateKey, timeValue, toUtcIso, todayKey } from "@/lib/time";
 import type { Goal, Target, Task } from "@/lib/types";
@@ -18,14 +20,16 @@ export function TaskSheet({
   task,
   target: oldTarget,
   tz,
-  weekGoals,
+  goalOptions,
+  goals,
   onClose,
   onChanged,
 }: {
   task: Task;
   target: Target | null;
   tz: string;
-  weekGoals: Goal[];
+  goalOptions: Goal[]; // Ziele, die man wählen kann (diese Woche, dieser Monat, dieses Jahr)
+  goals: GoalMap; // alle geladenen Ziele – für die Kette und ein älteres Ziel der Aufgabe
   onClose: () => void;
   onChanged: () => void;
 }) {
@@ -36,6 +40,10 @@ export function TaskSheet({
   const isHabit = isHabitTask(task.id);
   const [target, setTarget] = useState(oldTarget);
   const [goalId, setGoalId] = useState(task.goal_id ?? "");
+  // Hängt die Aufgabe noch an einem Ziel von früher (z. B. letzte Woche), bleibt es wählbar.
+  const old = task.goal_id ? goals.get(task.goal_id) : undefined;
+  const choices = old && !goalOptions.some((g) => g.id === old.id) ? [old, ...goalOptions] : goalOptions;
+  const above = goalChain(goalId, goals).slice(1); // worauf das gewählte Ziel einzahlt
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -106,13 +114,16 @@ export function TaskSheet({
           <span className="mb-2 block text-[15px] text-ink-soft">{t.target.label}</span>
           <TargetPicker value={target} onChange={setTarget} />
         </div>
-        {weekGoals.length > 0 && (
-          <SelectField
-            label={t.today.goalLabel}
-            value={goalId}
-            onChange={setGoalId}
-            options={[{ value: "", label: t.today.noGoal }, ...weekGoals.map((g) => ({ value: g.id, label: g.title }))]}
-          />
+        {choices.length > 0 && (
+          <div>
+            <SelectField
+              label={t.chain.label}
+              value={goalId}
+              onChange={setGoalId}
+              options={[{ value: "", label: t.today.noGoal }, ...choices.map((g) => ({ value: g.id, label: goalOptionLabel(g) }))]}
+            />
+            {above.length > 0 && <GoalLine chain={above} lead={t.chain.countsTowards} className="mt-2" />}
+          </div>
         )}
         <ErrorText>{error}</ErrorText>
         <Button className="w-full" size="lg" disabled={busy || !time} onClick={save}>

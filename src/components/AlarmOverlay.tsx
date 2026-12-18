@@ -11,9 +11,10 @@ import { LaurelWreath } from "@/components/LaurelWreath";
 import { Words } from "@/components/motion";
 import { Button, Icon, icons } from "@/components/ui";
 import { playTick, startAlarmSound, startAlarmVibration, unlockAlarmSound, useAlarmSoundReady } from "@/lib/alarmSound";
-import { fetchTasksForDay, moveTaskToNextDay, updateTask } from "@/lib/data";
+import { fetchGoalTree, fetchTasksForDay, moveTaskToNextDay, updateTask } from "@/lib/data";
 import { isAlarming } from "@/lib/dayStatus";
 import { fetchTargets, type TaskTarget } from "@/lib/docs";
+import { chainText, goalChain } from "@/lib/goalChain";
 import { isHabitTask } from "@/lib/habit";
 import { formatTime, todayKey } from "@/lib/time";
 import type { Task } from "@/lib/types";
@@ -78,6 +79,8 @@ export function AlarmOverlay() {
   const [now, setNow] = useState(() => Date.now());
   /** Timer/Zähler der Aufgabe, die gerade klingelt (falls sie einen hat). */
   const [progress, setProgress] = useState<{ taskId: string; value: TaskTarget } | null>(null);
+  /** Wofür die Aufgabe ist (Ziel-Kette) – gerade wenn es klingelt, soll man das sehen. */
+  const [why, setWhy] = useState<{ taskId: string; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const soundReady = useAlarmSoundReady();
@@ -143,6 +146,20 @@ export function AlarmOverlay() {
     };
   }, [currentId]);
 
+  const currentGoal = current?.goal_id ?? null;
+  useEffect(() => {
+    if (!currentId || !currentGoal) return;
+    let cancelled = false;
+    fetchGoalTree([currentGoal])
+      .then((goals) => {
+        if (!cancelled) setWhy({ taskId: currentId, text: chainText(goalChain(currentGoal, goals), true) });
+      })
+      .catch(() => {}); // dann eben ohne
+    return () => {
+      cancelled = true;
+    };
+  }, [currentId, currentGoal]);
+
   if (!current) return null;
 
   async function act(action: () => Promise<unknown>) {
@@ -205,6 +222,12 @@ export function AlarmOverlay() {
               >
                 <Words text={task.title} start={4} />
               </h2>
+              {why?.taskId === task.id && task.goal_id && why.text && (
+                <p className="mx-auto line-clamp-2 max-w-[22rem] text-[16px] leading-snug [overflow-wrap:anywhere]">
+                  <Icon d={icons.target} className="mr-1.5 inline-block h-4 w-4 -translate-y-px align-middle" />
+                  {t.push.forGoal(why.text)}
+                </p>
+              )}
               <p className="text-[15px] opacity-80">{t.alarm.late(minutesLate)}</p>
               {alarming.length > 1 && <p className="text-[15px] opacity-60">{t.alarm.more(alarming.length - 1)}</p>}
             </div>

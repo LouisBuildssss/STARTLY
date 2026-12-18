@@ -1,4 +1,5 @@
 import { timingSafeEqual } from "node:crypto";
+import { chainText, goalChain, loadGoalTree } from "@/lib/goalChain";
 import { createHabitTasks } from "@/lib/habitsServer";
 import { loadSubscriptions, sendToSubscriptions, type PushPayload } from "@/lib/push/server";
 import { cleanupRateLimits, createAdminClient } from "@/lib/supabase/admin";
@@ -46,7 +47,13 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
  * Alarm an (Standard): schon zur Uhrzeit klingelt es mehrmals hintereinander, danach
  * nach jedem Abstand wieder als ALARM. Alarm aus: je eine leise Erinnerung.
  */
-function reminderPayload(r: DueReminder, minutesLate: number, interval: number, alarmOn: boolean): PushPayload {
+function reminderPayload(r: DueReminder, minutesLate: number, interval: number, alarmOn: boolean, why?: string): PushPayload {
+  const p = reminderPayloadPlain(r, minutesLate, interval, alarmOn);
+  // Ziel-Kette: in der Mitteilung steht auch, wofür die Aufgabe ist.
+  return why ? { ...p, body: `${p.body}\n${t.push.forGoal(why)}` } : p;
+}
+
+function reminderPayloadPlain(r: DueReminder, minutesLate: number, interval: number, alarmOn: boolean): PushPayload {
   const actions = [
     { action: "done", title: t.push.actionDone },
     { action: "snooze", title: t.push.actionSnooze },
@@ -150,17 +157,37 @@ export async function POST(request: Request) {
   // Für die Texte: wie spät ist die Aufgabe, und nach wie vielen Minuten kommt der Alarm?
   const startedAt = new Map<string, number>();
   const intervals = new Map<string, number>();
+  const whyText = new Map<string, string>(); // Aufgabe → "Post 3 reels → 500 followers"
   let alarmOff = new Set<string>();
   if (due.length > 0) {
     const userIds = [...new Set(due.map((r) => r.user_id))];
     const [{ data: taskRows }, { data: profileRows }, off] = await Promise.all([
-      admin.from("tasks").select("id, scheduled_at").in("id", due.map((r) => r.task_id)),
+      admin
+        .from("tasks")
+        .select("id, scheduled_at, goal_id")
+        .in(
+          "id",
+          due.map((r) => r.task_id),
+        ),
       admin.from("profiles").select("id, nag_interval_minutes").in("id", userIds),
       alarmOffUsers(admin, userIds),
     ]);
     for (const row of taskRows ?? []) startedAt.set(row.id as string, new Date(row.scheduled_at as string).getTime());
     for (const row of profileRows ?? []) intervals.set(row.id as string, row.nag_interval_minutes as number);
     alarmOff = off;
+    // Ziele zu den Aufgaben – klappt das nicht, gehen die Erinnerungen eben ohne raus.
+    try {
+      const goals = await loadGoalTree(
+        admin,
+        (taskRows ?? []).map((row) => row.goal_id as string | null),
+      );
+      for (const row of taskRows ?? []) {
+        const text = chainText(goalChain(row.goal_id as string | null, goals), true);
+        if (text) whyText.set(row.id as string, text);
+      }
+    } catch (error) {
+      console.error("cron: goals failed", error);
+    }
   }
 
   const subs = await loadSubscriptions(admin, [...due.map((r) => r.user_id), ...planned.map((n) => n.user_id)]);
@@ -171,7 +198,7 @@ export async function POST(request: Request) {
   for (const r of due) {
     const start = startedAt.get(r.task_id) ?? Date.now();
     const minutesLate = Math.max(0, Math.round((Date.now() - start) / 60_000));
-    const payload = reminderPayload(r, minutesLate, intervals.get(r.user_id) ?? 10, !alarmOff.has(r.user_id));
+    const payload = reminderPayload(r, minutesLate, intervals.get(r.user_id) ?? 10, !alarmOff.has(r.user_id), whyText.get(r.task_id));
     if (payload.alarm) alarms++;
     const list = subs.get(r.user_id);
     if (!list) continue;

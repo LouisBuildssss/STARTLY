@@ -171,7 +171,8 @@ export const en = {
     testSent: "Test sent – it should arrive in a few seconds.",
     testFailed: "Couldn't send the test. Are reminders on?",
     turningOn: "Turning on…",
-    waiting: "Your browser is asking now. Look at the top of the screen – on a laptop often a small bell in the address bar – and choose Allow.",
+    waiting:
+      "Your browser is asking now. Look at the top of the screen – on a laptop often a small bell in the address bar – and choose Allow.",
     dismissed: "No answer yet. Tap the button again and choose Allow.",
     failed: "Couldn't turn on reminders. Try again in a moment.",
   },
@@ -340,12 +341,14 @@ export const en = {
     planHint: "Say one or more tasks with times – e.g. “Math at 4 and gym at 6”.",
     keyboard: "Tap a text field and use the microphone on your keyboard to speak.",
     silent: "Nothing came through. Tip: tap a text field and use the microphone on your keyboard.",
-    denied: "The microphone is blocked for Laurive. Allow it in your phone settings – or tap a text field and use the microphone on your keyboard.",
-    planAdded: (n: number) => (n === 1 ? "1 task from your voice – check it, then save." : `${n} tasks from your voice – check them, then save.`),
+    denied:
+      "The microphone is blocked for Laurive. Allow it in your phone settings – or tap a text field and use the microphone on your keyboard.",
+    planAdded: (n: number) =>
+      n === 1 ? "1 task from your voice – check it, then save." : `${n} tasks from your voice – check them, then save.`,
   },
   goals: {
     title: "Goals",
-    intro: "Big goals, small steps. Your goals for this week also show up on Today.",
+    intro: "Big goals, small steps. Link a task to a goal and you'll always see what it's for.",
     week: "This week",
     month: "This month",
     year: "This year",
@@ -411,8 +414,7 @@ export const en = {
     prev: "Previous month",
     next: "Next month",
     today: "Today",
-    summary: (good: number, planned: number) =>
-      planned === 0 ? "No tasks this month yet." : `${good} of ${planned} days on track`,
+    summary: (good: number, planned: number) => (planned === 0 ? "No tasks this month yet." : `${good} of ${planned} days on track`),
     legendAll: "All done",
     legendHalf: "Half or more",
     legendMissed: "Less than half",
@@ -552,6 +554,7 @@ export const en = {
     firstBodyGentle: "Tick it off when you're done.",
     again: (x: string) => `Still open: ${x}`,
     againBody: (minutes: number) => `${minutes} min late. Tick it off when you're done.`,
+    forGoal: (x: string) => `For: ${x}`,
     actionDone: "Done ✓",
     actionSnooze: "In 15 min",
     planningTitle: "Plan your day",
@@ -567,6 +570,16 @@ export const en = {
     testBody: "Reminders are working!",
   },
   // Vollbild-Alarm in der App
+  // Ziel-Kette: wofür eine Aufgabe ist (Aufgabe → Wochenziel → Monatsziel → Jahresziel)
+  chain: {
+    pick: "Goal",
+    label: "Which goal is this for?",
+    for: "For",
+    option: (title: string, level: "week" | "month" | "year") =>
+      level === "week" ? title : `${title} (${level === "month" ? "this month" : "this year"})`,
+    countsTowards: "Counts towards:",
+    tasks: (done: number, total: number) => `${done} of ${total} ${total === 1 ? "task" : "tasks"} done this week`,
+  },
   alarm: {
     label: "Alarm",
     late: (minutes: number) => (minutes <= 0 ? "Time to start" : `${minutes} min late`),

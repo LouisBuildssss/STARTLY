@@ -2,6 +2,7 @@
 // Dank RLS bekommt man dabei automatisch nur die eigenen Daten.
 import { createClient } from "@/lib/supabase/client";
 import { addTargets, removeTarget } from "@/lib/docs";
+import { loadGoalTree } from "@/lib/goalChain";
 import { dateKey, dayRangeUtc, periodStart, shiftDateKey, toUtcIso } from "@/lib/time";
 import type { DraftTask, Goal, GoalLevel, Task } from "@/lib/types";
 
@@ -43,12 +44,17 @@ export async function addTasks(drafts: DraftTask[], key: string, tz: string): Pr
   if (items.length === 0) return;
   const { error } = await db()
     .from("tasks")
-    .insert(items.map((d) => ({ id: d.id, title: d.title.trim().slice(0, 200), scheduled_at: toUtcIso(key, d.time, tz), goal_id: d.goal_id })));
+    .insert(
+      items.map((d) => ({ id: d.id, title: d.title.trim().slice(0, 200), scheduled_at: toUtcIso(key, d.time, tz), goal_id: d.goal_id })),
+    );
   if (error) throw error;
   await addTargets(items.flatMap((d) => (d.target ? [{ taskId: d.id, target: d.target }] : [])));
 }
 
-export async function updateTask(id: string, patch: Partial<Pick<Task, "title" | "scheduled_at" | "goal_id" | "status" | "snoozed_until">>) {
+export async function updateTask(
+  id: string,
+  patch: Partial<Pick<Task, "title" | "scheduled_at" | "goal_id" | "status" | "snoozed_until">>,
+) {
   const { error } = await db().from("tasks").update(patch).eq("id", id);
   if (error) throw error;
 }
@@ -88,6 +94,11 @@ export async function fetchCurrentGoals(tz: string): Promise<CurrentGoals> {
     fetchGoalsForPeriod("year", periodStart("year", tz)),
   ]);
   return { week, month: month[0] ?? null, year: year[0] ?? null };
+}
+
+/** Ziele mit diesen IDs und alle darüber (für die Ziel-Kette unter den Aufgaben). */
+export function fetchGoalTree(ids: Iterable<string | null | undefined>, known: Iterable<Goal | null | undefined> = []) {
+  return loadGoalTree(db(), ids, known);
 }
 
 export async function addGoal(goal: { level: GoalLevel; title: string; period_start: string; parent_goal_id?: string | null }) {

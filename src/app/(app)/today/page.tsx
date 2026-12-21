@@ -208,7 +208,12 @@ function Today() {
         )}
       </header>
 
-      {tasks !== null && <StatusBlock status={dayStatus(tasks, now, profile.nag_interval_minutes * 60_000)} tz={tz} onDone={toggle} />}
+      {/* Solange geladen wird, bleibt der Platz frei – sonst rutschen die Knöpfe darunter unter dem Finger weg. */}
+      {tasks === null ? (
+        <div aria-hidden="true" className="min-h-28" />
+      ) : (
+        <StatusBlock status={dayStatus(tasks, now, profile.nag_interval_minutes * 60_000)} tz={tz} onDone={toggle} />
+      )}
 
       <QuickAdd
         tz={tz}

@@ -1,13 +1,14 @@
 "use client";
-// "My thoughts": alle aufgeschriebenen Gedanken. Unsortierte stehen oben (kräftiger Strich links).
-// Jeder lässt sich mit einem Tipp sortieren: Idee, Aufgabe oder Sorge. Alles liegt nur auf dem Gerät.
+// "My thoughts": zeigt nur, was noch unsortiert ist. Jeder Gedanke hat drei Knöpfe (Idee, Aufgabe, Sorge);
+// nach dem Tippen verschwindet er sofort, und für ein paar Sekunden erscheint "Undo".
+// Ideen und Sorgen liegen hinter den zwei Reitern. Alles liegt nur auf dem Gerät.
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useSession } from "@/components/AppShell";
 import { ClearHeadButton } from "@/components/ClearHead";
 import { AnimatePresence, Unfold, m } from "@/components/motion";
 import { QuickAdd } from "@/components/QuickAdd";
-import { AutoTextarea, Button, Choice, ErrorText, Icon, PageHeader, Sheet, Strike, Toast, icons, taskInputBase } from "@/components/ui";
+import { AutoTextarea, Button, Choice, ErrorText, Icon, PageHeader, Sheet, icons, taskInputBase } from "@/components/ui";
 import { fetchCurrentGoals } from "@/lib/data";
 import { goalOptions } from "@/lib/goalChain";
 import { MAX_HABITS } from "@/lib/habit";
@@ -18,12 +19,11 @@ import {
   closeThought,
   deleteThought,
   editThought,
-  isOpen,
-  reopenThought,
+  restoreThought,
   sortThought,
-  thoughtLabel,
   thoughtTime,
   useThoughts,
+  type OpenStatus,
   type Thought,
 } from "@/lib/thoughts";
 import { nowIn, todayKey } from "@/lib/time";
@@ -32,17 +32,19 @@ import { usePageData } from "@/lib/useOnForeground";
 import { speechLang } from "@/lib/useSpeech";
 import { t } from "@/messages/en";
 
-const FILTERS = ["all", "unsorted", "idea", "worry"] as const;
+const TABS = ["idea", "worry"] as const;
+
+/** Leiste unten: was gerade passiert ist, und wie man es zurücknimmt. */
+type Done = { message: string; undo?: () => unknown };
 
 export default function ThoughtsPage() {
   const { userId, profile } = useSession();
   const tz = profile.timezone;
   const thoughts = useThoughts(userId);
-  const [filter, setFilter] = useState(0);
-  const [showTicked, setShowTicked] = useState(false);
+  const [view, setView] = useState<OpenStatus>("unsorted");
   const [editing, setEditing] = useState<Thought | null>(null);
   const [toTask, setToTask] = useState<Thought | null>(null);
-  const [toast, setToast] = useState<string | null>(null);
+  const [done, setDone] = useState<Done | null>(null);
 
   // Für das Fenster "New task": Ziele und ob noch eine Gewohnheit frei ist. Ohne Internet fehlen
   // dort nur diese beiden Zusatz-Knöpfe – die Gedanken selbst brauchen keine Verbindung.
@@ -55,89 +57,90 @@ export default function ThoughtsPage() {
   }, [tz]);
   usePageData(load);
 
-  const open = thoughts.filter(isOpen);
-  const ticked = thoughts.filter((x) => !isOpen(x));
-  const kind = FILTERS[filter];
-  const shown =
-    kind === "all"
-      ? [...open.filter((x) => x.status === "unsorted"), ...open.filter((x) => x.status !== "unsorted")]
-      : open.filter((x) => x.status === kind);
+  // Kommt man später wieder, stehen wieder die unsortierten Gedanken da.
+  useEffect(
+    () => () => {
+      setView("unsorted");
+      setDone(null);
+    },
+    [],
+  );
+
+  const shown = thoughts.filter((x) => x.status === view);
+
+  /** Nach jedem Tipp: Hinweis mit "Undo" zeigen (x = der Gedanke, wie er vorher war). */
+  function report(ok: boolean, message: string, x: Thought) {
+    setDone(ok ? { message, undo: () => restoreThought(userId, x) } : { message: t.common.error });
+  }
+
+  function sort(x: Thought, to: "idea" | "worry") {
+    const status = x.status === to ? "unsorted" : to; // noch einmal auf den grünen Knopf = doch nicht
+    report(sortThought(userId, x.id, status), t.thoughts.moved[status], x);
+  }
+
+  async function undo() {
+    const run = done?.undo;
+    setDone(null);
+    try {
+      await run?.();
+    } catch {
+      setDone({ message: t.common.error });
+    }
+  }
 
   return (
     <div className="page space-y-7">
-      <div className="space-y-3">
-        <PageHeader title={t.thoughts.title} back="/today" />
-        <p className="text-[15px] text-ink-soft">{t.thoughts.private}</p>
+      <PageHeader
+        title={view === "unsorted" ? t.thoughts.title : t.thoughts.tabs[view]}
+        back={view === "unsorted" ? "/today" : () => setView("unsorted")}
+      />
+
+      <div>
+        <Choice
+          wide
+          options={TABS.map((x) => ({ label: t.thoughts.tabs[x], icon: null }))}
+          index={view === "unsorted" ? -1 : TABS.indexOf(view)}
+          onPick={(i) => setView(view === TABS[i] ? "unsorted" : TABS[i])}
+        />
       </div>
 
       <div>
-        <ClearHeadButton className="w-full" />
-      </div>
-
-      <div role="group" aria-label={t.thoughts.filter}>
-        <Choice wide options={FILTERS.map((x) => ({ label: t.thoughts.filters[x], icon: null }))} index={filter} onPick={setFilter} />
-      </div>
-
-      <div>
-        {shown.length === 0 && <p className="py-2 text-[15px] text-ink-faint">{t.thoughts.empty}</p>}
-        <ul>
-          <AnimatePresence initial={false}>
+        {shown.length === 0 ? (
+          <div key={view} className="calm-in flex flex-col items-center gap-4 py-12 text-center">
+            {view === "unsorted" && <Icon d={icons.smile} className="h-14 w-14 text-leaf" />}
+            <p className="font-display text-[25px] leading-tight">{t.thoughts.empty[view]}</p>
+          </div>
+        ) : (
+          <ul>
             {shown.map((x) => (
+              // Der sortierte Gedanke ist sofort weg, der nächste rückt genau an seine Stelle.
               <m.li
                 key={x.id}
                 layout="position"
-                initial={{ height: 0, opacity: 0 }}
-                animate={{ height: "auto", opacity: 1 }}
-                exit={{ height: 0, opacity: 0 }}
-                transition={{ type: "spring", stiffness: 380, damping: 38 }}
-                className="overflow-hidden"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ duration: 0.18, ease: "easeOut" }}
               >
                 <ThoughtRow
                   thought={x}
                   tz={tz}
-                  onEdit={() => setEditing(x)}
+                  onSort={(to) => sort(x, to)}
                   onTask={() => setToTask(x)}
-                  onSort={(status) => sortThought(userId, x.id, x.status === status ? "unsorted" : status)}
-                  onLetGo={() => closeThought(userId, x.id, "done")}
+                  onLetGo={() => report(closeThought(userId, x.id, "done"), t.thoughts.gone, x)}
+                  onEdit={() => setEditing(x)}
+                  onDelete={() => window.confirm(t.thoughts.deleteConfirm) && deleteThought(userId, x.id)}
                 />
               </m.li>
             ))}
-          </AnimatePresence>
-        </ul>
+          </ul>
+        )}
       </div>
 
-      {ticked.length > 0 && (
-        <div>
-          <button
-            type="button"
-            aria-expanded={showTicked}
-            onClick={() => setShowTicked(!showTicked)}
-            className="flex min-h-11 w-full items-center justify-between gap-4 text-left font-display text-[25px] leading-none"
-          >
-            {t.thoughts.ticked}
-            <Icon
-              d={icons.chevronRight}
-              className={`h-5 w-5 shrink-0 transition-transform duration-300 ease-ink ${showTicked ? "rotate-90" : ""}`}
-            />
-          </button>
-          <Unfold open={showTicked}>
-            <ul className="pt-2">
-              {ticked.map((x) => (
-                <li key={x.id}>
-                  <button type="button" onClick={() => setEditing(x)} className="block w-full py-3 text-left">
-                    <span className="block whitespace-pre-line font-display text-[21px] leading-[26px] [overflow-wrap:anywhere]">
-                      <Strike on>{x.text}</Strike>
-                    </span>
-                    <span className="mt-1 block text-[15px] text-ink-faint">
-                      {thoughtLabel(x)} · {thoughtTime(x, tz)}
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </Unfold>
-        </div>
-      )}
+      {/* Unten Platz lassen, damit die Leiste mit "Undo" nichts verdeckt. */}
+      <div className="space-y-4 pb-16 text-center">
+        <ClearHeadButton className="w-full" />
+        <p className="text-[15px] text-ink-faint">{t.thoughts.private}</p>
+      </div>
 
       {editing && <EditSheet thought={editing} userId={userId} onClose={() => setEditing(null)} />}
       {toTask && (
@@ -146,73 +149,85 @@ export default function ThoughtsPage() {
           tz={tz}
           {...extras}
           onClose={() => setToTask(null)}
-          onAdded={(note) => {
+          onAdded={(note, removeTask) => {
             closeThought(userId, toTask.id, "task");
             setToTask(null);
-            setToast(note ?? t.thoughts.taskAdded);
+            setDone({
+              message: note ?? t.thoughts.taskAdded,
+              undo: async () => {
+                await removeTask();
+                restoreThought(userId, toTask);
+              },
+            });
           }}
         />
       )}
 
-      <Toast message={toast} onDone={() => setToast(null)} />
+      <UndoBar done={done} onUndo={undo} onOver={setDone} />
     </div>
   );
 }
 
+/**
+ * Text (höchstens zwei Zeilen) und direkt darunter die drei Knöpfe. Der Text bekommt immer zwei Zeilen Platz:
+ * So sitzen die Knöpfe bei jedem Gedanken gleich, und beim Sortieren bleibt der Finger an derselben Stelle.
+ * Antippen zeigt den ganzen Text, wann er war, und Ändern/Löschen.
+ */
 function ThoughtRow({
   thought: x,
   tz,
-  onEdit,
-  onTask,
   onSort,
+  onTask,
   onLetGo,
+  onEdit,
+  onDelete,
 }: {
   thought: Thought;
   tz: string;
-  onEdit: () => void;
+  onSort: (to: "idea" | "worry") => void;
   onTask: () => void;
-  onSort: (status: "idea" | "worry") => void;
   onLetGo: () => void;
+  onEdit: () => void;
+  onDelete: () => void;
 }) {
-  const unsorted = x.status === "unsorted";
+  const [open, setOpen] = useState(false);
+  const link = "press h-11 px-2 text-[15px] underline underline-offset-4";
   return (
-    <div className="pb-9">
-      <div className={unsorted ? "border-l-[3px] border-ink pl-4" : ""}>
-        <div className="flex items-start gap-2">
-          <button type="button" onClick={onEdit} className="min-w-0 flex-1 text-left">
-            <span className="block font-display text-[21px] leading-[26px] [overflow-wrap:anywhere]">{x.text}</span>
-            <span className="mt-1 block text-[15px] text-ink-faint">
-              <span className={unsorted ? "font-medium text-ink" : ""}>{thoughtLabel(x)}</span> · {thoughtTime(x, tz)}
-            </span>
-          </button>
-          <button
-            type="button"
-            onClick={onEdit}
-            aria-label={t.thoughts.edit}
-            className="press -mr-3 -mt-2.5 flex h-11 w-11 shrink-0 items-center justify-center text-ink"
-          >
-            <Icon d={icons.pen} />
-          </button>
+    <div className="pb-7">
+      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex min-h-[52px] w-full items-end text-left">
+        <span className={`min-w-0 font-display text-[21px] leading-[26px] [overflow-wrap:anywhere] ${open ? "" : "line-clamp-2"}`}>
+          {x.text}
+        </span>
+      </button>
+      <Unfold open={open}>
+        <div className="flex flex-wrap items-center justify-between gap-x-3 pt-1">
+          <span className="text-[15px] text-ink-faint">{thoughtTime(x, tz)}</span>
+          <span className="-mr-2 flex">
+            <button type="button" onClick={onEdit} className={link}>
+              {t.thoughts.edit}
+            </button>
+            <button type="button" onClick={onDelete} className={link}>
+              {t.common.delete}
+            </button>
+          </span>
         </div>
-        <div className="mt-3 grid grid-cols-3 gap-2">
-          <SortButton icon={icons.bulb} label={t.thoughts.sort.idea} on={x.status === "idea"} onClick={() => onSort("idea")} />
-          <SortButton icon={icons.check} label={t.thoughts.sort.task} onClick={onTask} />
-          <SortButton icon={icons.thought} label={t.thoughts.sort.worry} on={x.status === "worry"} onClick={() => onSort("worry")} />
-        </div>
-        <Unfold open={x.status === "worry"}>
-          <div className="pt-2">
-            <Button variant="secondary" className="w-full" onClick={onLetGo}>
-              <Icon d={icons.breeze} />
-              {t.thoughts.letGo}
-            </Button>
-          </div>
-        </Unfold>
+      </Unfold>
+      <div className="mt-3 grid grid-cols-3 gap-2">
+        <SortButton icon={icons.bulb} label={t.thoughts.sort.idea} on={x.status === "idea"} onClick={() => onSort("idea")} />
+        <SortButton icon={icons.check} label={t.thoughts.sort.task} onClick={onTask} />
+        <SortButton icon={icons.thought} label={t.thoughts.sort.worry} on={x.status === "worry"} onClick={() => onSort("worry")} />
       </div>
+      {x.status === "worry" && (
+        <Button variant="secondary" className="mt-2 w-full" onClick={onLetGo}>
+          <Icon d={icons.breeze} />
+          {t.thoughts.letGo}
+        </Button>
+      )}
     </div>
   );
 }
 
-/** Idee / Aufgabe / Sorge. Grün = so ist der Gedanke gerade einsortiert (noch ein Tipp nimmt es zurück). */
+/** Idee / Aufgabe / Sorge. Grün = so ist der Gedanke gerade einsortiert. */
 function SortButton({ icon, label, on, onClick }: { icon: string; label: string; on?: boolean; onClick: () => void }) {
   return (
     <button
@@ -220,7 +235,7 @@ function SortButton({ icon, label, on, onClick }: { icon: string; label: string;
       data-ink=""
       aria-pressed={on}
       onClick={onClick}
-      className={`press flex h-12 items-center justify-center gap-2 border text-[15px] font-medium focus-visible:outline-2 focus-visible:outline-offset-2 ${
+      className={`press flex h-14 items-center justify-center gap-2 border text-[15px] font-medium focus-visible:outline-2 focus-visible:outline-offset-2 ${
         on ? "border-leaf bg-leaf text-on-leaf" : "border-ink bg-canvas text-ink"
       }`}
     >
@@ -230,42 +245,66 @@ function SortButton({ icon, label, on, onClick }: { icon: string; label: string;
   );
 }
 
+/** Bleibt 5 Sekunden stehen. Sortiert man weiter, wechselt nur der Text – die Leiste zappelt nicht. */
+function UndoBar({ done, onUndo, onOver }: { done: Done | null; onUndo: () => void; onOver: (none: null) => void }) {
+  useEffect(() => {
+    if (!done) return;
+    const id = setTimeout(() => onOver(null), 5000);
+    return () => clearTimeout(id);
+  }, [done, onOver]);
+  return (
+    <div
+      data-float=""
+      aria-live="polite"
+      className="pointer-events-none fixed inset-x-0 bottom-[calc(1.25rem+env(safe-area-inset-bottom))] z-40 m-0! flex justify-center px-5"
+    >
+      <AnimatePresence>
+        {done && (
+          <m.div
+            key="bar"
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 12 }}
+            transition={{ duration: 0.2, ease: "easeOut" }}
+            className="pointer-events-auto flex min-h-14 w-full max-w-md items-center justify-between gap-3 border border-canvas bg-primary pl-5 text-[15px] text-on-primary"
+          >
+            <span className="min-w-0 py-2">{done.message}</span>
+            {done.undo && (
+              <button type="button" onClick={onUndo} className="press h-14 shrink-0 px-5 font-medium underline underline-offset-4">
+                {t.thoughts.undo}
+              </button>
+            )}
+          </m.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
 function EditSheet({ thought, userId, onClose }: { thought: Thought; userId: string; onClose: () => void }) {
   const [text, setText] = useState(thought.text);
   const [failed, setFailed] = useState(false);
-  const finish = (ok: boolean) => (ok ? onClose() : setFailed(true));
+  function save() {
+    if (!text.trim()) return;
+    if (editThought(userId, thought.id, text)) onClose();
+    else setFailed(true);
+  }
   return (
-    <Sheet open onClose={onClose} title={t.thoughts.edit}>
+    <Sheet open onClose={onClose} title={t.thoughts.editTitle}>
       <div className="space-y-6">
-        <label className="block">
-          <span className="block text-[15px] text-ink-soft">{t.thoughts.label}</span>
-          <AutoTextarea
-            value={text}
-            onValue={setText}
-            onEnter={() => (document.activeElement as HTMLElement | null)?.blur()}
-            enterKeyHint="done"
-            maxLength={MAX_THOUGHT}
-            className={`${taskInputBase} max-h-[40dvh] w-full overflow-y-auto`}
-          />
-        </label>
+        <AutoTextarea
+          value={text}
+          onValue={setText}
+          onEnter={save}
+          enterKeyHint="done"
+          aria-label={t.thoughts.label}
+          maxLength={MAX_THOUGHT}
+          className={`${taskInputBase} max-h-[40dvh] w-full overflow-y-auto`}
+        />
         {failed && <ErrorText>{t.thoughts.saveFailed}</ErrorText>}
-        <Button className="w-full" size="lg" disabled={!text.trim()} onClick={() => finish(editThought(userId, thought.id, text))}>
+        <Button className="w-full" size="lg" disabled={!text.trim()} onClick={save}>
           {t.common.save}
         </Button>
-        <div className="flex gap-2">
-          {!isOpen(thought) && (
-            <Button variant="secondary" className="flex-1" onClick={() => finish(reopenThought(userId, thought.id))}>
-              {t.thoughts.bringBack}
-            </Button>
-          )}
-          <Button
-            variant="ghost"
-            className="flex-1"
-            onClick={() => window.confirm(t.thoughts.deleteConfirm) && finish(deleteThought(userId, thought.id))}
-          >
-            {t.common.delete}
-          </Button>
-        </div>
       </div>
     </Sheet>
   );
@@ -288,7 +327,7 @@ function TaskFromThought({
   goals: Goal[];
   canAddHabit: boolean;
   onClose: () => void;
-  onAdded: (note?: string) => void;
+  onAdded: (note: string | undefined, undo: () => Promise<void>) => void;
 }) {
   const today = todayKey(tz);
   const [start] = useState(() => {
@@ -313,7 +352,7 @@ function TaskFromThought({
           goalOptions={goals}
           start={start}
           submitLabel={t.thoughts.addTask}
-          onAdded={async (note) => onAdded(note)}
+          onAdded={async (note, undo) => onAdded(note, undo)}
           onError={() => setFailed(true)}
         />
         {failed && <ErrorText>{t.common.error}</ErrorText>}

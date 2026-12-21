@@ -38,10 +38,11 @@ export async function fetchTask(id: string): Promise<Task | null> {
   return (data as Task) ?? null;
 }
 
-export async function addTasks(drafts: DraftTask[], key: string, tz: string): Promise<void> {
+/** Gibt die ids der neuen Aufgaben zurück. */
+export async function addTasks(drafts: DraftTask[], key: string, tz: string): Promise<string[]> {
   // Die id wird hier vergeben, damit das Ziel (Dauer/Anzahl) gleich zur richtigen Aufgabe gehört.
   const items = drafts.filter((d) => d.title.trim()).map((d) => ({ ...d, id: crypto.randomUUID() }));
-  if (items.length === 0) return;
+  if (items.length === 0) return [];
   const { error } = await db()
     .from("tasks")
     .insert(
@@ -49,6 +50,7 @@ export async function addTasks(drafts: DraftTask[], key: string, tz: string): Pr
     );
   if (error) throw error;
   await addTargets(items.flatMap((d) => (d.target ? [{ taskId: d.id, target: d.target }] : [])));
+  return items.map((d) => d.id);
 }
 
 export async function updateTask(

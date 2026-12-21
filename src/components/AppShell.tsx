@@ -2,11 +2,13 @@
 // Der Rahmen um alle Bildschirme für angemeldete Nutzer:
 // - prüft, ob jemand angemeldet ist (sonst → Willkommensseite)
 // - lädt das Profil (Zeitzone, Uhrzeiten …) und stellt es allen Seiten bereit
+// - merkt sich beides auf dem Gerät, damit die App beim nächsten Öffnen sofort da ist
 // - schickt neue Nutzer zuerst durch die Einrichtung
 // - zeigt unten die Navigation
 
 import { createContext, use, useCallback, useEffect, useState, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
+import { isAuthRetryableFetchError } from "@supabase/supabase-js";
 import { AlarmOverlay } from "@/components/AlarmOverlay";
 import { BottomNav } from "@/components/BottomNav";
 import { FeedbackPrompt } from "@/components/FeedbackSheet";
@@ -14,6 +16,7 @@ import { FocusTimer } from "@/components/FocusTimer";
 import { Button, Spinner } from "@/components/ui";
 import { registerServiceWorker, syncPushSubscription } from "@/lib/push/client";
 import { createClient } from "@/lib/supabase/client";
+import { recoverThoughts } from "@/lib/thoughts";
 import type { Profile } from "@/lib/types";
 import { t } from "@/messages/en";
 
@@ -54,6 +57,28 @@ type State =
       createdAt: string;
     };
 
+type Ready = Extract<State, { status: "ready" }>;
+
+// Stand vom letzten Mal. Ohne ihn müsste man bei jedem Öffnen erst auf das Internet warten,
+// bevor man irgendetwas antippen kann. Beim Abmelden wird er gelöscht.
+const LAST_KEY = "laurive:last-session";
+
+function recall(): Ready | null {
+  try {
+    const last = JSON.parse(window.localStorage.getItem(LAST_KEY) ?? "null") as Ready | null;
+    return last?.status === "ready" && last.userId && last.profile?.onboarding_done ? last : null;
+  } catch {
+    return null;
+  }
+}
+
+function remember(state: Ready | null) {
+  try {
+    if (state) window.localStorage.setItem(LAST_KEY, JSON.stringify(state));
+    else window.localStorage.removeItem(LAST_KEY);
+  } catch {}
+}
+
 export function AppShell({ children }: { children: ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -65,12 +90,19 @@ export function AppShell({ children }: { children: ReactNode }) {
     let cancelled = false;
 
     (async () => {
-      const { data } = await supabase.auth.getSession();
+      const last = recall();
+      if (last) setState(last);
+      const { data, error: sessionError } = await supabase.auth.getSession();
       const session = data.session;
       if (!session) {
+        // Nur gerade kein Internet? Dann nicht hinauswerfen, sondern mit dem Stand vom letzten Mal weitermachen.
+        if (last && isAuthRetryableFetchError(sessionError)) return;
+        remember(null);
         router.replace("/welcome");
         return;
       }
+      const known = last?.userId === session.user.id;
+      if (last && !known) setState({ status: "loading" }); // jemand anderes hat sich angemeldet
       const { data: profile, error } = await supabase.from("profiles").select("*").eq("id", session.user.id).single();
       if (cancelled) return;
       if (error) {
@@ -78,7 +110,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         if (error.code === "PGRST116") {
           await supabase.auth.signOut();
           router.replace("/welcome");
-        } else {
+        } else if (!known) {
           setState({ status: "error" });
         }
         return;
@@ -95,13 +127,25 @@ export function AppShell({ children }: { children: ReactNode }) {
     })();
 
     const { data: listener } = supabase.auth.onAuthStateChange((event) => {
-      if (event === "SIGNED_OUT") router.replace("/welcome");
+      if (event !== "SIGNED_OUT") return;
+      remember(null);
+      router.replace("/welcome");
     });
     return () => {
       cancelled = true;
       listener.subscription.unsubscribe();
     };
   }, [router, attempt]);
+
+  useEffect(() => {
+    if (state.status === "ready") remember(state);
+  }, [state]);
+
+  // Nach einem Absturz: aufgeschriebene Gedanken aus der Sicherheitskopie holen.
+  const userId = state.status === "ready" ? state.userId : null;
+  useEffect(() => {
+    if (userId) void recoverThoughts(userId);
+  }, [userId]);
 
   // Neue Nutzer zuerst durch die Einrichtung schicken.
   const needsSetup = state.status === "ready" && !state.profile.onboarding_done && !ONBOARDING_PAGES.includes(pathname);

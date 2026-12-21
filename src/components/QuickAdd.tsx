@@ -7,8 +7,8 @@ import { GoalPicker } from "@/components/GoalChain";
 import { Unfold } from "@/components/motion";
 import { TargetPicker } from "@/components/TargetPicker";
 import { AutoTextarea, Button, Icon, icons, inputBase, keepFocus, taskInputBase } from "@/components/ui";
-import { addTasks } from "@/lib/data";
-import { addHabit, isOver } from "@/lib/habits";
+import { addTasks, deleteTask } from "@/lib/data";
+import { addHabit, deleteHabit, isOver } from "@/lib/habits";
 import { parseSpokenTask } from "@/lib/spokenTask";
 import { formatDayLong, hourAfter, nextQuarterHour, nowIn } from "@/lib/time";
 import type { Goal, Target } from "@/lib/types";
@@ -23,6 +23,7 @@ import { t } from "@/messages/en";
  *
  * start = schon ausgefüllt (aus einem Gedanken), dann ist gleich alles aufgeklappt.
  * submitLabel = großer Knopf mit Text statt "+".
+ * onAdded bekommt einen kurzen Hinweis und eine Funktion, die das Hinzufügen zurücknimmt.
  */
 export function QuickAdd({
   tz,
@@ -44,7 +45,7 @@ export function QuickAdd({
   goalOptions: Goal[];
   start?: { title: string; time: string | null; daily: boolean };
   submitLabel?: string;
-  onAdded: (note?: string) => Promise<void>;
+  onAdded: (note: string | undefined, undo: () => Promise<void>) => Promise<void>;
   onError: () => void;
 }) {
   const [title, setTitle] = useState(start?.title ?? "");
@@ -107,12 +108,15 @@ export function QuickAdd({
     setBusy(true);
     try {
       let note: string | undefined;
+      let undo: () => Promise<void>;
       if (v.daily) {
-        const from = await addHabit({ title: v.title, time: v.time, target, day: v.day }, tz);
-        note = from === today ? t.habits.added : t.habits.addedFrom(formatDayLong(from));
+        const habit = await addHabit({ title: v.title, time: v.time, target, day: v.day }, tz);
+        note = habit.from === today ? t.habits.added : t.habits.addedFrom(formatDayLong(habit.from));
+        undo = () => deleteHabit(habit, tz);
       } else {
-        await addTasks([{ key: "quick", title: v.title, time: v.time, goal_id: goalId || null, target }], v.day, tz);
+        const ids = await addTasks([{ key: "quick", title: v.title, time: v.time, goal_id: goalId || null, target }], v.day, tz);
         if (v.day !== today) note = t.today.addedFor(formatDayLong(v.day));
+        undo = async () => void (await Promise.all(ids.map(deleteTask)));
       }
       setTitle("");
       // Der Tag bleibt gewählt: So sieht man die Aufgabe und kann gleich die nächste eintragen.
@@ -120,7 +124,7 @@ export function QuickAdd({
       setDaily(false);
       setTarget(null);
       setGoalPick("");
-      await onAdded(note);
+      await onAdded(note, undo);
     } catch {
       onError();
     } finally {

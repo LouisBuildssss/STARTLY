@@ -84,8 +84,8 @@ export const privacy: Record<"en" | "de", PrivacyText> = {
           {
             title: "3.5 Storage on your device",
             text: [
-              "The app stores on your device that you are logged in, whether you chose light or dark and, while a timer or counter is open, its current state. It also installs a “service worker” (a small helper program of the browser that shows notifications). This is strictly necessary for the app to work (§ 25(2) No. 2 TDDDG). No cookies are used for advertising or tracking.",
-              "What you write down under “Clear your head” is stored only on your device, too. We don't receive it. Only if you turn a thought into a task or a goal is its text stored in your account like any other task or goal (see 3.2). The thoughts are deleted when you delete them, delete your account in the app on this device, or remove the app or its website data.",
+              "The app stores on your device that you are logged in, a copy of your settings so that it opens quickly, whether you chose light or dark and, while a timer or counter is open, its current state. It also installs a “service worker” (a small helper program of the browser that shows notifications). This is strictly necessary for the app to work (§ 25(2) No. 2 TDDDG). No cookies are used for advertising or tracking.",
+              "What you write down under “Clear your head” is stored only on your device, too. We don't receive it. Only if you turn a thought into a task or a goal is its text stored in your account like any other task or goal (see 3.2). Thoughts you let go, tick off or turn into a task or goal are only hidden. The thoughts are deleted when you delete them, delete your account in the app on this device, or remove the app or its website data.",
             ],
           },
           {
@@ -295,8 +295,8 @@ export const privacy: Record<"en" | "de", PrivacyText> = {
           {
             title: "3.5 Speicherung auf deinem Gerät",
             text: [
-              "Die App speichert auf deinem Gerät, dass du angemeldet bist, ob du hell oder dunkel gewählt hast, und – solange ein Timer oder Zähler offen ist – dessen aktuellen Stand. Außerdem installiert sie einen „Service Worker“ (ein kleines Hilfsprogramm des Browsers, das Mitteilungen anzeigt). Das ist für die App unbedingt nötig (§ 25 Abs. 2 Nr. 2 TDDDG). Es werden keine Cookies für Werbung oder Tracking verwendet.",
-              "Auch was du unter „Clear your head“ aufschreibst, wird nur auf deinem Gerät gespeichert. Wir bekommen es nicht. Erst wenn du einen Gedanken zu einer Aufgabe oder einem Ziel machst, wird sein Text wie jede andere Aufgabe bzw. jedes andere Ziel in deinem Konto gespeichert (siehe 3.2). Gelöscht werden die Gedanken, wenn du sie löschst, dein Konto in der App auf diesem Gerät löschst oder die App bzw. ihre Website-Daten entfernst.",
+              "Die App speichert auf deinem Gerät, dass du angemeldet bist, eine Kopie deiner Einstellungen, damit sie schnell startet, ob du hell oder dunkel gewählt hast, und – solange ein Timer oder Zähler offen ist – dessen aktuellen Stand. Außerdem installiert sie einen „Service Worker“ (ein kleines Hilfsprogramm des Browsers, das Mitteilungen anzeigt). Das ist für die App unbedingt nötig (§ 25 Abs. 2 Nr. 2 TDDDG). Es werden keine Cookies für Werbung oder Tracking verwendet.",
+              "Auch was du unter „Clear your head“ aufschreibst, wird nur auf deinem Gerät gespeichert. Wir bekommen es nicht. Erst wenn du einen Gedanken zu einer Aufgabe oder einem Ziel machst, wird sein Text wie jede andere Aufgabe bzw. jedes andere Ziel in deinem Konto gespeichert (siehe 3.2). Gedanken, die du loslässt, abhakst oder zu einer Aufgabe oder einem Ziel machst, werden nur ausgeblendet. Gelöscht werden die Gedanken, wenn du sie löschst, dein Konto in der App auf diesem Gerät löschst oder die App bzw. ihre Website-Daten entfernst.",
             ],
           },
           {

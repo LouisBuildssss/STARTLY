@@ -254,17 +254,19 @@ export function Display({ children, size = "text-[42px]", className = "" }: { ch
   );
 }
 
-export function PageHeader({ title, back, right }: { title: string; back?: string; right?: ReactNode }) {
+/** back: Adresse, oder eine Funktion, wenn "zurück" auf derselben Seite bleibt. */
+export function PageHeader({ title, back, right }: { title: string; back?: string | (() => void); right?: ReactNode }) {
+  const arrow = <Icon d="M19 12H5M11 6l-6 6 6 6" className="h-[22px] w-[22px]" />;
+  const look = "press -ml-3 mb-3 inline-flex h-11 w-11 items-center justify-center bg-canvas text-ink focus-visible:outline-2";
   return (
     <header>
-      {back ? (
-        <Link
-          href={back}
-          aria-label="Back"
-          data-ink=""
-          className="press -ml-3 mb-3 inline-flex h-11 w-11 items-center justify-center bg-canvas text-ink focus-visible:outline-2"
-        >
-          <Icon d="M19 12H5M11 6l-6 6 6 6" className="h-[22px] w-[22px]" />
+      {typeof back === "function" ? (
+        <button type="button" onClick={back} aria-label="Back" data-ink="" className={look}>
+          {arrow}
+        </button>
+      ) : back ? (
+        <Link href={back} aria-label="Back" data-ink="" className={look}>
+          {arrow}
         </Link>
       ) : null}
       <div className="flex items-end justify-between gap-3">
@@ -625,6 +627,7 @@ export const icons = {
   breeze: "M3 9.5h10.5a2.6 2.6 0 10-2.6-2.6M3 13.5h15a2.7 2.7 0 11-2.7 2.7M3 17.5h6.5a2 2 0 11-2 2",
   bulb: "M9.5 18h5M10.5 21h3M9.5 15.5c0-1-.5-1.7-1.2-2.4a5.6 5.6 0 117.4 0c-.7.7-1.2 1.4-1.2 2.4z",
   check: "M4.5 12.5l5 5L20 7",
+  smile: "M12 21a9 9 0 100-18 9 9 0 000 18zM8 14c.9 1.4 2.3 2.2 4 2.2s3.1-.8 4-2.2M9 9.4v.8M15 9.4v.8",
   thought: "M7.6 15.5a3.8 3.8 0 01-.5-7.5 5 5 0 019.6-.6 4.1 4.1 0 01.3 8.1zM8 19.6a1.2 1.2 0 100-2.4 1.2 1.2 0 000 2.4zM5 21.6h.01",
   repeat: "M5 11V9.5A2.5 2.5 0 017.5 7H19M16 4l3 3-3 3M19 13v1.5a2.5 2.5 0 01-2.5 2.5H5M8 20l-3-3 3-3",
 };

@@ -55,14 +55,14 @@ export async function fetchToday(tz: string): Promise<{ day: string; tasks: Task
   return { day, tasks: added > 0 ? await fetchTasksForDay(day, tz) : all.filter((x) => x.status !== "dropped"), habits };
 }
 
-/** Neue Gewohnheit. Gibt den ersten Tag zurück. */
-export async function addHabit(input: { title: string; time: string; target: Target | null; day: string }, tz: string): Promise<string> {
+/** Neue Gewohnheit. Ihr erster Tag steht in "from". */
+export async function addHabit(input: { title: string; time: string; target: Target | null; day: string }, tz: string): Promise<Habit> {
   const from = habitStart(input.day, input.time, tz, Date.now());
   const habit: Habit = { id: crypto.randomUUID(), title: input.title.trim().slice(0, 200), time: input.time, target: input.target, from };
   await save(habit);
   // Klappt das nicht, ist die Gewohnheit trotzdem gespeichert – die Aufgabe entsteht beim nächsten Laden.
   await createDay([habit], todayKey(tz), tz).catch(() => 0);
-  return from;
+  return habit;
 }
 
 async function save({ id, title, time, target, from }: Habit): Promise<void> {

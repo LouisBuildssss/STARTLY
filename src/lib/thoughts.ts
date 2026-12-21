@@ -5,6 +5,7 @@
 // wie jede andere Aufgabe bzw. jedes andere Ziel im Konto gespeichert.
 
 import { useSyncExternalStore } from "react";
+import { readBackup, removeBackup, writeBackup } from "@/lib/thoughtsBackup";
 import { dateKey, formatDayLong, formatTime, todayKey } from "@/lib/time";
 import { t } from "@/messages/en";
 
@@ -17,8 +18,6 @@ export type Thought = {
   text: string;
   at: string; // Datum + Uhrzeit, UTC
   status: ThoughtStatus;
-  /** Bei abgehakten: was der Gedanke vorher war (für "Bring back" und "Let go"). */
-  was?: OpenStatus;
   /** Tag, an dem man ihn im Sonntagsrückblick behalten hat – dann fragt der Rückblick nicht gleich wieder. */
   kept?: string;
 };
@@ -28,6 +27,7 @@ export const MAX_THOUGHT = 1000;
 const NONE: Thought[] = [];
 const listKey = (userId: string) => `laurive:thoughts:${userId}`;
 const draftKey = (userId: string) => `laurive:thought-draft:${userId}`;
+const revKey = (userId: string) => `laurive:thoughts-rev:${userId}`; // wann zuletzt geändert, zum Vergleich mit der Sicherheitskopie
 
 export const isOpen = (x: Thought) => x.status === "unsorted" || x.status === "idea" || x.status === "worry";
 
@@ -81,8 +81,34 @@ function write(userId: string, change: (list: Thought[]) => Thought[]): boolean 
   } catch {
     return false;
   }
+  backUp(userId);
   listeners.forEach((listener) => listener());
   return true;
+}
+
+function backUp(userId: string) {
+  const rev = Date.now();
+  try {
+    window.localStorage.setItem(revKey(userId), String(rev));
+    writeBackup(userId, {
+      rev,
+      list: window.localStorage.getItem(listKey(userId)),
+      draft: window.localStorage.getItem(draftKey(userId)),
+    });
+  } catch {}
+}
+
+/** Beim Öffnen der App: Ist die Sicherheitskopie neuer (nach einem Absturz), gilt sie. */
+export async function recoverThoughts(userId: string) {
+  const copy = await readBackup(userId);
+  try {
+    if (!copy || copy.rev <= Number(window.localStorage.getItem(revKey(userId)) ?? 0)) return;
+    if (copy.list) window.localStorage.setItem(listKey(userId), copy.list);
+    if (copy.draft) window.localStorage.setItem(draftKey(userId), copy.draft);
+    else window.localStorage.removeItem(draftKey(userId));
+    window.localStorage.setItem(revKey(userId), String(copy.rev));
+  } catch {}
+  listeners.forEach((listener) => listener());
 }
 
 const patch = (userId: string, id: string, change: (x: Thought) => Thought) =>
@@ -103,12 +129,11 @@ export const editThought = (userId: string, id: string, text: string) =>
 
 export const sortThought = (userId: string, id: string, status: OpenStatus) => patch(userId, id, (x) => ({ ...x, status }));
 
-/** Abhaken: verschwindet aus der Übersicht, bleibt aber unter "Ticked off" stehen. */
-export const closeThought = (userId: string, id: string, status: "task" | "goal" | "done") =>
-  patch(userId, id, (x) => ({ ...x, status, was: isOpen(x) ? (x.status as OpenStatus) : x.was }));
+/** Erledigt oder losgelassen: verschwindet aus der Übersicht (ausgeblendet, nicht gelöscht). */
+export const closeThought = (userId: string, id: string, status: "task" | "goal" | "done") => patch(userId, id, (x) => ({ ...x, status }));
 
-/** Doch nicht erledigt: zurück in die Übersicht, so wie er vorher war. */
-export const reopenThought = (userId: string, id: string) => patch(userId, id, ({ was, ...x }) => ({ ...x, status: was ?? "unsorted" }));
+/** Rückgängig: der Gedanke ist wieder genau so wie vorher. */
+export const restoreThought = (userId: string, before: Thought) => patch(userId, before.id, () => before);
 
 export const keepThought = (userId: string, id: string, day: string) => patch(userId, id, (x) => ({ ...x, kept: day }));
 
@@ -119,7 +144,9 @@ export function clearThoughts(userId: string) {
   try {
     window.localStorage.removeItem(listKey(userId));
     window.localStorage.removeItem(draftKey(userId));
+    window.localStorage.removeItem(revKey(userId));
   } catch {}
+  removeBackup(userId);
   listeners.forEach((listener) => listener());
 }
 
@@ -139,6 +166,7 @@ export function saveDraft(userId: string, text: string) {
     if (text) window.localStorage.setItem(draftKey(userId), text);
     else window.localStorage.removeItem(draftKey(userId));
   } catch {}
+  backUp(userId);
 }
 
 // ---------- Anzeige ----------
@@ -147,9 +175,4 @@ export function saveDraft(userId: string, text: string) {
 export function thoughtTime(x: Thought, tz: string): string {
   const day = dateKey(x.at, tz);
   return `${day === todayKey(tz) ? t.days.today : formatDayLong(day)}, ${formatTime(x.at, tz)}`;
-}
-
-export function thoughtLabel(x: Thought): string {
-  if (x.status === "done" && x.was === "worry") return t.thoughts.status.letGo;
-  return t.thoughts.status[x.status];
 }

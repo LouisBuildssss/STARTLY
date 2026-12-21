@@ -157,7 +157,7 @@ function Capture({ field, onClose }: { field: RefObject<HTMLTextAreaElement | nu
           <p role="status" className="text-ink-soft">
             {hint ??
               (saved > 0 && !text && (
-                <span key={saved} className="calm-in flex items-center gap-1.5 text-leaf">
+                <span key={saved} className="brief flex items-center gap-1.5 text-leaf">
                   <Icon d={icons.check} className="h-4 w-4" />
                   {t.thoughts.saved}
                 </span>

@@ -6,7 +6,7 @@ import { useState } from "react";
 import { useSession } from "@/components/AppShell";
 import { AnimatePresence, Unfold, m } from "@/components/motion";
 import { Button, ErrorText, Section } from "@/components/ui";
-import { closeThought, isOpen, keepThought, thoughtLabel, thoughtTime, useThoughts, type Thought } from "@/lib/thoughts";
+import { closeThought, isOpen, keepThought, thoughtTime, useThoughts, type OpenStatus, type Thought } from "@/lib/thoughts";
 import { dateKey, shiftDateKey, todayKey } from "@/lib/time";
 import { t } from "@/messages/en";
 
@@ -52,7 +52,7 @@ export function ThoughtReview({ canAddGoal, onMakeGoal }: { canAddGoal: boolean;
                 <div className="pb-7">
                   <p className="font-display text-[21px] leading-[26px] [overflow-wrap:anywhere]">{x.text}</p>
                   <p className="mt-1 text-[15px] text-ink-faint">
-                    {thoughtLabel(x)} · {thoughtTime(x, tz)}
+                    {t.thoughts.status[x.status as OpenStatus]} · {thoughtTime(x, tz)}
                   </p>
                   <div className="mt-3 flex gap-2">
                     <Button variant="secondary" className="flex-1 px-2!" onClick={() => keepThought(userId, x.id, today)}>

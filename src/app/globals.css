@@ -354,6 +354,20 @@ select {
 .calm-in {
   animation: show 0.25s ease-out;
 }
+/* "Saved" nach dem Speichern: kurz da, dann wieder weg. */
+.brief {
+  animation: brief 2.2s ease-out both;
+}
+@keyframes brief {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  10%,
+  75% {
+    opacity: 1;
+  }
+}
 
 html[data-dir="next"] {
   --from-x: 20px;

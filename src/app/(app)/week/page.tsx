@@ -1,11 +1,12 @@
 "use client";
-// Wochenplanung (sonntags): Rückblick auf letzte Woche, neue Wochenziele,
-// Monatsziel prüfen.
+// Wochenplanung (sonntags): Rückblick auf letzte Woche, offene Gedanken der Woche,
+// neue Wochenziele, Monatsziel prüfen.
 
 import { useCallback, useState } from "react";
 import { usePageData } from "@/lib/useOnForeground";
 import { useSession } from "@/components/AppShell";
 import { GoalSection } from "@/components/GoalSection";
+import { ThoughtReview } from "@/components/ThoughtReview";
 import { Button, ButtonLink, ErrorText, PageHeader, Section, Strike, Spinner } from "@/components/ui";
 import { addGoal, fetchCurrentGoals, fetchGoalsForPeriod, fetchTasksBetween, type CurrentGoals } from "@/lib/data";
 import { periodStart } from "@/lib/time";
@@ -57,6 +58,11 @@ export default function WeekPage() {
     }
   }
 
+  async function thoughtToGoal(title: string) {
+    await addGoal({ level: "week", title, period_start: thisWeek, parent_goal_id: current?.month?.id ?? null });
+    await load();
+  }
+
   if (!current || !last) {
     return (
       <>
@@ -103,6 +109,8 @@ export default function WeekPage() {
           </div>
         )}
       </Section>
+
+      <ThoughtReview canAddGoal={current.week.length < 5} onMakeGoal={thoughtToGoal} />
 
       <GoalSection
         level="week"

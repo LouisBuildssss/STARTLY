@@ -350,6 +350,11 @@ select {
   animation: show 0.2s linear 0.25s backwards;
 }
 
+/* Schreibfeld "Kopf leeren": nur ein ruhiges Einblenden. */
+.calm-in {
+  animation: show 0.25s ease-out;
+}
+
 html[data-dir="next"] {
   --from-x: 20px;
   --from-y: 0px;

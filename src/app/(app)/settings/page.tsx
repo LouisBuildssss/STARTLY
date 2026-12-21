@@ -16,6 +16,7 @@ import { MIN_PASSWORD_LENGTH } from "@/lib/auth/username";
 import { enablePush, getPushState, type PushState } from "@/lib/push/client";
 import { createClient } from "@/lib/supabase/client";
 import { chooseTheme, useTheme, type ThemeChoice } from "@/lib/theme";
+import { clearThoughts } from "@/lib/thoughts";
 import type { Profile } from "@/lib/types";
 import { t } from "@/messages/en";
 
@@ -480,6 +481,7 @@ function CodesSheet({ username, onClose }: { username: string; onClose: () => vo
 
 function DeleteSheet({ username, onClose }: { username: string; onClose: () => void }) {
   const router = useRouter();
+  const { userId } = useSession();
   const [confirm, setConfirm] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -497,6 +499,7 @@ function DeleteSheet({ username, onClose }: { username: string; onClose: () => v
       setError(t.common.error);
       return;
     }
+    clearThoughts(userId); // die Gedanken liegen nur auf diesem Gerät
     await createClient()
       .auth.signOut()
       .catch(() => {});
